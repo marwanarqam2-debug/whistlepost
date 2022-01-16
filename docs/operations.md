@@ -1,0 +1,28 @@
+# Operating model
+
+Whistlepost keeps one heritage line in one SQLite database.
+
+## The line
+
+Stations sit at a milepost (metres from the datum) with platform
+count and facilities (passing loop, water column, coaling stage).
+Sections join two stations and carry length, single/double track,
+ruling gradient (1 in N, 0 = level), speed limit and whether
+token/block working protects the section. A section's length may not
+be shorter than the milepost distance between its ends, a station
+with open sections running into it cannot be closed, and a section
+cannot be opened into a closed station.
+
+Station status: `open -> seasonal|closed`, `seasonal -> open|closed`,
+`closed -> open`. Section status: `open -> restricted|closed`,
+`restricted -> open|closed`, `closed -> open`.
+
+## Conventions
+
+- Money: integer USD cents. Distance: integer metres. Weight:
+  integer kilograms. Time of day: integer minutes after midnight.
+- Every mutation requires `--actor` and writes an audit row in the
+  same `BEGIN IMMEDIATE` transaction.
+- Exit codes: 0 answered, 1 negative answer, 2 unusable input.
+- `--json` renders any payload as JSON.
+- Schema migrations are append-only; old databases upgrade in place.

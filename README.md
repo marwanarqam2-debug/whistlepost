@@ -1,0 +1,45 @@
+# Whistlepost
+
+Heritage railway operations in one stdlib-only Python CLI, backed by a
+single SQLite database. Whistlepost models the line (stations and
+sections with gradients, speed limits and token/block working),
+locomotives and vehicles with certificates, train formations with
+haulage and brake rules, timetabled and special services with
+single-line conflict detection, crew rostering, tickets and group
+bookings, charters and invoicing, maintenance, inspections,
+memberships, retail, incidents and reporting — with an audit row for
+every change.
+
+## Quick start
+
+```bash
+pip install .
+whistlepost --db line.db init
+whistlepost --db line.db --actor "A. Signalman" station add ALP "Alport" --milepost-km 0 --loop --water --coal
+whistlepost --db line.db --actor "A. Signalman" station add BEX "Bexhill Road" --milepost-km 6.4 --loop
+whistlepost --db line.db --actor "A. Signalman" section add S1 ALP BEX --length-km 6.4 --gradient 75 --speed-limit 40
+whistlepost --db line.db line summary
+whistlepost --db line.db --json station list
+```
+
+Money is integer USD cents, distances integer metres, weights integer
+kilograms, times integer minutes after midnight. Every mutation needs
+`--actor` and writes an audit row in the same transaction. Exit codes:
+`0` answered, `1` negative answer about valid input (conflict, illegal
+transition, unfit train), `2` unusable input or environment.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff check src tests && ruff format src tests
+mypy src
+python -m pytest -q --cov=src/whistlepost --cov-fail-under=90
+```
+
+See `docs/operations.md` for the operating model and `CHANGELOG.md`
+for release history.
+
+## License
+
+MIT — see `LICENSE`.
