@@ -58,8 +58,61 @@ CREATE INDEX idx_sections_to ON sections(to_station_id);
 CREATE INDEX idx_audit_entity ON audit_log(entity, entity_id);
 """
 
-MIGRATIONS: tuple[tuple[int, str], ...] = ((1, _MIGRATION_1),)
+_MIGRATION_2 = """
+CREATE TABLE locomotives (
+    id INTEGER PRIMARY KEY,
+    number TEXT NOT NULL UNIQUE,
+    name TEXT,
+    kind TEXT NOT NULL CHECK (kind IN ('steam', 'diesel')),
+    wheel_arrangement TEXT NOT NULL,
+    built_year INTEGER CHECK (built_year BETWEEN 1800 AND 2100),
+    weight_kg INTEGER NOT NULL CHECK (weight_kg > 0),
+    max_trailing_kg INTEGER NOT NULL CHECK (max_trailing_kg > 0),
+    max_speed_kmh INTEGER NOT NULL CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    tractive_effort_deci_kn INTEGER NOT NULL CHECK (tractive_effort_deci_kn > 0),
+    boiler_cert_expires TEXT,
+    exam_due TEXT NOT NULL,
+    home_station_id INTEGER REFERENCES stations(id),
+    status TEXT NOT NULL DEFAULT 'stored'
+        CHECK (status IN ('operational', 'maintenance', 'stored', 'withdrawn')),
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'steam' OR boiler_cert_expires IS NOT NULL),
+    CHECK (kind <> 'diesel' OR boiler_cert_expires IS NULL)
+);
+CREATE TABLE vehicles (
+    id INTEGER PRIMARY KEY,
+    number TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL
+        CHECK (kind IN ('carriage', 'brake_van', 'wagon', 'van')),
+    seats INTEGER NOT NULL DEFAULT 0 CHECK (seats >= 0),
+    payload_kg INTEGER NOT NULL DEFAULT 0 CHECK (payload_kg >= 0),
+    weight_kg INTEGER NOT NULL CHECK (weight_kg > 0),
+    length_m INTEGER NOT NULL CHECK (length_m > 0),
+    brake_type TEXT NOT NULL
+        CHECK (brake_type IN ('vacuum', 'air', 'hand', 'none')),
+    exam_due TEXT NOT NULL,
+    home_station_id INTEGER REFERENCES stations(id),
+    status TEXT NOT NULL DEFAULT 'stored'
+        CHECK (status IN ('operational', 'maintenance', 'stored', 'withdrawn')),
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'carriage' OR seats > 0),
+    CHECK (kind = 'carriage' OR seats = 0)
+);
+CREATE INDEX idx_locomotives_status ON locomotives(status);
+CREATE INDEX idx_vehicles_status ON vehicles(status);
+"""
+
+MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (1, _MIGRATION_1),
+    (2, _MIGRATION_2),
+)
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 
-TABLES: tuple[str, ...] = ("stations", "sections", "audit_log")
+TABLES: tuple[str, ...] = (
+    "stations",
+    "sections",
+    "locomotives",
+    "vehicles",
+    "audit_log",
+)
