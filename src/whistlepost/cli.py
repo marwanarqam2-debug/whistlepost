@@ -16,12 +16,16 @@ import os
 import sys
 from typing import Any
 
-from . import __version__, handlers_line, handlers_ops
+from . import __version__, handlers_line, handlers_ops, handlers_stock
 from .errors import WhistlepostError
 from .render import render_json, render_payload
 from .store import SCHEMA_VERSION, Store
 
-_REGISTRARS = (handlers_line.register, handlers_ops.register)
+_REGISTRARS = (
+    handlers_line.register,
+    handlers_stock.register,
+    handlers_ops.register,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -130,3 +130,20 @@ def test_write_rolls_back_on_error(tmp_path: Path):
             with store.write():
                 store.audit("A", "test", "station", None, {})
         assert store.counts()["audit_log"] == 1
+
+
+def test_upgrade_from_every_earlier_version(tmp_path: Path):
+    for version, _ in MIGRATIONS:
+        db = tmp_path / f"v{version}.db"
+        conn = sqlite3.connect(db)
+        conn.isolation_level = None
+        for target, sql in MIGRATIONS:
+            if target <= version:
+                conn.executescript(
+                    f"BEGIN IMMEDIATE;\n{sql}\n"
+                    f"PRAGMA user_version = {target};\nCOMMIT;"
+                )
+        conn.close()
+        with Store(db) as store:
+            assert store.schema_version == SCHEMA_VERSION
+            assert set(store.counts()) == set(TABLES)
