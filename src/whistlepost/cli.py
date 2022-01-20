@@ -1,0 +1,84 @@
+"""Whistlepost command-line interface.
+
+Global options come before the command::
+
+    whistlepost --db line.db --actor "A. Signalman" station add ...
+
+Exit codes: 0 answered, 1 negative answer about valid input,
+2 unusable input or environment. ``--json`` renders the same payload
+as JSON for scripting.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from typing import Any
+
+from . import __version__, handlers_line, handlers_ops
+from .errors import WhistlepostError
+from .render import render_json, render_payload
+from .store import SCHEMA_VERSION, Store
+
+_REGISTRARS = (handlers_line.register, handlers_ops.register)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="whistlepost",
+        description="Heritage railway operations: line, stock, services, crew,"
+        " tickets, maintenance and accounts in one SQLite-backed CLI.",
+    )
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument(
+        "--db",
+        default=os.environ.get("WHISTLEPOST_DB", "whistlepost.db"),
+        help="database path (default: $WHISTLEPOST_DB or whistlepost.db)",
+    )
+    parser.add_argument("--actor", help="who is making a change (required to write)")
+    parser.add_argument("--json", action="store_true", help="render payload as JSON")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    init = subparsers.add_parser("init", help="create or migrate the database")
+    init.set_defaults(handler=None)
+
+    for register in _REGISTRARS:
+        register(subparsers)
+    return parser
+
+
+def _emit(payload: dict[str, Any], as_json: bool) -> None:
+    print(render_json(payload) if as_json else render_payload(payload))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "init":
+            with Store(args.db, create=True) as store:
+                payload = {
+                    "database": str(store.path),
+                    "schema_version": store.schema_version,
+                    "latest_schema_version": SCHEMA_VERSION,
+                    "counts": store.counts(),
+                }
+            _emit(payload, args.json)
+            return 0
+        with Store(args.db) as store:
+            payload = args.handler(store, args)
+        _emit(payload, args.json)
+        return 0
+    except WhistlepostError as exc:
+        if args.json:
+            _emit({"error": exc.code, "message": exc.message}, True)
+        else:
+            print(f"error [{exc.code}]: {exc.message}", file=sys.stderr)
+        return exc.exit_code
+    except BrokenPipeError:  # pragma: no cover - piping into head
+        return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
