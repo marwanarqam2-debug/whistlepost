@@ -102,9 +102,53 @@ CREATE INDEX idx_locomotives_status ON locomotives(status);
 CREATE INDEX idx_vehicles_status ON vehicles(status);
 """
 
+_MIGRATION_3 = """
+ALTER TABLE locomotives ADD COLUMN length_m INTEGER NOT NULL DEFAULT 15
+    CHECK (length_m BETWEEN 3 AND 40);
+ALTER TABLE stations ADD COLUMN platform_length_m INTEGER NOT NULL DEFAULT 120
+    CHECK (platform_length_m BETWEEN 10 AND 500);
+CREATE TABLE formations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    purpose TEXT NOT NULL CHECK (purpose IN ('passenger', 'freight', 'mixed')),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'ready', 'disbanded')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE formation_vehicles (
+    formation_id INTEGER NOT NULL REFERENCES formations(id),
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+    position INTEGER NOT NULL CHECK (position >= 1),
+    PRIMARY KEY (formation_id, vehicle_id),
+    UNIQUE (formation_id, position)
+);
+CREATE TABLE services (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL,
+    service_date TEXT NOT NULL,
+    formation_id INTEGER NOT NULL REFERENCES formations(id),
+    from_station_id INTEGER NOT NULL REFERENCES stations(id),
+    to_station_id INTEGER NOT NULL REFERENCES stations(id),
+    depart_min INTEGER NOT NULL CHECK (depart_min BETWEEN 0 AND 1439),
+    arrive_min INTEGER NOT NULL CHECK (arrive_min BETWEEN 0 AND 1439),
+    kind TEXT NOT NULL DEFAULT 'timetabled'
+        CHECK (kind IN ('timetabled', 'special', 'charter', 'empty')),
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'confirmed', 'cancelled', 'completed')),
+    created_at TEXT NOT NULL,
+    UNIQUE (code, service_date),
+    CHECK (from_station_id <> to_station_id),
+    CHECK (arrive_min > depart_min)
+);
+CREATE INDEX idx_services_date ON services(service_date, status);
+CREATE INDEX idx_formation_vehicles_vehicle ON formation_vehicles(vehicle_id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
+    (3, _MIGRATION_3),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -114,5 +158,8 @@ TABLES: tuple[str, ...] = (
     "sections",
     "locomotives",
     "vehicles",
+    "formations",
+    "formation_vehicles",
+    "services",
     "audit_log",
 )
