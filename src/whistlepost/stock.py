@@ -82,6 +82,7 @@ def _loco_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         "max_trailing": format_tonnes(row["max_trailing_kg"]),
         "max_trailing_kg": row["max_trailing_kg"],
         "max_speed_kmh": row["max_speed_kmh"],
+        "length_m": row["length_m"],
         "tractive_effort_kn": row["tractive_effort_deci_kn"] / 10,
         "boiler_cert_expires": row["boiler_cert_expires"],
         "exam_due": row["exam_due"],

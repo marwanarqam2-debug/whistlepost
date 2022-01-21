@@ -56,6 +56,7 @@ def _station_view(row: dict[str, Any]) -> dict[str, Any]:
         "milepost": format_km(row["milepost_m"]),
         "milepost_m": row["milepost_m"],
         "platforms": row["platforms"],
+        "platform_length_m": row["platform_length_m"],
         "has_loop": bool(row["has_loop"]),
         "has_water": bool(row["has_water"]),
         "has_coal": bool(row["has_coal"]),
