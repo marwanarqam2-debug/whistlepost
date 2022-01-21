@@ -26,3 +26,13 @@ Station status: `open -> seasonal|closed`, `seasonal -> open|closed`,
 - Exit codes: 0 answered, 1 negative answer, 2 unusable input.
 - `--json` renders any payload as JSON.
 - Schema migrations are append-only; old databases upgrade in place.
+
+## Rolling stock
+
+Steam locomotives carry a boiler certificate expiry; diesels must not.
+Every locomotive and vehicle carries an exam due date. Fitness for a
+date is derived from status plus papers — it is never stored — and
+`operational` cannot be entered with expired papers. Renewals only
+extend dates. Stock status: `stored -> operational|maintenance|
+withdrawn`, `operational -> maintenance|stored|withdrawn`,
+`maintenance -> operational|stored|withdrawn`, `withdrawn -> stored`.
