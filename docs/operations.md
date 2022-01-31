@@ -36,3 +36,18 @@ date is derived from status plus papers — it is never stored — and
 extend dates. Stock status: `stored -> operational|maintenance|
 withdrawn`, `operational -> maintenance|stored|withdrawn`,
 `maintenance -> operational|stored|withdrawn`, `withdrawn -> stored`.
+
+## Formations and services
+
+A formation is a locomotive plus an ordered rake. It becomes `ready`
+only when papers are in order for the date, trailing weight is within
+the haulage limit, at least half the trailing weight is braked
+(vacuum/air full, hand half), passenger/mixed trains include a
+carriage, freight excludes carriages, and freight/mixed trains end
+with a brake van. Only draft formations can be edited.
+
+Planning a service checks route continuity over open sections, the
+minimum running time at section limits (restricted sections cap at
+15 km/h), platform length at both ends, and conflicts: the same
+formation, or any shared single-line section, at an overlapping time
+on the same date. Confirming re-runs every check.

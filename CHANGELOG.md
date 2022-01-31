@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Formations (locomotive + ordered vehicles) with haulage, braked
+  weight and purpose shape rules; a vehicle/locomotive can only be in
+  one live formation. Services (timetabled/special/charter/empty) with
+  route continuity, minimum running time, platform length and
+  single-line section conflict detection; confirmation re-validates.
+
 ## 0.2.0
 
 - Locomotives (steam/diesel, wheel arrangement, haulage and tractive
