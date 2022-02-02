@@ -51,3 +51,13 @@ minimum running time at section limits (restricted sections cap at
 15 km/h), platform length at both ends, and conflicts: the same
 formation, or any shared single-line section, at an overlapping time
 on the same date. Confirming re-runs every check.
+
+## Crew
+
+`person add` registers staff/volunteers; `person competency` and
+`person route-knowledge` record expiring papers (renewals must
+extend). `roster assign SERVICE PERSON ROLE` refuses anyone inactive,
+unqualified, expired, route-unknown (driver/fireman/guard),
+unavailable, double-booked, short of 12 hours' rest, or over their
+weekly cap. `roster service` lists required roles, gaps and lapsed
+papers; `person expiring` warns ahead of lapses.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- People (staff/volunteers), role competencies and per-section route
+  knowledge with expiry, unavailability, and crew rostering onto
+  services: active/competent/route-known checks, overlap, 12-hour
+  rest and weekly-hours caps. Required roles derive from the train
+  (steam needs a fireman, passenger trains a guard); `roster service`
+  reports gaps and lapsed papers.
+
 ## 0.3.0
 
 - Formations (locomotive + ordered vehicles) with haulage, braked
