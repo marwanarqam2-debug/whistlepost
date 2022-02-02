@@ -145,10 +145,66 @@ CREATE INDEX idx_services_date ON services(service_date, status);
 CREATE INDEX idx_formation_vehicles_vehicle ON formation_vehicles(vehicle_id);
 """
 
+_MIGRATION_4 = """
+CREATE TABLE people (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'volunteer'
+        CHECK (kind IN ('staff', 'volunteer')),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'suspended', 'left')),
+    home_station_id INTEGER REFERENCES stations(id),
+    joined_on TEXT NOT NULL,
+    max_weekly_minutes INTEGER NOT NULL CHECK (max_weekly_minutes > 0),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE competencies (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'ticket_inspector', 'station_master')),
+    assessed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    UNIQUE (person_id, role),
+    CHECK (expires_on > assessed_on)
+);
+CREATE TABLE route_knowledge (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    expires_on TEXT NOT NULL,
+    UNIQUE (person_id, section_id)
+);
+CREATE TABLE unavailability (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    from_date TEXT NOT NULL,
+    to_date TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    CHECK (to_date >= from_date)
+);
+CREATE TABLE roster_assignments (
+    id INTEGER PRIMARY KEY,
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'ticket_inspector', 'station_master')),
+    status TEXT NOT NULL DEFAULT 'assigned'
+        CHECK (status IN ('assigned', 'confirmed', 'withdrawn')),
+    created_at TEXT NOT NULL,
+    UNIQUE (service_id, person_id)
+);
+CREATE INDEX idx_roster_person ON roster_assignments(person_id, status);
+CREATE INDEX idx_roster_service ON roster_assignments(service_id, status);
+CREATE INDEX idx_competencies_expiry ON competencies(expires_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
     (3, _MIGRATION_3),
+    (4, _MIGRATION_4),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -161,5 +217,10 @@ TABLES: tuple[str, ...] = (
     "formations",
     "formation_vehicles",
     "services",
+    "people",
+    "competencies",
+    "route_knowledge",
+    "unavailability",
+    "roster_assignments",
     "audit_log",
 )
