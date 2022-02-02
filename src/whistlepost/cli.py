@@ -16,7 +16,14 @@ import os
 import sys
 from typing import Any
 
-from . import __version__, handlers_line, handlers_ops, handlers_stock, handlers_trains
+from . import (
+    __version__,
+    handlers_crew,
+    handlers_line,
+    handlers_ops,
+    handlers_stock,
+    handlers_trains,
+)
 from .errors import WhistlepostError
 from .render import render_json, render_payload
 from .store import SCHEMA_VERSION, Store
@@ -25,6 +32,7 @@ _REGISTRARS = (
     handlers_line.register,
     handlers_stock.register,
     handlers_trains.register,
+    handlers_crew.register,
     handlers_ops.register,
 )
 
