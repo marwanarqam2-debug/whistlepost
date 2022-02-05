@@ -200,11 +200,47 @@ CREATE INDEX idx_roster_service ON roster_assignments(service_id, status);
 CREATE INDEX idx_competencies_expiry ON competencies(expires_on);
 """
 
+_MIGRATION_5 = """
+CREATE TABLE fares (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL
+        CHECK (category IN ('adult', 'child', 'senior', 'member', 'group')),
+    journey TEXT NOT NULL
+        CHECK (journey IN ('single', 'return', 'day_rover')),
+    price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+    group_min INTEGER NOT NULL DEFAULT 1 CHECK (group_min >= 1),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK (category <> 'group' OR group_min >= 2),
+    CHECK (category = 'group' OR group_min = 1)
+);
+CREATE TABLE bookings (
+    id INTEGER PRIMARY KEY,
+    reference TEXT NOT NULL UNIQUE,
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    fare_id INTEGER NOT NULL REFERENCES fares(id),
+    customer_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    party_size INTEGER NOT NULL CHECK (party_size BETWEEN 1 AND 200),
+    unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'reserved'
+        CHECK (status IN ('reserved', 'paid', 'checked_in', 'cancelled')),
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_bookings_service ON bookings(service_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
     (3, _MIGRATION_3),
     (4, _MIGRATION_4),
+    (5, _MIGRATION_5),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -222,5 +258,7 @@ TABLES: tuple[str, ...] = (
     "route_knowledge",
     "unavailability",
     "roster_assignments",
+    "fares",
+    "bookings",
     "audit_log",
 )
