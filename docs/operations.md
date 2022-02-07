@@ -61,3 +61,14 @@ unqualified, expired, route-unknown (driver/fireman/guard),
 unavailable, double-booked, short of 12 hours' rest, or over their
 weekly cap. `roster service` lists required roles, gaps and lapsed
 papers; `person expiring` warns ahead of lapses.
+
+## Tickets
+
+`fare add` defines products; group fares need `--group-min`.
+`booking create SERVICE --fare CODE --customer NAME --party N`
+reserves seats (capacity is the formation's carriage seats, checked
+in-transaction) at a snapshot price. `booking status` moves
+reserved -> paid -> checked_in; cancelling a paid booking refunds in
+full at 7+ days' notice, half at 2+, none inside 2 days.
+`booking availability` and `booking revenue --from --to` report
+seats and takings.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Fares (adult/child/senior/member/group x single/return/day rover,
+  group minimums, repricing that never rewrites sold tickets) and
+  passenger bookings against the formation's real seat capacity:
+  reserved/paid/checked-in/cancelled lifecycle, party amendment,
+  notice-based refund tiers, availability and revenue reporting.
+
 ## 0.4.0
 
 - People (staff/volunteers), role competencies and per-section route
