@@ -22,6 +22,7 @@ from . import (
     handlers_line,
     handlers_ops,
     handlers_stock,
+    handlers_tickets,
     handlers_trains,
 )
 from .errors import WhistlepostError
@@ -33,6 +34,7 @@ _REGISTRARS = (
     handlers_stock.register,
     handlers_trains.register,
     handlers_crew.register,
+    handlers_tickets.register,
     handlers_ops.register,
 )
 
