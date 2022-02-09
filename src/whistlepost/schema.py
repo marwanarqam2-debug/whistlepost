@@ -235,12 +235,51 @@ CREATE TABLE bookings (
 CREATE INDEX idx_bookings_service ON bookings(service_id, status);
 """
 
+_MIGRATION_6 = """
+CREATE TABLE defects (
+    id INTEGER PRIMARY KEY,
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    title TEXT NOT NULL,
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'safety')),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'in_progress', 'resolved', 'deferred')),
+    reported_on TEXT NOT NULL,
+    reported_by TEXT NOT NULL,
+    resolved_on TEXT,
+    resolution TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK (status <> 'resolved' OR resolved_on IS NOT NULL)
+);
+CREATE TABLE workshop_jobs (
+    id INTEGER PRIMARY KEY,
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    defect_id INTEGER REFERENCES defects(id),
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL
+        CHECK (kind IN ('exam', 'repair', 'overhaul', 'inspection')),
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'in_progress', 'completed', 'cancelled')),
+    scheduled_on TEXT NOT NULL,
+    completed_on TEXT,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK (status <> 'completed' OR completed_on IS NOT NULL)
+);
+CREATE INDEX idx_defects_asset ON defects(locomotive_id, vehicle_id, status);
+CREATE INDEX idx_jobs_status ON workshop_jobs(status, scheduled_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
     (3, _MIGRATION_3),
     (4, _MIGRATION_4),
     (5, _MIGRATION_5),
+    (6, _MIGRATION_6),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -260,5 +299,7 @@ TABLES: tuple[str, ...] = (
     "roster_assignments",
     "fares",
     "bookings",
+    "defects",
+    "workshop_jobs",
     "audit_log",
 )
