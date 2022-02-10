@@ -273,6 +273,42 @@ CREATE INDEX idx_defects_asset ON defects(locomotive_id, vehicle_id, status);
 CREATE INDEX idx_jobs_status ON workshop_jobs(status, scheduled_on);
 """
 
+_MIGRATION_7 = """
+CREATE TABLE fuel_stocks (
+    id INTEGER PRIMARY KEY,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    commodity TEXT NOT NULL CHECK (commodity IN ('coal', 'diesel', 'water')),
+    quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+    capacity INTEGER NOT NULL CHECK (capacity > 0),
+    reorder_level INTEGER NOT NULL DEFAULT 0 CHECK (reorder_level >= 0),
+    avg_unit_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (avg_unit_cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    UNIQUE (station_id, commodity),
+    CHECK (quantity <= capacity),
+    CHECK (reorder_level < capacity)
+);
+CREATE TABLE fuel_movements (
+    id INTEGER PRIMARY KEY,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    commodity TEXT NOT NULL CHECK (commodity IN ('coal', 'diesel', 'water')),
+    kind TEXT NOT NULL CHECK (kind IN ('delivery', 'issue', 'adjustment')),
+    quantity INTEGER NOT NULL CHECK (quantity <> 0),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    service_id INTEGER REFERENCES services(id),
+    unit_cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (unit_cost_cents >= 0),
+    total_cents INTEGER NOT NULL DEFAULT 0 CHECK (total_cents >= 0),
+    on_date TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'issue' OR locomotive_id IS NOT NULL),
+    CHECK (kind = 'issue' OR locomotive_id IS NULL),
+    CHECK (service_id IS NULL OR kind = 'issue')
+);
+CREATE INDEX idx_fuel_movements_date ON fuel_movements(on_date, commodity);
+CREATE INDEX idx_fuel_movements_loco ON fuel_movements(locomotive_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -280,6 +316,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (4, _MIGRATION_4),
     (5, _MIGRATION_5),
     (6, _MIGRATION_6),
+    (7, _MIGRATION_7),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -301,5 +338,7 @@ TABLES: tuple[str, ...] = (
     "bookings",
     "defects",
     "workshop_jobs",
+    "fuel_stocks",
+    "fuel_movements",
     "audit_log",
 )
