@@ -72,3 +72,14 @@ reserved -> paid -> checked_in; cancelling a paid booking refunds in
 full at 7+ days' notice, half at 2+, none inside 2 days.
 `booking availability` and `booking revenue --from --to` report
 seats and takings.
+
+## Maintenance
+
+`defect report TITLE --severity minor|major|safety --locomotive N`
+(or `--vehicle`). Safety defects pull operational stock into
+maintenance at once; open major/safety defects make formations
+unfit and block `status operational`. `job create` plans workshop
+work, optionally `--defect ID`; completing it resolves that defect,
+and completing an exam job with `--next-exam-due` renews the exam.
+`job report --from --to` summarises open defects, overdue jobs and
+spend.

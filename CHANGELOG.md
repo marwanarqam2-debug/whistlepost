@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- Defects (minor/major/safety) and workshop jobs (exam/repair/
+  overhaul/inspection). A safety defect on operational stock moves
+  it to maintenance immediately; open major/safety defects make a
+  formation unfit and bar return to service. Completing a job
+  resolves its linked defect; completing an exam job renews the
+  exam date. Maintenance report: open defects, overdue jobs, spend.
+
 ## 0.5.0
 
 - Fares (adult/child/senior/member/group x single/return/day rover,
