@@ -30,6 +30,7 @@ from .errors import (
     conflict_or_validation,
 )
 from .line import get_station, sections_between
+from .maintenance import open_blocking_defects
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle, locomotive_fitness, vehicle_fitness
 from .store import Store, lookup_code_or_id, now_iso
@@ -80,6 +81,11 @@ def formation_problems(store: Store, formation: dict[str, Any], on: date) -> lis
     loco = get_locomotive(store, formation["locomotive_id"])
     for reason in locomotive_fitness(loco, on):
         problems.append(f"locomotive {loco['number']}: {reason}")
+    for defect in open_blocking_defects(store, "locomotive", loco["id"]):
+        problems.append(
+            f"locomotive {loco['number']}: open {defect['severity']}"
+            f" defect: {defect['title']}"
+        )
     vehicles = formation_vehicles(store, formation["id"])
     if not vehicles:
         problems.append("formation has no vehicles")
@@ -87,6 +93,11 @@ def formation_problems(store: Store, formation: dict[str, Any], on: date) -> lis
     for vehicle in vehicles:
         for reason in vehicle_fitness(vehicle, on):
             problems.append(f"vehicle {vehicle['number']}: {reason}")
+        for defect in open_blocking_defects(store, "vehicle", vehicle["id"]):
+            problems.append(
+                f"vehicle {vehicle['number']}: open {defect['severity']}"
+                f" defect: {defect['title']}"
+            )
     trailing_kg = sum(v["weight_kg"] for v in vehicles)
     if trailing_kg > loco["max_trailing_kg"]:
         problems.append(

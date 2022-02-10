@@ -224,6 +224,17 @@ def show_locomotive(
     return _loco_view(store, get_locomotive(store, ref), on or date.today())
 
 
+def _blocking_defect_reasons(store: Store, column: str, asset_id: int) -> list[str]:
+    """Open major/safety defects (schema v6) bar entering service."""
+    rows = store.all(
+        f"SELECT title, severity FROM defects WHERE {column} = ?"  # noqa: S608
+        " AND status IN ('open', 'in_progress')"
+        " AND severity IN ('major', 'safety') ORDER BY id",
+        (asset_id,),
+    )
+    return [f"open {r['severity']} defect: {r['title']}" for r in rows]
+
+
 def set_locomotive_status(
     store: Store,
     actor: str | None,
@@ -240,6 +251,7 @@ def set_locomotive_status(
         if status == "operational":
             probe = {**row, "status": "operational"}
             reasons = locomotive_fitness(probe, on)
+            reasons += _blocking_defect_reasons(store, "locomotive_id", row["id"])
             if reasons:
                 raise FitnessError(
                     f"locomotive {row['number']} cannot enter service: "
@@ -402,6 +414,7 @@ def set_vehicle_status(
         check_transition("vehicle", row["status"], status, STOCK_STATUSES)
         if status == "operational":
             reasons = vehicle_fitness({**row, "status": "operational"}, on)
+            reasons += _blocking_defect_reasons(store, "vehicle_id", row["id"])
             if reasons:
                 raise FitnessError(
                     f"vehicle {row['number']} cannot enter service: "

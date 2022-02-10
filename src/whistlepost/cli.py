@@ -20,6 +20,7 @@ from . import (
     __version__,
     handlers_crew,
     handlers_line,
+    handlers_maintenance,
     handlers_ops,
     handlers_stock,
     handlers_tickets,
@@ -35,6 +36,7 @@ _REGISTRARS = (
     handlers_trains.register,
     handlers_crew.register,
     handlers_tickets.register,
+    handlers_maintenance.register,
     handlers_ops.register,
 )
 
