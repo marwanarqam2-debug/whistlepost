@@ -19,6 +19,7 @@ from typing import Any
 from . import (
     __version__,
     handlers_crew,
+    handlers_fuel,
     handlers_line,
     handlers_maintenance,
     handlers_ops,
@@ -37,6 +38,7 @@ _REGISTRARS = (
     handlers_crew.register,
     handlers_tickets.register,
     handlers_maintenance.register,
+    handlers_fuel.register,
     handlers_ops.register,
 )
 
