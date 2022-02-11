@@ -83,3 +83,7 @@ work, optionally `--defect ID`; completing it resolves that defect,
 and completing an exam job with `--next-exam-due` renews the exam.
 `job report --from --to` summarises open defects, overdue jobs and
 spend.
+
+## Fuel
+
+`fuel configure STATION coal --capacity KG --reorder-level KG` sets up a stock (coal needs a coal stage, water a water column). `fuel delivery` adds at a unit cost (weighted average), `fuel issue STATION coal KG --locomotive N [--service CODE]` costs consumption at that average and refuses the wrong commodity for the locomotive kind or more than the pile holds. `fuel adjust` is a signed, reasoned stocktake correction. `fuel stock --low` and `fuel report --from --to` cover reorder warnings and per-locomotive consumption.

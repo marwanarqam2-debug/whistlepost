@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - 2026-12-24
+
+- Coal, diesel and water stocks at stations with the facility (coal stage / water column), capacity and reorder levels, weighted-average unit cost
+- Deliveries, issues to locomotives (steam takes coal/water, diesel takes diesel; an issue may name the service it fuelled, which must be hauled by that locomotive) and reasoned stocktake adjustments
+- Low-stock list and a fuel report: deliveries, issues, per-locomotive consumption and stock value
+
 ## 0.6.0
 
 - Defects (minor/major/safety) and workshop jobs (exam/repair/
