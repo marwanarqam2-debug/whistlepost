@@ -309,6 +309,51 @@ CREATE INDEX idx_fuel_movements_date ON fuel_movements(on_date, commodity);
 CREATE INDEX idx_fuel_movements_loco ON fuel_movements(locomotive_id, on_date);
 """
 
+_MIGRATION_8 = """
+CREATE TABLE inspections (
+    id INTEGER PRIMARY KEY,
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('track', 'signalling', 'structure', 'vegetation', 'level_crossing')),
+    inspected_on TEXT NOT NULL,
+    inspector TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('pass', 'advisory', 'fail')),
+    next_due TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((section_id IS NULL) <> (station_id IS NULL)),
+    CHECK (next_due > inspected_on)
+);
+CREATE TABLE inspection_findings (
+    id INTEGER PRIMARY KEY,
+    inspection_id INTEGER NOT NULL REFERENCES inspections(id),
+    title TEXT NOT NULL,
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'safety')),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+    due_on TEXT NOT NULL,
+    closed_on TEXT,
+    closure TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'closed' OR closed_on IS NOT NULL)
+);
+CREATE TABLE possessions (
+    id INTEGER PRIMARY KEY,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    possession_date TEXT NOT NULL,
+    starts_min INTEGER NOT NULL CHECK (starts_min BETWEEN 0 AND 1439),
+    ends_min INTEGER NOT NULL CHECK (ends_min BETWEEN 1 AND 1440),
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'active', 'completed', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (ends_min > starts_min)
+);
+CREATE INDEX idx_inspections_target ON inspections(section_id, station_id, kind);
+CREATE INDEX idx_findings_status ON inspection_findings(status, due_on);
+CREATE INDEX idx_possessions_section ON possessions(section_id, possession_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -317,6 +362,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (5, _MIGRATION_5),
     (6, _MIGRATION_6),
     (7, _MIGRATION_7),
+    (8, _MIGRATION_8),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -340,5 +386,8 @@ TABLES: tuple[str, ...] = (
     "workshop_jobs",
     "fuel_stocks",
     "fuel_movements",
+    "inspections",
+    "inspection_findings",
+    "possessions",
     "audit_log",
 )
