@@ -87,3 +87,7 @@ spend.
 ## Fuel
 
 `fuel configure STATION coal --capacity KG --reorder-level KG` sets up a stock (coal needs a coal stage, water a water column). `fuel delivery` adds at a unit cost (weighted average), `fuel issue STATION coal KG --locomotive N [--service CODE]` costs consumption at that average and refuses the wrong commodity for the locomotive kind or more than the pile holds. `fuel adjust` is a signed, reasoned stocktake correction. `fuel stock --low` and `fuel report --from --to` cover reorder warnings and per-locomotive consumption.
+
+## Infrastructure
+
+`inspection record --kind track --result fail --section S1` restricts S1 at once; it reopens only on a later pass with no open safety findings. `finding add ID TITLE --severity safety` is due in 7 days (major 30, minor 90). `inspection due` lists overdue and never-done pairs. `possession plan S2 --on DATE --starts 12:00 --ends 15:00 --reason ...` refuses windows a through train traverses; `possession status ID active` re-checks. `possession report` summarises restrictions, findings and due inspections.

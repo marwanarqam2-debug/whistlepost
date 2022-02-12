@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-24
+
+- Inspections (track/signalling/structure/vegetation/level crossing) on sections and stations with per-kind cycles, pass/advisory/fail results and next-due tracking; a fail or a safety finding restricts the section, a clean pass reopens it
+- Findings with severity-based due dates, closure and overdue listing; due list includes never-inspected section/kind pairs
+- Engineering possessions that refuse overlap with other possessions and with any planned/confirmed service traversing the section; activation re-checks against trains planned since
+
 ## 0.7.0 - 2026-12-24
 
 - Coal, diesel and water stocks at stations with the facility (coal stage / water column), capacity and reorder levels, weighted-average unit cost
