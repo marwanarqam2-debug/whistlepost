@@ -354,6 +354,55 @@ CREATE INDEX idx_findings_status ON inspection_findings(status, due_on);
 CREATE INDEX idx_possessions_section ON possessions(section_id, possession_date);
 """
 
+_MIGRATION_9 = """
+CREATE TABLE membership_types (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+    duration_months INTEGER NOT NULL CHECK (duration_months >= 0),
+    max_people INTEGER NOT NULL DEFAULT 1 CHECK (max_people >= 1),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE members (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    type_id INTEGER NOT NULL REFERENCES membership_types(id),
+    people INTEGER NOT NULL DEFAULT 1 CHECK (people >= 1),
+    joined_on TEXT NOT NULL,
+    expires_on TEXT,
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'lapsed', 'cancelled')),
+    gift_aid INTEGER NOT NULL DEFAULT 0 CHECK (gift_aid IN (0, 1)),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE member_payments (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id),
+    kind TEXT NOT NULL CHECK (kind IN ('join', 'renewal')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    period_from TEXT NOT NULL,
+    period_to TEXT,
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE donations (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER REFERENCES members(id),
+    donor_name TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    purpose TEXT NOT NULL DEFAULT 'general',
+    gift_aid INTEGER NOT NULL DEFAULT 0 CHECK (gift_aid IN (0, 1)),
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_members_status ON members(status, expires_on);
+CREATE INDEX idx_donations_date ON donations(on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -363,6 +412,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (6, _MIGRATION_6),
     (7, _MIGRATION_7),
     (8, _MIGRATION_8),
+    (9, _MIGRATION_9),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -389,5 +439,9 @@ TABLES: tuple[str, ...] = (
     "inspections",
     "inspection_findings",
     "possessions",
+    "membership_types",
+    "members",
+    "member_payments",
+    "donations",
     "audit_log",
 )
