@@ -23,6 +23,7 @@ from . import (
     handlers_infrastructure,
     handlers_line,
     handlers_maintenance,
+    handlers_membership,
     handlers_ops,
     handlers_stock,
     handlers_tickets,
@@ -41,6 +42,7 @@ _REGISTRARS = (
     handlers_maintenance.register,
     handlers_fuel.register,
     handlers_infrastructure.register,
+    handlers_membership.register,
     handlers_ops.register,
 )
 
