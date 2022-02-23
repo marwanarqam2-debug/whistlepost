@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-24
+
+- Membership types (price, duration in months with 0 = life, household size cap, retire/reactivate) and members with auto codes, email validation and Gift Aid declarations
+- Join/renewal payments snapshot the price paid; early renewal extends from expiry, lapsed renewal restarts from today and reactivates; explicit audited lapse sweep
+- Donations standalone or per member (member Gift Aid declaration applies by default) with purpose breakdown and 25% Gift Aid reclaim in the report
+
 ## 0.8.0 - 2026-12-24
 
 - Inspections (track/signalling/structure/vegetation/level crossing) on sections and stations with per-kind cycles, pass/advisory/fail results and next-due tracking; a fail or a safety finding restricts the section, a clean pass reopens it

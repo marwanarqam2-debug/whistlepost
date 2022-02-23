@@ -91,3 +91,7 @@ spend.
 ## Infrastructure
 
 `inspection record --kind track --result fail --section S1` restricts S1 at once; it reopens only on a later pass with no open safety findings. `finding add ID TITLE --severity safety` is due in 7 days (major 30, minor 90). `inspection due` lists overdue and never-done pairs. `possession plan S2 --on DATE --starts 12:00 --ends 15:00 --reason ...` refuses windows a through train traverses; `possession status ID active` re-checks. `possession report` summarises restrictions, findings and due inspections.
+
+## Membership
+
+`member type-add FAM Family --price 55.00 --max-people 4` (months 0 = life). `member join NAME --type FAM --people 4 --gift-aid` auto-codes M0001...; `member renew CODE` loses no time when early and reactivates when lapsed; `member lapse-sweep` marks expired members. `member donate 100.00 --member M0001 --purpose locomotive` inherits the Gift Aid declaration; `member report --from --to` totals income, donations by purpose and the 25% reclaim.
