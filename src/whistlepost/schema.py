@@ -10,8 +10,13 @@ the migration tests that upgrade from every earlier version).
 from __future__ import annotations
 
 # Invoice charge sources, widened append-only as billing features land.
-# The CHECK on invoice_lines is rebuilt by the store when this grows.
-INVOICE_SOURCE_TYPES: tuple[str, ...] = ()
+# A partial unique index on (source_type, source_id) makes each charge
+# invoicable exactly once, however often the issuing step is retried.
+INVOICE_SOURCE_TYPES: tuple[str, ...] = (
+    "charter_deposit",
+    "charter_balance",
+    "charter_cancellation",
+)
 
 _MIGRATION_1 = """
 CREATE TABLE stations (
@@ -403,6 +408,101 @@ CREATE INDEX idx_members_status ON members(status, expires_on);
 CREATE INDEX idx_donations_date ON donations(on_date);
 """
 
+_MIGRATION_10 = """
+CREATE TABLE customers (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'individual'
+        CHECK (kind IN ('individual', 'organisation')),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'blocked')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE invoices (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'issued', 'part_paid', 'paid', 'void')),
+    issued_on TEXT,
+    due_on TEXT,
+    void_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status = 'draft' OR status = 'void' OR issued_on IS NOT NULL)
+);
+CREATE TABLE invoice_lines (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE invoice_payments (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    method TEXT NOT NULL
+        CHECK (method IN ('card', 'cash', 'bank', 'cheque')),
+    reference TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE charters (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('charter_train', 'footplate', 'station_event')),
+    formation_id INTEGER REFERENCES formations(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    station_id INTEGER REFERENCES stations(id),
+    from_station_id INTEGER REFERENCES stations(id),
+    to_station_id INTEGER REFERENCES stations(id),
+    hire_date TEXT NOT NULL,
+    starts_min INTEGER NOT NULL CHECK (starts_min BETWEEN 0 AND 1439),
+    ends_min INTEGER NOT NULL CHECK (ends_min BETWEEN 1 AND 1440),
+    party_size INTEGER NOT NULL DEFAULT 1 CHECK (party_size >= 1),
+    price_cents INTEGER CHECK (price_cents IS NULL OR price_cents > 0),
+    deposit_cents INTEGER NOT NULL DEFAULT 0 CHECK (deposit_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'enquiry'
+        CHECK (status IN ('enquiry', 'quoted', 'confirmed',
+            'completed', 'cancelled')),
+    notes TEXT NOT NULL DEFAULT '',
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    cancellation_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cancellation_fee_cents >= 0),
+    refund_due_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_due_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (ends_min > starts_min),
+    CHECK (kind <> 'charter_train' OR (formation_id IS NOT NULL
+        AND from_station_id IS NOT NULL AND to_station_id IS NOT NULL
+        AND from_station_id <> to_station_id)),
+    CHECK (kind <> 'footplate' OR locomotive_id IS NOT NULL),
+    CHECK (kind <> 'station_event' OR station_id IS NOT NULL),
+    CHECK (price_cents IS NULL OR deposit_cents <= price_cents),
+    CHECK (status <> 'cancelled' OR cancelled_on IS NOT NULL)
+);
+CREATE INDEX idx_invoices_customer ON invoices(customer_id, status);
+CREATE INDEX idx_invoice_payments_date ON invoice_payments(on_date);
+CREATE INDEX idx_charters_date ON charters(hire_date, status);
+CREATE INDEX idx_charters_customer ON charters(customer_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -413,6 +513,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (7, _MIGRATION_7),
     (8, _MIGRATION_8),
     (9, _MIGRATION_9),
+    (10, _MIGRATION_10),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -443,5 +544,10 @@ TABLES: tuple[str, ...] = (
     "members",
     "member_payments",
     "donations",
+    "customers",
+    "invoices",
+    "invoice_lines",
+    "invoice_payments",
+    "charters",
     "audit_log",
 )
