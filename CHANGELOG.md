@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2026-12-24
+
+- Customers (individual/organisation, block/reactivate, outstanding balance) and invoices: draft lines, issue with due date, part-payments with overpayment refused, void only before money moves, overdue derived from the due date
+- Charter trains, footplate experiences (max 2 guests) and station events: enquiry, quote, confirm, complete, cancel; confirming checks formation/locomotive fitness, seats, single-line service conflicts, possessions and other hires of the same stock or station
+- Money follows the hire through once-only charge invoices: deposit on confirm, balance on complete, notice-based cancellation tiers (30+ days free, 7-29 half the deposit, under 7 the whole deposit) with void/credit/refund handling for unpaid and part-paid deposits
+
 ## 0.9.0 - 2026-12-24
 
 - Membership types (price, duration in months with 0 = life, household size cap, retire/reactivate) and members with auto codes, email validation and Gift Aid declarations

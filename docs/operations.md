@@ -95,3 +95,8 @@ spend.
 ## Membership
 
 `member type-add FAM Family --price 55.00 --max-people 4` (months 0 = life). `member join NAME --type FAM --people 4 --gift-aid` auto-codes M0001...; `member renew CODE` loses no time when early and reactivates when lapsed; `member lapse-sweep` marks expired members. `member donate 100.00 --member M0001 --purpose locomotive` inherits the Gift Aid declaration; `member report --from --to` totals income, donations by purpose and the 25% reclaim.
+
+## Charters and invoicing
+
+`customer add NAME --kind organisation` auto-codes C0001...; `invoice create C0001`, `invoice line INV0001 DESC --unit-price 120.00`, `invoice issue`, `invoice pay INV0001 250.00 --method bank`; `invoice list --overdue` and `invoice report --from --to` track what is owed.
+Charter trains: `charter create C0001 --kind charter_train --formation SET-A --from ALP --to CIN --date DATE --starts 10:00 --ends 13:00 --party 80`, then `charter quote CH0001 --price 2500.00 --deposit 500.00`, `charter confirm` (fitness, seats, timetable, possession and double-hire checks; deposit invoice raised), `charter complete` on the day (balance invoice). Footplate: `--kind footplate --locomotive 7802` (at most 2 guests). Station events: `--kind station_event --station ALP`. `charter cancel` applies the notice tiers against the deposit.
