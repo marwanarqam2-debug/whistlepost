@@ -503,6 +503,60 @@ CREATE INDEX idx_charters_date ON charters(hire_date, status);
 CREATE INDEX idx_charters_customer ON charters(customer_id, status);
 """
 
+_MIGRATION_11 = """
+CREATE TABLE incidents (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN ('derailment', 'collision', 'spad',
+        'near_miss', 'level_crossing', 'trespass', 'passenger_injury',
+        'staff_injury', 'fire', 'infrastructure_failure', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'serious')),
+    occurred_on TEXT NOT NULL,
+    occurred_min INTEGER CHECK (occurred_min BETWEEN 0 AND 1439),
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    service_id INTEGER REFERENCES services(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    reported_by_person_id INTEGER REFERENCES people(id),
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    immediate_action TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'reported'
+        CHECK (status IN ('reported', 'investigating', 'actions_pending',
+            'closed')),
+    notifiable INTEGER NOT NULL DEFAULT 0 CHECK (notifiable IN (0, 1)),
+    notified_on TEXT,
+    root_cause TEXT NOT NULL DEFAULT '',
+    closed_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'closed' OR closed_on IS NOT NULL),
+    CHECK (notified_on IS NULL OR notifiable = 1)
+);
+CREATE TABLE incident_people (
+    incident_id INTEGER NOT NULL REFERENCES incidents(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'witness', 'injured', 'reporter')),
+    note TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (incident_id, person_id, role)
+);
+CREATE TABLE incident_actions (
+    id INTEGER PRIMARY KEY,
+    incident_id INTEGER NOT NULL REFERENCES incidents(id),
+    title TEXT NOT NULL,
+    owner_person_id INTEGER REFERENCES people(id),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),
+    completed_on TEXT,
+    completion TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'done' OR completed_on IS NOT NULL)
+);
+CREATE INDEX idx_incidents_status ON incidents(status, occurred_on);
+CREATE INDEX idx_incident_actions_due ON incident_actions(status, due_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -514,6 +568,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (8, _MIGRATION_8),
     (9, _MIGRATION_9),
     (10, _MIGRATION_10),
+    (11, _MIGRATION_11),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -549,5 +604,8 @@ TABLES: tuple[str, ...] = (
     "invoice_lines",
     "invoice_payments",
     "charters",
+    "incidents",
+    "incident_people",
+    "incident_actions",
     "audit_log",
 )
