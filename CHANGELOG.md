@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 - 2026-12-24
+
+- Incidents and near misses with kind/severity floors (a derailment, collision, SPAD, passenger injury or fire is at least major), location context (station/section/service/stock), people involved and immediate action
+- Notifiable incidents (serious, or derailment/collision/SPAD/level crossing/passenger injury) cannot close until regulator notification is recorded; investigation actions are owned and dated, open actions block closure, major/serious need a root cause
+- Raising a defect straight from an incident grounds implicated stock through the maintenance rules; summary report with near-miss share, awaiting-notification and overdue actions
+
 ## 0.10.0 - 2026-12-24
 
 - Customers (individual/organisation, block/reactivate, outstanding balance) and invoices: draft lines, issue with due date, part-payments with overpayment refused, void only before money moves, overdue derived from the due date

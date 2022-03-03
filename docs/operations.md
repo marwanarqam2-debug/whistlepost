@@ -100,3 +100,7 @@ spend.
 
 `customer add NAME --kind organisation` auto-codes C0001...; `invoice create C0001`, `invoice line INV0001 DESC --unit-price 120.00`, `invoice issue`, `invoice pay INV0001 250.00 --method bank`; `invoice list --overdue` and `invoice report --from --to` track what is owed.
 Charter trains: `charter create C0001 --kind charter_train --formation SET-A --from ALP --to CIN --date DATE --starts 10:00 --ends 13:00 --party 80`, then `charter quote CH0001 --price 2500.00 --deposit 500.00`, `charter confirm` (fitness, seats, timetable, possession and double-hire checks; deposit invoice raised), `charter complete` on the day (balance invoice). Footplate: `--kind footplate --locomotive 7802` (at most 2 guests). Station events: `--kind station_event --station ALP`. `charter cancel` applies the notice tiers against the deposit.
+
+## Incidents and near misses
+
+`incident report --kind spad --severity major --date DATE --time 10:05 --title ... --section S1 --reported-by GRD1` auto-codes INC0001... and flags notifiable kinds. `incident notify INC0001`, `incident status INC0001 investigating`, `incident action INC0001 TITLE --due DATE --owner DRV1`, `incident actions --overdue`, `incident close INC0001 --root-cause ...` (refused while unnotified or actions are open). `incident defect INC0001` raises a maintenance defect on the implicated locomotive/vehicle. `incident summary --from --to` reports kinds, near-miss share and closure times.
