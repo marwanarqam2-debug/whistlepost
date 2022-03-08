@@ -557,6 +557,80 @@ CREATE INDEX idx_incidents_status ON incidents(status, occurred_on);
 CREATE INDEX idx_incident_actions_due ON incident_actions(status, due_on);
 """
 
+_MIGRATION_12 = """
+CREATE TABLE products (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL
+        CHECK (category IN ('retail', 'book', 'model', 'clothing',
+            'food', 'drink')),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    price_cents INTEGER NOT NULL CHECK (price_cents > 0),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    stock_qty INTEGER NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
+    reorder_level INTEGER NOT NULL DEFAULT 0 CHECK (reorder_level >= 0),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE product_movements (
+    id INTEGER PRIMARY KEY,
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('delivery', 'adjustment', 'wastage', 'sale',
+            'refund')),
+    quantity INTEGER NOT NULL CHECK (quantity <> 0),
+    unit_cost_cents INTEGER CHECK (unit_cost_cents IS NULL
+        OR unit_cost_cents >= 0),
+    reason TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE sales (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    member_id INTEGER REFERENCES members(id),
+    sold_on TEXT NOT NULL,
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('card', 'cash')),
+    subtotal_cents INTEGER NOT NULL CHECK (subtotal_cents >= 0),
+    discount_cents INTEGER NOT NULL DEFAULT 0 CHECK (discount_cents >= 0),
+    total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'completed'
+        CHECK (status IN ('completed', 'refunded')),
+    refunded_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (total_cents = subtotal_cents - discount_cents),
+    CHECK (status <> 'refunded' OR refunded_on IS NOT NULL)
+);
+CREATE TABLE sale_lines (
+    id INTEGER PRIMARY KEY,
+    sale_id INTEGER NOT NULL REFERENCES sales(id),
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents > 0),
+    unit_cost_cents INTEGER NOT NULL CHECK (unit_cost_cents >= 0),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    CHECK (amount_cents = quantity * unit_price_cents)
+);
+CREATE TABLE cash_ups (
+    id INTEGER PRIMARY KEY,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    on_date TEXT NOT NULL,
+    expected_cash_cents INTEGER NOT NULL CHECK (expected_cash_cents >= 0),
+    counted_cents INTEGER NOT NULL CHECK (counted_cents >= 0),
+    variance_cents INTEGER NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (station_id, on_date),
+    CHECK (variance_cents = counted_cents - expected_cash_cents)
+);
+CREATE INDEX idx_products_station ON products(station_id, status);
+CREATE INDEX idx_sales_date ON sales(sold_on, station_id, status);
+CREATE INDEX idx_product_movements ON product_movements(product_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -569,6 +643,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (9, _MIGRATION_9),
     (10, _MIGRATION_10),
     (11, _MIGRATION_11),
+    (12, _MIGRATION_12),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -607,5 +682,10 @@ TABLES: tuple[str, ...] = (
     "incidents",
     "incident_people",
     "incident_actions",
+    "products",
+    "product_movements",
+    "sales",
+    "sale_lines",
+    "cash_ups",
     "audit_log",
 )
