@@ -104,3 +104,7 @@ Charter trains: `charter create C0001 --kind charter_train --formation SET-A --f
 ## Incidents and near misses
 
 `incident report --kind spad --severity major --date DATE --time 10:05 --title ... --section S1 --reported-by GRD1` auto-codes INC0001... and flags notifiable kinds. `incident notify INC0001`, `incident status INC0001 investigating`, `incident action INC0001 TITLE --due DATE --owner DRV1`, `incident actions --overdue`, `incident close INC0001 --root-cause ...` (refused while unnotified or actions are open). `incident defect INC0001` raises a maintenance defect on the implicated locomotive/vehicle. `incident summary --from --to` reports kinds, near-miss share and closure times.
+
+## Station retail and cafe
+
+`shop product-add TEA "Pot of tea" --category drink --station ALP --price 3.50 --cost 0.80 --reorder-level 10`, `shop receive TEA 50 --unit-cost 0.80`, `shop sale ALP TEA:2 GUIDE:1 --member M0001 --method cash` (10% member discount), `shop refund SALE0001` restocks. `shop adjust TEA -3 --reason stale --wastage`; `shop products --low-stock`. `shop cash-up ALP --date DATE --counted 132.50` compares the till with the day's cash sales; `shop report --from --to` totals takings, margin and variance.

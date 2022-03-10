@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 - 2026-12-24
+
+- Products stocked at the station that sells them (retail/book/model/clothing/food/drink), weighted-average cost on deliveries, reasoned adjustments and wastage, low-stock list
+- Sales with price/cost snapshots (repricing never rewrites sold lines), oversell and wrong-station refusals, 10% member discount for members in date (lapsed refused loudly), refunds that restock
+- Cashing up per station/day against cash sales with variance; retail report with takings, gross margin, category split, wastage value and cash variance
+
 ## 0.11.0 - 2026-12-24
 
 - Incidents and near misses with kind/severity floors (a derailment, collision, SPAD, passenger injury or fire is at least major), location context (station/section/service/stock), people involved and immediate action
