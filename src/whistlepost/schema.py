@@ -631,6 +631,57 @@ CREATE INDEX idx_sales_date ON sales(sold_on, station_id, status);
 CREATE INDEX idx_product_movements ON product_movements(product_id, on_date);
 """
 
+_MIGRATION_13 = """
+CREATE TABLE weather_observations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    condition TEXT NOT NULL CHECK (condition IN ('clear', 'heat',
+        'high_wind', 'fog', 'flood', 'snow', 'ice', 'leaf_fall',
+        'lightning')),
+    observed_on TEXT NOT NULL,
+    observed_min INTEGER NOT NULL CHECK (observed_min BETWEEN 0 AND 1439),
+    temperature_c_x10 INTEGER
+        CHECK (temperature_c_x10 BETWEEN -300 AND 500),
+    wind_kmh INTEGER CHECK (wind_kmh BETWEEN 0 AND 250),
+    visibility_m INTEGER CHECK (visibility_m BETWEEN 0 AND 100000),
+    rainfall_mm_x10 INTEGER CHECK (rainfall_mm_x10 BETWEEN 0 AND 10000),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NULL) <> (section_id IS NULL))
+);
+CREATE TABLE weather_restrictions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    observation_id INTEGER REFERENCES weather_observations(id),
+    cause TEXT NOT NULL CHECK (cause IN ('heat', 'high_wind', 'fog',
+        'flood', 'snow', 'ice', 'leaf_fall', 'lightning')),
+    kind TEXT NOT NULL CHECK (kind IN ('speed', 'closure')),
+    max_speed_kmh INTEGER CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    starts_on TEXT NOT NULL,
+    starts_min INTEGER NOT NULL CHECK (starts_min BETWEEN 0 AND 1439),
+    ends_on TEXT NOT NULL,
+    ends_min INTEGER NOT NULL CHECK (ends_min BETWEEN 1 AND 1440),
+    status TEXT NOT NULL DEFAULT 'imposed'
+        CHECK (status IN ('imposed', 'lifted', 'expired', 'cancelled')),
+    reason TEXT NOT NULL,
+    closed_on TEXT,
+    closed_min INTEGER CHECK (closed_min BETWEEN 0 AND 1440),
+    closure_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'speed') = (max_speed_kmh IS NOT NULL)),
+    CHECK (ends_on > starts_on
+        OR (ends_on = starts_on AND ends_min > starts_min)),
+    CHECK (status = 'imposed' OR closed_on IS NOT NULL)
+);
+CREATE INDEX idx_weather_obs_date
+    ON weather_observations(observed_on, condition);
+CREATE INDEX idx_weather_restr_section
+    ON weather_restrictions(section_id, status, starts_on, ends_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -644,6 +695,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (10, _MIGRATION_10),
     (11, _MIGRATION_11),
     (12, _MIGRATION_12),
+    (13, _MIGRATION_13),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -687,5 +739,7 @@ TABLES: tuple[str, ...] = (
     "sales",
     "sale_lines",
     "cash_ups",
+    "weather_observations",
+    "weather_restrictions",
     "audit_log",
 )
