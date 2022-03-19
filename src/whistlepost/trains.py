@@ -35,6 +35,7 @@ from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle, locomotive_fitness, vehicle_fitness
 from .store import Store, lookup_code_or_id, now_iso
 from .values import format_time, format_tonnes, normalize_code
+from .weather import route_caps
 
 PURPOSES = ("passenger", "freight", "mixed")
 SERVICE_KINDS = ("timetabled", "special", "charter", "empty")
@@ -392,14 +393,41 @@ def _route_problems(
     return sections, problems
 
 
-def _minimum_minutes(sections: list[dict[str, Any]], loco_max_speed_kmh: int) -> float:
+def _minimum_minutes(
+    sections: list[dict[str, Any]],
+    loco_max_speed_kmh: int,
+    caps: dict[int, int] | None = None,
+) -> float:
     total = 0.0
     for section in sections:
         speed = min(section["speed_limit_kmh"], loco_max_speed_kmh)
         if section["status"] == "restricted":
             speed = min(speed, 15)
+        cap = (caps or {}).get(int(section["id"]))
+        if cap:
+            speed = min(speed, cap)
         total += section["length_m"] / 1000 / speed * 60
     return total
+
+
+def _weather_problems(
+    store: Store,
+    sections: list[dict[str, Any]],
+    *,
+    on: date,
+    depart_min: int,
+    arrive_min: int,
+) -> tuple[dict[int, int], list[str]]:
+    """Weather caps over the window; a closure is a planning problem."""
+    caps = route_caps(
+        store, sections, on=on, depart_min=depart_min, arrive_min=arrive_min
+    )
+    problems = [
+        f"section {section['code']} is closed by a weather restriction"
+        for section in sections
+        if caps.get(int(section["id"])) == 0
+    ]
+    return caps, problems
 
 
 def service_conflicts(
@@ -532,7 +560,15 @@ def plan_service(
         problems.extend(route_problems)
         loco = get_locomotive(store, formation["locomotive_id"])
         if sections:
-            minimum = _minimum_minutes(sections, loco["max_speed_kmh"])
+            caps, weather_problems = _weather_problems(
+                store,
+                sections,
+                on=service_date,
+                depart_min=depart_min,
+                arrive_min=arrive_min,
+            )
+            problems.extend(weather_problems)
+            minimum = _minimum_minutes(sections, loco["max_speed_kmh"], caps)
             if arrive_min - depart_min < minimum:
                 problems.append(
                     f"scheduled {arrive_min - depart_min}min is faster than"
@@ -631,6 +667,22 @@ def set_service_status(
             end = get_station(store, row["to_station_id"])
             sections, route_problems = _route_problems(store, start, end)
             problems.extend(route_problems)
+            caps, weather_problems = _weather_problems(
+                store,
+                sections,
+                on=service_date,
+                depart_min=row["depart_min"],
+                arrive_min=row["arrive_min"],
+            )
+            problems.extend(weather_problems)
+            loco = get_locomotive(store, formation["locomotive_id"])
+            minimum = _minimum_minutes(sections, loco["max_speed_kmh"], caps)
+            if row["arrive_min"] - row["depart_min"] < minimum:
+                problems.append(
+                    f"scheduled {row['arrive_min'] - row['depart_min']}min is"
+                    f" faster than the {minimum:.0f}min minimum under the"
+                    " weather restrictions in force"
+                )
             problems.extend(
                 service_conflicts(
                     store,

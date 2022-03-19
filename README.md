@@ -7,8 +7,8 @@ locomotives and vehicles with certificates, train formations with
 haulage and brake rules, timetabled and special services with
 single-line conflict detection, crew rostering, tickets and group
 bookings, charters and invoicing, maintenance, inspections,
-memberships, retail, incidents and reporting — with an audit row for
-every change.
+memberships, retail, incidents, weather-related speed restrictions
+and reporting — with an audit row for every change.
 
 ## Quick start
 

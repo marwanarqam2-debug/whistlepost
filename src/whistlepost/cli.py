@@ -32,6 +32,7 @@ from . import (
     handlers_stock,
     handlers_tickets,
     handlers_trains,
+    handlers_weather,
 )
 from .errors import WhistlepostError
 from .render import render_json, render_payload
@@ -52,6 +53,7 @@ _REGISTRARS = (
     handlers_charters.register,
     handlers_ops.register,
     handlers_retail.register,
+    handlers_weather.register,
 )
 
 
