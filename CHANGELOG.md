@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 - 2026-12-24
+
+- Weather observations at stations/sections (heat, high wind, fog, flood, snow, ice, leaf fall, lightning, clear) with the measurement each condition requires and a derived recommendation: fog under 50m visibility or flood water over the ballast closes the line, lesser readings cap speed
+- Speed restrictions and closures as dated windows on a section; overlapping restrictions stack with the strictest governing, a redundant looser cap is refused, and lifting the strictest falls back to the next; lifecycle imposed/lifted/expired (sweep)/cancelled with reasons
+- Planning and confirming a service consult the caps in force: a weather closure refuses the train, and a cap that makes the booked time unachievable refuses it too; `weather show` and `weather service-check` list affected trains with expected delay, and the report totals restricted section-hours
+
 ## 0.12.0 - 2026-12-24
 
 - Products stocked at the station that sells them (retail/book/model/clothing/food/drink), weighted-average cost on deliveries, reasoned adjustments and wastage, low-stock list
