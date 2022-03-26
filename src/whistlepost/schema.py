@@ -16,6 +16,9 @@ INVOICE_SOURCE_TYPES: tuple[str, ...] = (
     "charter_deposit",
     "charter_balance",
     "charter_cancellation",
+    "group_deposit",
+    "group_balance",
+    "group_cancellation",
 )
 
 _MIGRATION_1 = """
@@ -682,6 +685,75 @@ CREATE INDEX idx_weather_restr_section
     ON weather_restrictions(section_id, status, starts_on, ends_on);
 """
 
+_MIGRATION_14 = """
+-- Widen invoice charge sources for group bookings. SQLite cannot alter
+-- a CHECK, so the table is rebuilt and copied; the once-only partial
+-- unique index is recreated on the new table.
+CREATE TABLE invoice_lines_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation', 'group_deposit',
+            'group_balance', 'group_cancellation')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+INSERT INTO invoice_lines_new SELECT * FROM invoice_lines;
+DROP TABLE invoice_lines;
+ALTER TABLE invoice_lines_new RENAME TO invoice_lines;
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE group_bookings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    organiser TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'provisional'
+        CHECK (status IN ('provisional', 'deposit_pending', 'confirmed',
+            'completed', 'cancelled', 'expired')),
+    paying_passengers INTEGER NOT NULL CHECK (paying_passengers >= 1),
+    free_places INTEGER NOT NULL DEFAULT 0 CHECK (free_places >= 0),
+    party_size INTEGER NOT NULL CHECK (party_size >= 1),
+    total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
+    deposit_cents INTEGER NOT NULL CHECK (deposit_cents >= 0),
+    hold_expires_on TEXT NOT NULL,
+    reserved_vehicle_id INTEGER REFERENCES vehicles(id),
+    notes TEXT NOT NULL DEFAULT '',
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    cancellation_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cancellation_fee_cents >= 0),
+    refund_due_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_due_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (party_size = paying_passengers + free_places),
+    CHECK (deposit_cents <= total_cents),
+    CHECK (status <> 'cancelled' OR cancelled_on IS NOT NULL)
+);
+CREATE TABLE group_booking_lines (
+    id INTEGER PRIMARY KEY,
+    group_booking_id INTEGER NOT NULL REFERENCES group_bookings(id),
+    fare_id INTEGER NOT NULL REFERENCES fares(id),
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    CHECK (amount_cents = quantity * unit_price_cents),
+    UNIQUE (group_booking_id, fare_id)
+);
+CREATE INDEX idx_group_bookings_service
+    ON group_bookings(service_id, status);
+CREATE INDEX idx_group_bookings_customer
+    ON group_bookings(customer_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -696,6 +768,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (11, _MIGRATION_11),
     (12, _MIGRATION_12),
     (13, _MIGRATION_13),
+    (14, _MIGRATION_14),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -741,5 +814,7 @@ TABLES: tuple[str, ...] = (
     "cash_ups",
     "weather_observations",
     "weather_restrictions",
+    "group_bookings",
+    "group_booking_lines",
     "audit_log",
 )
