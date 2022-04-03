@@ -564,6 +564,61 @@ def void_invoice(
         )
 
 
+def settle_charge_invoices(
+    store: Store,
+    actor: str,
+    *,
+    customer_id: int,
+    charges: list[tuple[str, int]],
+    fee_cents: int,
+    cancellation_source_type: str,
+    cancellation_source_id: int,
+    description: str,
+    on: date,
+) -> tuple[int, int]:
+    """Settle a cancelled booking's charge invoices against its fee.
+
+    Each charge invoice (deposit, balance) is voided if nothing was
+    paid or credited down to the money that actually moved. The caller
+    owns the transaction. Returns ``(paid_cents, refund_due_cents)``;
+    if the fee exceeds what was paid, the shortfall is invoiced once
+    under the cancellation source type.
+    """
+    require_int_range(fee_cents, what="fee cents", low=0, high=100_000_000)
+    paid = 0
+    for source_type, source_id in charges:
+        invoice = find_charge_invoice(store, source_type, source_id)
+        if invoice is None:
+            continue
+        view = show_invoice(store, invoice["id"], on=on)
+        paid += int(view["paid_cents"])
+        balance = int(view["balance_cents"])
+        if balance > 0 and int(view["paid_cents"]) == 0:
+            void_invoice(store, actor, invoice["id"], reason=description)
+        elif balance > 0:
+            apply_credit(
+                store,
+                actor,
+                invoice["id"],
+                amount_cents=balance,
+                description=f"Credit: {description}",
+            )
+    refund_due = paid - fee_cents if paid > fee_cents else 0
+    if fee_cents > paid:
+        issue_charge_invoice(
+            store,
+            actor,
+            customer_id=customer_id,
+            source_type=cancellation_source_type,
+            source_id=cancellation_source_id,
+            description=description,
+            amount_cents=fee_cents - paid,
+            on=on,
+            due_on=on + timedelta(days=DEFAULT_DUE_DAYS),
+        )
+    return paid, refund_due
+
+
 def list_invoices(
     store: Store,
     *,

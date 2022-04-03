@@ -23,7 +23,6 @@ from . import billing
 from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .line import get_station, sections_between
 from .mutations import check_transition, require_actor
-from .schema import INVOICE_SOURCE_TYPES
 from .stock import get_locomotive, locomotive_fitness
 from .store import Store, lookup_code_or_id, now_iso
 from .trains import (
@@ -48,6 +47,7 @@ FOOTPLATE_MAX_PARTY = 2
 STATION_EVENT_MAX_PARTY = 500
 # Cancellation fee as a share of the deposit, by notice given.
 _FEE_TIERS = ((30, 0), (7, 50), (0, 100))
+CHARGE_SOURCES = ("charter_deposit", "charter_balance", "charter_cancellation")
 
 
 def get_charter(store: Store, ref: str | int) -> dict[str, Any]:
@@ -96,7 +96,7 @@ def _charter_view(
         view["refund_due_cents"] = row["refund_due_cents"]
     if detail:
         invoices = []
-        for source in INVOICE_SOURCE_TYPES:
+        for source in CHARGE_SOURCES:
             invoice = billing.find_charge_invoice(store, source, row["id"])
             if invoice is not None:
                 invoices.append(
@@ -469,48 +469,20 @@ def cancel_charter(
         if charter["status"] == "confirmed" and charter["deposit_cents"] > 0:
             notice = (date.fromisoformat(charter["hire_date"]) - on).days
             fee = cancellation_fee_cents(charter["deposit_cents"], notice)
-            deposit_invoice = billing.find_charge_invoice(
-                store, "charter_deposit", charter["id"]
+            _paid, refund_due = billing.settle_charge_invoices(
+                store,
+                actor,
+                customer_id=charter["customer_id"],
+                charges=[("charter_deposit", charter["id"])],
+                fee_cents=fee,
+                cancellation_source_type="charter_cancellation",
+                cancellation_source_id=charter["id"],
+                description=(
+                    f"Cancellation fee for {charter['code']}"
+                    f" ({notice} days' notice)"
+                ),
+                on=on,
             )
-            paid = 0
-            if deposit_invoice is not None:
-                view = billing.show_invoice(store, deposit_invoice["id"], on=on)
-                paid = int(view["paid_cents"])
-                balance = int(view["balance_cents"])
-                if balance > 0 and paid == 0:
-                    billing.void_invoice(
-                        store,
-                        actor,
-                        deposit_invoice["id"],
-                        reason=f"charter {charter['code']} cancelled",
-                    )
-                elif balance > 0:
-                    # Part-paid: credit away the unpaid remainder so the
-                    # invoice settles at the money that actually moved.
-                    billing.apply_credit(
-                        store,
-                        actor,
-                        deposit_invoice["id"],
-                        amount_cents=balance,
-                        description=(f"Credit: charter {charter['code']} cancelled"),
-                    )
-            if paid > fee:
-                refund_due = paid - fee
-            elif fee > paid:
-                billing.issue_charge_invoice(
-                    store,
-                    actor,
-                    customer_id=charter["customer_id"],
-                    source_type="charter_cancellation",
-                    source_id=charter["id"],
-                    description=(
-                        f"Cancellation fee for {charter['code']}"
-                        f" ({notice} days' notice)"
-                    ),
-                    amount_cents=fee - paid,
-                    on=on,
-                    due_on=on + timedelta(days=billing.DEFAULT_DUE_DAYS),
-                )
         store.execute(
             "UPDATE charters SET status = 'cancelled', cancelled_on = ?,"
             " cancel_reason = ?, cancellation_fee_cents = ?,"
