@@ -5,8 +5,8 @@ single SQLite database. Whistlepost models the line (stations and
 sections with gradients, speed limits and token/block working),
 locomotives and vehicles with certificates, train formations with
 haulage and brake rules, timetabled and special services with
-single-line conflict detection, crew rostering, tickets and group
-bookings, charters and invoicing, maintenance, inspections,
+single-line conflict detection, crew rostering, tickets, group
+bookings with staged deposit/balance invoicing, charters and invoicing, maintenance, inspections,
 memberships, retail, incidents, weather-related speed restrictions
 and reporting — with an audit row for every change.
 

@@ -172,8 +172,17 @@ def service_seats(store: Store, service: dict[str, Any]) -> int:
 
 
 def seats_taken(
-    store: Store, service_id: int, *, exclude_booking: int | None = None
+    store: Store,
+    service_id: int,
+    *,
+    exclude_booking: int | None = None,
+    exclude_group: int | None = None,
 ) -> int:
+    """Seats held on a service by individual and group bookings alike.
+
+    Group parties hold their seats from provisional onwards, so an
+    individual sale can never oversell a train a coach party is on.
+    """
     sql = (
         "SELECT COALESCE(SUM(party_size), 0) AS n FROM bookings"
         " WHERE service_id = ? AND status IN ('reserved', 'paid', 'checked_in')"
@@ -183,7 +192,18 @@ def seats_taken(
         sql += " AND id <> ?"
         params.append(exclude_booking)
     row = store.one(sql, tuple(params))
-    return int(row["n"]) if row else 0
+    taken = int(row["n"]) if row else 0
+    group_sql = (
+        "SELECT COALESCE(SUM(party_size), 0) AS n FROM group_bookings"
+        " WHERE service_id = ? AND status IN"
+        " ('provisional', 'deposit_pending', 'confirmed', 'completed')"
+    )
+    group_params: list[Any] = [service_id]
+    if exclude_group is not None:
+        group_sql += " AND id <> ?"
+        group_params.append(exclude_group)
+    group_row = store.one(group_sql, tuple(group_params))
+    return taken + (int(group_row["n"]) if group_row else 0)
 
 
 def availability(
