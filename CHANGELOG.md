@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 - 2026-12-24
+
+- Group bookings for coach parties and schools: a customer books several fare lines at once (minimum 10 paying, one free organiser place per 20 paying) on a service, optionally reserving a named carriage in the formation; group seats count against the same capacity as individual tickets from the provisional hold onwards
+- Money in stages through once-only charge invoices (invoice charge sources widened by table rebuild): provisional hold with expiry sweep, 25% deposit invoice, confirmation only once the deposit is paid, balance invoice due before travel, completion only once settled
+- Cancellation notice tiers against the whole value (30+ days free, 14+ the deposit, 7+ half, under 7 three quarters) settling deposit/balance invoices — voiding unpaid, crediting part-paid, invoicing any fee shortfall, reporting refunds due; shared settlement helper in billing, also used by charter cancellation
+
 ## 0.13.0 - 2026-12-24
 
 - Weather observations at stations/sections (heat, high wind, fog, flood, snow, ice, leaf fall, lightning, clear) with the measurement each condition requires and a derived recommendation: fog under 50m visibility or flood water over the ballast closes the line, lesser readings cap speed
