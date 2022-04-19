@@ -19,6 +19,8 @@ INVOICE_SOURCE_TYPES: tuple[str, ...] = (
     "group_deposit",
     "group_balance",
     "group_cancellation",
+    "event_fee",
+    "event_cancellation",
 )
 
 _MIGRATION_1 = """
@@ -754,6 +756,84 @@ CREATE INDEX idx_group_bookings_customer
     ON group_bookings(customer_id, status);
 """
 
+_MIGRATION_15 = """
+-- Widen invoice charge sources again for special-event trains, by the
+-- same rebuild-and-copy as v14.
+CREATE TABLE invoice_lines_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation', 'group_deposit',
+            'group_balance', 'group_cancellation', 'event_fee',
+            'event_cancellation')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+INSERT INTO invoice_lines_new SELECT * FROM invoice_lines;
+DROP TABLE invoice_lines;
+ALTER TABLE invoice_lines_new RENAME TO invoice_lines;
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE event_trains (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    service_id INTEGER NOT NULL UNIQUE REFERENCES services(id),
+    theme TEXT NOT NULL CHECK (theme IN ('gala', 'santa_special',
+        'dining', 'murder_mystery', 'photography', 'real_ale')),
+    title TEXT NOT NULL,
+    organiser_customer_id INTEGER REFERENCES customers(id),
+    capacity INTEGER NOT NULL CHECK (capacity >= 1),
+    ticket_price_cents INTEGER NOT NULL CHECK (ticket_price_cents >= 0),
+    event_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (event_fee_cents >= 0),
+    sales_open_on TEXT NOT NULL,
+    sales_close_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'on_sale', 'closed', 'completed',
+            'cancelled')),
+    notes TEXT NOT NULL DEFAULT '',
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    cancellation_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cancellation_fee_cents >= 0),
+    refund_due_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_due_cents >= 0),
+    ticket_refunds_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (ticket_refunds_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (sales_close_on >= sales_open_on),
+    CHECK (event_fee_cents = 0 OR organiser_customer_id IS NOT NULL),
+    CHECK (status <> 'cancelled' OR cancelled_on IS NOT NULL)
+);
+CREATE TABLE event_bookings (
+    id INTEGER PRIMARY KEY,
+    reference TEXT NOT NULL UNIQUE,
+    event_id INTEGER NOT NULL REFERENCES event_trains(id),
+    customer_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    party_size INTEGER NOT NULL CHECK (party_size BETWEEN 1 AND 50),
+    unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'reserved'
+        CHECK (status IN ('reserved', 'paid', 'checked_in', 'cancelled')),
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (total_cents = party_size * unit_price_cents),
+    CHECK (refund_cents <= total_cents)
+);
+CREATE INDEX idx_event_bookings_event
+    ON event_bookings(event_id, status);
+CREATE INDEX idx_event_trains_status ON event_trains(status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -769,6 +849,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (12, _MIGRATION_12),
     (13, _MIGRATION_13),
     (14, _MIGRATION_14),
+    (15, _MIGRATION_15),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -816,5 +897,7 @@ TABLES: tuple[str, ...] = (
     "weather_restrictions",
     "group_bookings",
     "group_booking_lines",
+    "event_trains",
+    "event_bookings",
     "audit_log",
 )
