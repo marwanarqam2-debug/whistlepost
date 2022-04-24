@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 - 2026-12-24
+
+- Special-event trains (gala, Santa special, dining, murder mystery, photography, real ale) wrapping a special service with theme, title, own ticket price/capacity and a sales window; ordinary and group tickets cannot be sold on an event service, and event seats count against formation capacity
+- Publishing checks the service is confirmed, the formation is fit on the day (boiler certificate included), the roster fills the train's roles plus the theme's extra roles (Santa: station master and ticket inspector) with papers in date, and no weather closure sits over the route; an organiser's event fee is invoiced once on publish
+- Event bookings with sales-window and capacity rules, snapshot pricing, party amendment, paid/check-in lifecycle (check-in on the day) and customer refund tiers; cancelling an event refunds every paid ticket in full and settles the organiser fee by notice tiers (30+ free, 14+ half, else all)
+
 ## 0.14.0 - 2026-12-24
 
 - Group bookings for coach parties and schools: a customer books several fare lines at once (minimum 10 paying, one free organiser place per 20 paying) on a service, optionally reserving a named carriage in the formation; group seats count against the same capacity as individual tickets from the provisional hold onwards
