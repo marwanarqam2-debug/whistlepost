@@ -259,6 +259,16 @@ def create_group(
             )
         if service["kind"] == "empty":
             raise FitnessError(f"service {service['code']} is empty stock")
+        event = store.one(
+            "SELECT code, title FROM event_trains WHERE service_id = ?"
+            " AND status IN ('draft', 'on_sale', 'closed')",
+            (service["id"],),
+        )
+        if event is not None:
+            raise ConflictError(
+                f"service {service['code']} is special event {event['code']}"
+                f" ({event['title']}); groups book through the event"
+            )
         formation = get_formation(store, service["formation_id"])
         if formation["purpose"] == "freight":
             raise FitnessError("a freight formation carries no passengers")

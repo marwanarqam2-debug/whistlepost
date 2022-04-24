@@ -203,7 +203,15 @@ def seats_taken(
         group_sql += " AND id <> ?"
         group_params.append(exclude_group)
     group_row = store.one(group_sql, tuple(group_params))
-    return taken + (int(group_row["n"]) if group_row else 0)
+    taken += int(group_row["n"]) if group_row else 0
+    event_row = store.one(
+        "SELECT COALESCE(SUM(b.party_size), 0) AS n FROM event_bookings b"
+        " JOIN event_trains e ON e.id = b.event_id"
+        " WHERE e.service_id = ?"
+        " AND b.status IN ('reserved', 'paid', 'checked_in')",
+        (service_id,),
+    )
+    return taken + (int(event_row["n"]) if event_row else 0)
 
 
 def availability(
@@ -269,6 +277,16 @@ def _check_bookable(
     formation = get_formation(store, service["formation_id"])
     if formation["purpose"] == "freight":
         raise FitnessError("a freight formation carries no passengers")
+    event = store.one(
+        "SELECT code, title FROM event_trains WHERE service_id = ?"
+        " AND status IN ('draft', 'on_sale', 'closed')",
+        (service["id"],),
+    )
+    if event is not None:
+        raise ConflictError(
+            f"service {service['code']} is special event {event['code']}"
+            f" ({event['title']}); book through the event"
+        )
     if fare["status"] != "active":
         raise ConflictError(f"fare {fare['code']} is {fare['status']}")
     if party_size < fare["group_min"]:
