@@ -834,6 +834,56 @@ CREATE INDEX idx_event_bookings_event
 CREATE INDEX idx_event_trains_status ON event_trains(status);
 """
 
+_MIGRATION_16 = """
+CREATE TABLE timetable_patterns (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    formation_id INTEGER NOT NULL REFERENCES formations(id),
+    from_station_id INTEGER NOT NULL REFERENCES stations(id),
+    to_station_id INTEGER NOT NULL REFERENCES stations(id),
+    depart_min INTEGER NOT NULL CHECK (depart_min BETWEEN 0 AND 1439),
+    arrive_min INTEGER NOT NULL CHECK (arrive_min BETWEEN 0 AND 1439),
+    kind TEXT NOT NULL DEFAULT 'timetabled'
+        CHECK (kind IN ('timetabled', 'special', 'charter', 'empty')),
+    weekdays_mask INTEGER NOT NULL CHECK (weekdays_mask BETWEEN 1 AND 127),
+    season_start TEXT NOT NULL,
+    season_end TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'active', 'suspended', 'retired')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (from_station_id <> to_station_id),
+    CHECK (arrive_min > depart_min),
+    CHECK (season_end >= season_start)
+);
+CREATE TABLE pattern_exceptions (
+    id INTEGER PRIMARY KEY,
+    pattern_id INTEGER NOT NULL REFERENCES timetable_patterns(id),
+    exception_date TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('cancelled', 'retimed')),
+    depart_min INTEGER CHECK (depart_min BETWEEN 0 AND 1439),
+    arrive_min INTEGER CHECK (arrive_min BETWEEN 0 AND 1439),
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (pattern_id, exception_date),
+    CHECK ((kind = 'retimed') = (depart_min IS NOT NULL)),
+    CHECK ((kind = 'retimed') = (arrive_min IS NOT NULL)),
+    CHECK (depart_min IS NULL OR arrive_min > depart_min)
+);
+CREATE TABLE pattern_generations (
+    id INTEGER PRIMARY KEY,
+    pattern_id INTEGER NOT NULL REFERENCES timetable_patterns(id),
+    service_date TEXT NOT NULL,
+    service_id INTEGER NOT NULL UNIQUE REFERENCES services(id),
+    created_at TEXT NOT NULL,
+    UNIQUE (pattern_id, service_date)
+);
+CREATE INDEX idx_patterns_status ON timetable_patterns(status);
+CREATE INDEX idx_pattern_generations_date
+    ON pattern_generations(service_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -850,6 +900,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (13, _MIGRATION_13),
     (14, _MIGRATION_14),
     (15, _MIGRATION_15),
+    (16, _MIGRATION_16),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -899,5 +950,8 @@ TABLES: tuple[str, ...] = (
     "group_booking_lines",
     "event_trains",
     "event_bookings",
+    "timetable_patterns",
+    "pattern_exceptions",
+    "pattern_generations",
     "audit_log",
 )
