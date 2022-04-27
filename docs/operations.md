@@ -120,3 +120,10 @@ Charter trains: `charter create C0001 --kind charter_train --formation SET-A --f
 ## Special-event trains
 
 Plan a `special` service, confirm it, then `event create SANTA1 --theme santa_special --title "Santa Special" --capacity 100 --price 25.00 --sales-open DATE --sales-close DATE --organiser C0001 --fee 500.00`. `event publish EVT0001` refuses unless the service is confirmed, the formation is fit on the day (boiler certificate included), the roster fills the train's roles plus the theme's extras (Santa wants a station master and ticket inspector; photography a signalman) with papers in date, and no weather closure covers the route; publishing invoices the organiser's fee once. While an event holds a service, ordinary and group tickets cannot be sold on it. `event book EVT0001 --customer NAME --party 4 --on DATE` sells inside the sales window against event capacity and formation seats; `event booking-status EVB-000001 paid|checked_in|cancelled` (check-in on the day; customer refunds full at 14+ days, half at 7+). `event close`, `event complete` (fee settled), and `event cancel` — which refunds every paid ticket in full and settles the organiser fee by notice (30+ days free, 14+ half, else all). `event report --from --to` totals sales and fees.
+
+## Seasonal timetable patterns
+
+pattern create 2A01 --name NAME --formation SET-A --from ALP --to CIN --depart 09:00 --arrive 09:35 --weekdays sat,sun --season-start DATE --season-end DATE drafts a seasonal train; pattern status 2A01 active refuses unless the formation is ready.
+pattern exception-add 2A01 --on DATE --kind cancelled
+retimed [--depart HH:MM --arrive HH:MM] overrides one date before it is generated; exception-list and exception-remove manage them.
+pattern preview 2A01 --from DATE --to DATE dry-runs the dates with conflicts; pattern generate creates the services idempotently, reporting created/skipped/failed per date; pattern report --from --to totals outcomes.

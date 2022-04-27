@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 - 2026-12-24
+
+- Seasonal timetable patterns: a named train (formation, route, booked times, weekdays, season window) created once as draft, activated only on a ready formation, suspended and retired through a state machine
+- pattern generate turns an active pattern into real dated services through the ordinary planning checks (fitness, weather, single-line conflicts); generation is idempotent via a pattern/date ledger, a cancelled generated service is never resurrected, and dates that fail are reported with reasons and left for a re-run to fill
+- Per-date exceptions cancel or retime one day before generation (refused once that date is generated); pattern preview dry-runs dates with conflicts, and pattern report totals generated/completed/cancelled/upcoming per pattern
+
 ## 0.15.0 - 2026-12-24
 
 - Special-event trains (gala, Santa special, dining, murder mystery, photography, real ale) wrapping a special service with theme, title, own ticket price/capacity and a sales window; ordinary and group tickets cannot be sold on an event service, and event seats count against formation capacity
