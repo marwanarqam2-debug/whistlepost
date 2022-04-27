@@ -884,6 +884,39 @@ CREATE INDEX idx_pattern_generations_date
     ON pattern_generations(service_date);
 """
 
+_MIGRATION_17 = """
+CREATE TABLE service_actuals (
+    id INTEGER PRIMARY KEY,
+    service_id INTEGER NOT NULL UNIQUE REFERENCES services(id),
+    outcome TEXT NOT NULL
+        CHECK (outcome IN ('ran', 'part_cancelled', 'cancelled')),
+    actual_depart_min INTEGER CHECK (actual_depart_min BETWEEN 0 AND 1439),
+    actual_arrive_min INTEGER CHECK (actual_arrive_min BETWEEN 0 AND 1439),
+    reason_code TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    recorded_at TEXT NOT NULL,
+    amended_at TEXT,
+    CHECK ((outcome = 'ran') = (actual_arrive_min IS NOT NULL)),
+    CHECK (outcome <> 'cancelled' OR actual_depart_min IS NULL),
+    CHECK (outcome = 'cancelled' OR actual_depart_min IS NOT NULL),
+    CHECK (actual_arrive_min IS NULL
+        OR actual_arrive_min > actual_depart_min)
+);
+CREATE TABLE delay_events (
+    id INTEGER PRIMARY KEY,
+    actual_id INTEGER NOT NULL REFERENCES service_actuals(id),
+    station_id INTEGER REFERENCES stations(id),
+    minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND 600),
+    cause_code TEXT NOT NULL CHECK (cause_code IN ('locomotive',
+        'crew', 'signalling', 'weather', 'passengers', 'infrastructure',
+        'late_inbound', 'other')),
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_delay_events_actual ON delay_events(actual_id);
+CREATE INDEX idx_delay_events_cause ON delay_events(cause_code);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -901,6 +934,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (14, _MIGRATION_14),
     (15, _MIGRATION_15),
     (16, _MIGRATION_16),
+    (17, _MIGRATION_17),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -953,5 +987,7 @@ TABLES: tuple[str, ...] = (
     "timetable_patterns",
     "pattern_exceptions",
     "pattern_generations",
+    "service_actuals",
+    "delay_events",
     "audit_log",
 )
