@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 - 2026-12-24
+
+- Actual running: recording what a confirmed service did (ran / part-cancelled / cancelled with a reason code) closes it out to completed or cancelled, so the timetable and the record of the day cannot disagree; times can be amended with a reason, never the outcome
+- Delay attribution by cause (locomotive, crew, signalling, weather, passengers, infrastructure, late inbound, other) and place, capped at the gross minutes actually lost (late start plus extra running time), with recovered and unattributed minutes stated; the view flags a tight turnaround onto the formation's next booked train
+- actual missing lists confirmed services with no actual recorded; actual report totals ran/part-cancelled/cancelled, on-time share within five minutes, average delays, cancellations by reason, delay minutes by cause and the worst arrivals
+
 ## 0.16.0 - 2026-12-24
 
 - Seasonal timetable patterns: a named train (formation, route, booked times, weekdays, season window) created once as draft, activated only on a ready formation, suspended and retired through a state machine

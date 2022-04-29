@@ -127,3 +127,10 @@ pattern create 2A01 --name NAME --formation SET-A --from ALP --to CIN --depart 0
 pattern exception-add 2A01 --on DATE --kind cancelled
 retimed [--depart HH:MM --arrive HH:MM] overrides one date before it is generated; exception-list and exception-remove manage them.
 pattern preview 2A01 --from DATE --to DATE dry-runs the dates with conflicts; pattern generate creates the services idempotently, reporting created/skipped/failed per date; pattern report --from --to totals outcomes.
+
+## Actual running and punctuality
+
+actual record 2A01 --on DATE --depart 09:10 --arrive 09:50 closes a confirmed service as completed; --outcome cancelled
+part_cancelled takes --reason-code instead of (or with only a departure) times.
+actual delay-add 2A01 --minutes 10 --cause locomotive --station ALP attributes delay, refused beyond the gross minutes lost; actual amend corrects times with --reason; actual delays lists the events.
+actual missing --from DATE --to DATE is the end-of-day chase list; actual report totals punctuality, cancellations by reason and delay by cause.
