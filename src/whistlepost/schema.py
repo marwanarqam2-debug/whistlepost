@@ -917,6 +917,38 @@ CREATE INDEX idx_delay_events_actual ON delay_events(actual_id);
 CREATE INDEX idx_delay_events_cause ON delay_events(cause_code);
 """
 
+_MIGRATION_18 = """
+CREATE TABLE duty_shifts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER REFERENCES stations(id),
+    role TEXT NOT NULL CHECK (role IN ('station_host', 'booking_office',
+        'cafe', 'shop', 'lineside', 'museum_guide', 'cleaner', 'car_park')),
+    shift_date TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 0 AND 1439),
+    needed_count INTEGER NOT NULL DEFAULT 1
+        CHECK (needed_count BETWEEN 1 AND 50),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'completed', 'cancelled')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min)
+);
+CREATE TABLE shift_signups (
+    id INTEGER PRIMARY KEY,
+    shift_id INTEGER NOT NULL REFERENCES duty_shifts(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'signed_up'
+        CHECK (status IN ('signed_up', 'waitlisted', 'withdrawn',
+            'completed', 'no_show')),
+    created_at TEXT NOT NULL,
+    UNIQUE (shift_id, person_id)
+);
+CREATE INDEX idx_duty_shifts_date ON duty_shifts(shift_date, status);
+CREATE INDEX idx_shift_signups_person ON shift_signups(person_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -935,6 +967,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (15, _MIGRATION_15),
     (16, _MIGRATION_16),
     (17, _MIGRATION_17),
+    (18, _MIGRATION_18),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -989,5 +1022,7 @@ TABLES: tuple[str, ...] = (
     "pattern_generations",
     "service_actuals",
     "delay_events",
+    "duty_shifts",
+    "shift_signups",
     "audit_log",
 )
