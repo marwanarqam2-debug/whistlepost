@@ -32,6 +32,7 @@ from . import (
     handlers_membership,
     handlers_ops,
     handlers_retail,
+    handlers_shifts,
     handlers_stock,
     handlers_tickets,
     handlers_timetable,
@@ -62,6 +63,7 @@ _REGISTRARS = (
     handlers_events.register,
     handlers_timetable.register,
     handlers_actuals.register,
+    handlers_shifts.register,
 )
 
 
