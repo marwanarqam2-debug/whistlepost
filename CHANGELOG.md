@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-12-24
+
+- Volunteer duty shifts away from the footplate (station host, booking office, cafe, shop, lineside, museum guide, cleaner, car park): dated shifts with a needed headcount, created singly or as a weekday series through an until date
+- Signup checks the shared person record: active, not unavailable, no overlapping shift, not rostered on a train at the same time, and shift minutes plus rostered train minutes share the weekly cap; a full shift waitlists in order and a withdrawal promotes the longest-waiting eligible person
+- Completing a shift credits hours to everyone who turned up (no-shows marked beforehand earn nothing), cancelling releases everyone, shift understaffed is the coordinator's chase list, and shift report totals completed hours by person, role and station
+
 ## 0.17.0 - 2026-12-24
 
 - Actual running: recording what a confirmed service did (ran / part-cancelled / cancelled with a reason code) closes it out to completed or cancelled, so the timetable and the record of the day cannot disagree; times can be amended with a reason, never the outcome

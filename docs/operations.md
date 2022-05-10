@@ -134,3 +134,9 @@ actual record 2A01 --on DATE --depart 09:10 --arrive 09:50 closes a confirmed se
 part_cancelled takes --reason-code instead of (or with only a departure) times.
 actual delay-add 2A01 --minutes 10 --cause locomotive --station ALP attributes delay, refused beyond the gross minutes lost; actual amend corrects times with --reason; actual delays lists the events.
 actual missing --from DATE --to DATE is the end-of-day chase list; actual report totals punctuality, cancellations by reason and delay by cause.
+
+## Volunteer duty shifts
+
+shift create --role cafe --on DATE --start 09:00 --end 13:00 --station ALP --needed 2, optionally --repeat-weekdays sat,sun --repeat-until DATE for a series.
+shift signup SHF0001 VOL1 waitlists when the shift is full; shift withdraw promotes the waitlist head; shift no-show marks an absence before shift complete credits the hours.
+shift understaffed --from DATE --to DATE lists places to fill; shift report totals completed volunteer hours by person, role and station.
