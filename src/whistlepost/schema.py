@@ -949,6 +949,101 @@ CREATE INDEX idx_duty_shifts_date ON duty_shifts(shift_date, status);
 CREATE INDEX idx_shift_signups_person ON shift_signups(person_id, status);
 """
 
+_MIGRATION_19 = """
+CREATE TABLE pass_types (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL
+        CHECK (category IN ('adult', 'child', 'senior', 'member')),
+    duration_days INTEGER NOT NULL CHECK (duration_days BETWEEN 1 AND 1095),
+    price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+    member_discount_percent INTEGER NOT NULL DEFAULT 0
+        CHECK (member_discount_percent BETWEEN 0 AND 90),
+    replacement_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (replacement_fee_cents >= 0),
+    admin_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (admin_fee_cents >= 0),
+    zone_from_station_id INTEGER REFERENCES stations(id),
+    zone_to_station_id INTEGER REFERENCES stations(id),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK ((zone_from_station_id IS NULL) = (zone_to_station_id IS NULL)),
+    CHECK (zone_from_station_id IS NULL
+        OR zone_from_station_id <> zone_to_station_id),
+    CHECK (category <> 'member' OR member_discount_percent = 0)
+);
+CREATE TABLE travel_passes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    pass_type_id INTEGER NOT NULL REFERENCES pass_types(id),
+    holder_name TEXT NOT NULL,
+    holder_category TEXT NOT NULL
+        CHECK (holder_category IN ('adult', 'child', 'senior', 'member')),
+    member_id INTEGER REFERENCES members(id),
+    customer_id INTEGER REFERENCES customers(id),
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    duration_days INTEGER NOT NULL CHECK (duration_days BETWEEN 1 AND 1095),
+    zone_from_station_id INTEGER REFERENCES stations(id),
+    zone_to_station_id INTEGER REFERENCES stations(id),
+    list_price_cents INTEGER NOT NULL CHECK (list_price_cents >= 0),
+    discount_cents INTEGER NOT NULL DEFAULT 0 CHECK (discount_cents >= 0),
+    price_paid_cents INTEGER NOT NULL CHECK (price_paid_cents >= 0),
+    replacement_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (replacement_fee_cents >= 0),
+    admin_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (admin_fee_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'blocked', 'surrendered', 'expired',
+            'replaced')),
+    issued_on TEXT NOT NULL,
+    replaces_pass_id INTEGER REFERENCES travel_passes(id),
+    blocked_on TEXT,
+    block_reason TEXT NOT NULL DEFAULT ''
+        CHECK (block_reason IN ('', 'lost', 'stolen', 'damaged')),
+    surrendered_on TEXT,
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (valid_to >= valid_from),
+    CHECK (price_paid_cents = list_price_cents - discount_cents),
+    CHECK ((zone_from_station_id IS NULL) = (zone_to_station_id IS NULL)),
+    CHECK (holder_category <> 'member' OR member_id IS NOT NULL),
+    CHECK (status <> 'blocked' OR blocked_on IS NOT NULL),
+    CHECK (status <> 'surrendered' OR surrendered_on IS NOT NULL),
+    CHECK (refund_cents <= price_paid_cents)
+);
+CREATE TABLE pass_uses (
+    id INTEGER PRIMARY KEY,
+    pass_id INTEGER NOT NULL REFERENCES travel_passes(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    used_on TEXT NOT NULL,
+    board_station_id INTEGER NOT NULL REFERENCES stations(id),
+    alight_station_id INTEGER NOT NULL REFERENCES stations(id),
+    created_at TEXT NOT NULL,
+    UNIQUE (pass_id, service_id),
+    CHECK (board_station_id <> alight_station_id)
+);
+CREATE TABLE pass_payments (
+    id INTEGER PRIMARY KEY,
+    pass_id INTEGER NOT NULL REFERENCES travel_passes(id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('issue', 'replacement_fee', 'refund')),
+    amount_cents INTEGER NOT NULL,
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'refund') = (amount_cents <= 0)),
+    CHECK (kind = 'refund' OR amount_cents >= 0)
+);
+CREATE INDEX idx_travel_passes_status
+    ON travel_passes(status, valid_to);
+CREATE INDEX idx_travel_passes_member ON travel_passes(member_id, status);
+CREATE INDEX idx_pass_uses_pass ON pass_uses(pass_id, used_on);
+CREATE INDEX idx_pass_payments_date ON pass_payments(on_date, kind);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -968,6 +1063,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (16, _MIGRATION_16),
     (17, _MIGRATION_17),
     (18, _MIGRATION_18),
+    (19, _MIGRATION_19),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1024,5 +1120,9 @@ TABLES: tuple[str, ...] = (
     "delay_events",
     "duty_shifts",
     "shift_signups",
+    "pass_types",
+    "travel_passes",
+    "pass_uses",
+    "pass_payments",
     "audit_log",
 )
