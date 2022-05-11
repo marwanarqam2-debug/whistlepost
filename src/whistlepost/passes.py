@@ -321,6 +321,8 @@ def _pass_view(
 def _record_payment(
     store: Store, pass_id: int, kind: str, amount_cents: int, on: date
 ) -> None:
+    if amount_cents == 0:
+        return  # a waived fee / nil refund moves no money; no ledger row
     store.execute(
         "INSERT INTO pass_payments (pass_id, kind, amount_cents, on_date,"
         " created_at) VALUES (?, ?, ?, ?, ?)",
