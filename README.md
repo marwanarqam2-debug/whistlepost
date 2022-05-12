@@ -8,8 +8,8 @@ haulage and brake rules, timetabled and special services with
 single-line conflict detection, crew rostering, tickets, group
 bookings with staged deposit/balance invoicing, charters and invoicing, maintenance, inspections,
 memberships, retail, incidents, special-event trains, seasonal timetable patterns, actual running and delay attribution, volunteer duty shifts,
-weather-related speed restrictions
-and reporting — with an audit row for every change.
+weather-related speed restrictions, season
+tickets/travel passes and reporting — with an audit row for every change.
 
 ## Quick start
 

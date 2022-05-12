@@ -140,3 +140,10 @@ actual missing --from DATE --to DATE is the end-of-day chase list; actual report
 shift create --role cafe --on DATE --start 09:00 --end 13:00 --station ALP --needed 2, optionally --repeat-weekdays sat,sun --repeat-until DATE for a series.
 shift signup SHF0001 VOL1 waitlists when the shift is full; shift withdraw promotes the waitlist head; shift no-show marks an absence before shift complete credits the hours.
 shift understaffed --from DATE --to DATE lists places to fill; shift report totals completed volunteer hours by person, role and station.
+
+## Season tickets and travel passes
+
+pass type-add AD-ZONE "Adult zone 30" --category adult --days 30 --price 90.00 --zone-from ALP --zone-to BEX --replacement-fee 10.00 --admin-fee 5.00 defines a zoned type (omit the zone for whole line; member types carry no second discount, other types may discount in-date members).
+pass issue --type AD-ZONE --holder NAME [--member M0001] [--customer C0001] snapshots everything and refuses an overlapping live pass of the same type for that holder.
+pass use PAS0001 2A01 --board ALP --alight BEX records a journey: active pass, passenger train, service date in validity, stretch inside the zone, once per service.
+pass block PAS0001 --reason lost, then pass reinstate if it turns up or pass replace for the fee (same validity, old pass dead). pass surrender pays whole unused days pro-rata less the admin fee; pass sweep expires ended passes, pass expiring lists renewals due, pass report totals ledger revenue and usage.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-24
+
+- Season tickets/travel passes: pass types by holder category (adult/child/senior/member) with duration, price, member discount, replacement/admin fees and an optional station-to-station zone (whole line when unset); issuing snapshots price, fees, duration and zone, checks member/customer standing, and refuses an overlapping live pass of the same type for the same holder
+- pass use records a journey on a real passenger service inside validity, with the board-to-alight stretch inside the zone (one use per service); lost/stolen/damaged passes block at once, reinstate if found, or replace for the snapshot fee keeping the same validity
+- pass surrender pays a pro-rata refund for whole unused days less the admin fee, pass sweep expires ended passes, pass expiring is the renewal chase list, and pass report totals issues, ledger revenue (issues, replacement fees, refunds) and usage
+
 ## 0.18.0 - 2026-12-24
 
 - Volunteer duty shifts away from the footplate (station host, booking office, cafe, shop, lineside, museum guide, cleaner, car park): dated shifts with a needed headcount, created singly or as a weekday series through an until date
