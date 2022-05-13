@@ -1044,6 +1044,79 @@ CREATE INDEX idx_pass_payments_date ON pass_payments(on_date, kind);
 """
 
 
+_MIGRATION_20 = """
+CREATE TABLE lost_items (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    category TEXT NOT NULL CHECK (category IN ('umbrella', 'clothing',
+        'bag', 'electronics', 'documents', 'jewellery', 'keys', 'toy',
+        'perishable', 'other')),
+    description TEXT NOT NULL,
+    found_on TEXT NOT NULL,
+    found_by TEXT NOT NULL,
+    finder_contact TEXT NOT NULL DEFAULT '',
+    found_where TEXT NOT NULL
+        CHECK (found_where IN ('station', 'service', 'carriage')),
+    storage_station_id INTEGER NOT NULL REFERENCES stations(id),
+    service_id INTEGER REFERENCES services(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    retention_days INTEGER NOT NULL CHECK (retention_days >= 0),
+    dispose_after TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'stored'
+        CHECK (status IN ('stored', 'claimed', 'disposed')),
+    disposed_on TEXT,
+    disposal_method TEXT NOT NULL DEFAULT ''
+        CHECK (disposal_method IN ('', 'charity', 'destroyed',
+            'returned_to_finder', 'auction')),
+    disposal_proceeds_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (disposal_proceeds_cents >= 0),
+    disposal_notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (found_where <> 'service' OR service_id IS NOT NULL),
+    CHECK (found_where <> 'carriage' OR vehicle_id IS NOT NULL),
+    CHECK (found_where <> 'station'
+        OR (service_id IS NULL AND vehicle_id IS NULL)),
+    CHECK (dispose_after >= found_on),
+    CHECK (status <> 'disposed' OR disposed_on IS NOT NULL),
+    CHECK (disposal_method = 'auction' OR disposal_proceeds_cents = 0)
+);
+CREATE TABLE lost_enquiries (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    enquirer_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    customer_id INTEGER REFERENCES customers(id),
+    category TEXT NOT NULL CHECK (category IN ('umbrella', 'clothing',
+        'bag', 'electronics', 'documents', 'jewellery', 'keys', 'toy',
+        'perishable', 'other')),
+    description TEXT NOT NULL,
+    lost_on TEXT NOT NULL,
+    station_id INTEGER REFERENCES stations(id),
+    service_id INTEGER REFERENCES services(id),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'matched', 'closed')),
+    matched_item_id INTEGER REFERENCES lost_items(id),
+    closed_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'matched' OR matched_item_id IS NOT NULL)
+);
+CREATE TABLE lost_claims (
+    id INTEGER PRIMARY KEY,
+    item_id INTEGER NOT NULL UNIQUE REFERENCES lost_items(id),
+    enquiry_id INTEGER REFERENCES lost_enquiries(id),
+    customer_id INTEGER REFERENCES customers(id),
+    claimant_name TEXT NOT NULL,
+    id_type TEXT NOT NULL CHECK (id_type IN ('passport', 'driving_licence',
+        'railcard', 'membership_card', 'other')),
+    claimed_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_lost_items_status ON lost_items(status, dispose_after);
+CREATE INDEX idx_lost_items_category ON lost_items(category, status);
+CREATE INDEX idx_lost_enquiries_status ON lost_enquiries(status, lost_on);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1064,6 +1137,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (17, _MIGRATION_17),
     (18, _MIGRATION_18),
     (19, _MIGRATION_19),
+    (20, _MIGRATION_20),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1124,5 +1198,8 @@ TABLES: tuple[str, ...] = (
     "travel_passes",
     "pass_uses",
     "pass_payments",
+    "lost_items",
+    "lost_enquiries",
+    "lost_claims",
     "audit_log",
 )
