@@ -147,3 +147,14 @@ pass type-add AD-ZONE "Adult zone 30" --category adult --days 30 --price 90.00 -
 pass issue --type AD-ZONE --holder NAME [--member M0001] [--customer C0001] snapshots everything and refuses an overlapping live pass of the same type for that holder.
 pass use PAS0001 2A01 --board ALP --alight BEX records a journey: active pass, passenger train, service date in validity, stretch inside the zone, once per service.
 pass block PAS0001 --reason lost, then pass reinstate if it turns up or pass replace for the fee (same validity, old pass dead). pass surrender pays whole unused days pro-rata less the admin fee; pass sweep expires ended passes, pass expiring lists renewals due, pass report totals ledger revenue and usage.
+
+## Lost property
+
+lost add --category bag --description "canvas satchel" --found-by "Guard Price" --stored-at CIN [--where service --service 2A01 
+ --where carriage --vehicle SET-A-1] logs a find with category retention (perishable 2 days, jewellery 270). lost transfer LOST0001 ALP moves it between stations.
+lost enquire --name NAME --category bag --description "..." --lost-on DATE [--station CIN] [--service 2A01] then lost matches ENQ0001 ranks stored items (category, same service, station/route, date proximity, shared words); items found before the loss are excluded.
+lost claim LOST0001 --claimant NAME --id-type passport [--enquiry ENQ0001] [--customer C0001] records the ID type checked (never the number) and closes the enquiry as matched.
+lost dispose LOST0001 --method charity
+destroyed
+returned_to_finder
+auction only after retention, with category rules (documents/perishables destroyed, valuables not to charity, finder return needs a contact). lost due lists overdue disposal; lost report totals claimed rate and proceeds.

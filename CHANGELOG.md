@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 - 2026-12-24
+
+- Lost property: found items logged by category with where they were found (station, service or named carriage, validated against the timetable/stock) and where they are stored, transferable between stations; retention is snapshotted by category — perishables 2 days, valuables and documents far longer than an umbrella
+- lost enquiries score stored items by category, same service, station/route proximity, days since the loss and shared description words (an item found before the loss is never suggested); claims record the claimant and the identity document type checked, link the customer and close the enquiry
+- disposal only after retention and by category rules — documents and perishables destroyed, valuables never to charity, return to finder needs a finder contact, auction proceeds recorded; lost due is the disposal chase list and lost report totals found/claimed rate, days to claim and proceeds
+
 ## 0.19.0 - 2026-12-24
 
 - Season tickets/travel passes: pass types by holder category (adult/child/senior/member) with duration, price, member discount, replacement/admin fees and an optional station-to-station zone (whole line when unset); issuing snapshots price, fees, duration and zone, checks member/customer standing, and refuses an overlapping live pass of the same type for the same holder
