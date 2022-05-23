@@ -1116,6 +1116,46 @@ CREATE INDEX idx_lost_items_category ON lost_items(category, status);
 CREATE INDEX idx_lost_enquiries_status ON lost_enquiries(status, lost_on);
 """
 
+_MIGRATION_21 = """
+CREATE TABLE compensation_claims (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id),
+    claimant_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    submitted_on TEXT NOT NULL,
+    outcome TEXT NOT NULL
+        CHECK (outcome IN ('ran', 'part_cancelled', 'cancelled')),
+    delay_min INTEGER CHECK (delay_min IS NULL OR delay_min >= 0),
+    percent INTEGER NOT NULL CHECK (percent IN (25, 50, 100)),
+    basis_cents INTEGER NOT NULL CHECK (basis_cents > 0),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    status TEXT NOT NULL DEFAULT 'submitted'
+        CHECK (status IN ('submitted', 'approved', 'rejected', 'paid')),
+    decided_on TEXT,
+    decided_by TEXT NOT NULL DEFAULT '',
+    rejection_reason TEXT NOT NULL DEFAULT '',
+    paid_on TEXT,
+    payment_method TEXT NOT NULL DEFAULT ''
+        CHECK (payment_method IN ('', 'cash', 'card', 'bank', 'voucher')),
+    created_at TEXT NOT NULL,
+    CHECK ((outcome = 'ran') = (delay_min IS NOT NULL)),
+    CHECK (amount_cents <= basis_cents),
+    CHECK (status = 'submitted' OR decided_on IS NOT NULL),
+    CHECK (status <> 'rejected' OR rejection_reason <> ''),
+    CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+    CHECK ((status = 'paid') = (payment_method <> '')),
+    CHECK (decided_on IS NULL OR decided_on >= submitted_on),
+    CHECK (paid_on IS NULL OR paid_on >= decided_on)
+);
+-- One live claim per booking; a rejected claim may be re-submitted
+-- (the passenger appeals with better evidence), a paid one may not.
+CREATE UNIQUE INDEX idx_compensation_live_booking
+    ON compensation_claims(booking_id) WHERE status <> 'rejected';
+CREATE INDEX idx_compensation_status
+    ON compensation_claims(status, submitted_on);
+"""
+
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
@@ -1138,6 +1178,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (18, _MIGRATION_18),
     (19, _MIGRATION_19),
     (20, _MIGRATION_20),
+    (21, _MIGRATION_21),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1201,5 +1242,6 @@ TABLES: tuple[str, ...] = (
     "lost_items",
     "lost_enquiries",
     "lost_claims",
+    "compensation_claims",
     "audit_log",
 )
