@@ -1156,6 +1156,62 @@ CREATE INDEX idx_compensation_status
     ON compensation_claims(status, submitted_on);
 """
 
+_MIGRATION_22 = """
+-- Gift vouchers. Redeeming one against an invoice pays that invoice,
+-- so invoice payment methods widen to include 'voucher' by the same
+-- rebuild-and-copy as v14/v15.
+CREATE TABLE invoice_payments_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    method TEXT NOT NULL
+        CHECK (method IN ('card', 'cash', 'bank', 'cheque', 'voucher')),
+    reference TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+INSERT INTO invoice_payments_new SELECT * FROM invoice_payments;
+DROP TABLE invoice_payments;
+ALTER TABLE invoice_payments_new RENAME TO invoice_payments;
+CREATE TABLE gift_vouchers (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    purchaser_name TEXT NOT NULL,
+    recipient_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    face_cents INTEGER NOT NULL CHECK (face_cents > 0),
+    balance_cents INTEGER NOT NULL CHECK (balance_cents >= 0),
+    issued_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'exhausted', 'expired', 'cancelled')),
+    cancelled_on TEXT,
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (balance_cents <= face_cents),
+    CHECK (expires_on > issued_on),
+    CHECK ((status = 'exhausted') = (balance_cents = 0 AND cancelled_on IS NULL)),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL)),
+    CHECK (refund_cents <= face_cents)
+);
+CREATE TABLE voucher_redemptions (
+    id INTEGER PRIMARY KEY,
+    voucher_id INTEGER NOT NULL REFERENCES gift_vouchers(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    target_kind TEXT NOT NULL CHECK (target_kind IN ('booking', 'invoice')),
+    booking_id INTEGER REFERENCES bookings(id),
+    invoice_id INTEGER REFERENCES invoices(id),
+    redeemed_on TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((target_kind = 'booking') = (booking_id IS NOT NULL)),
+    CHECK ((target_kind = 'invoice') = (invoice_id IS NOT NULL))
+);
+CREATE INDEX idx_vouchers_status ON gift_vouchers(status, expires_on);
+CREATE INDEX idx_redemptions_voucher
+    ON voucher_redemptions(voucher_id, redeemed_on);
+"""
+
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
@@ -1179,6 +1235,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (19, _MIGRATION_19),
     (20, _MIGRATION_20),
     (21, _MIGRATION_21),
+    (22, _MIGRATION_22),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1243,5 +1300,7 @@ TABLES: tuple[str, ...] = (
     "lost_enquiries",
     "lost_claims",
     "compensation_claims",
+    "gift_vouchers",
+    "voucher_redemptions",
     "audit_log",
 )

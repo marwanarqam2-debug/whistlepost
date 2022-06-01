@@ -24,7 +24,7 @@ from .values import format_money, normalize_code, require_int_range, require_tex
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 CUSTOMER_KINDS = ("individual", "organisation")
-PAYMENT_METHODS = ("card", "cash", "bank", "cheque")
+PAYMENT_METHODS = ("card", "cash", "bank", "cheque", "voucher")
 INVOICE_STATUSES = ("draft", "issued", "part_paid", "paid", "void")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("issued", "void"),
