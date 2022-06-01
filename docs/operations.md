@@ -158,3 +158,8 @@ lost dispose LOST0001 --method charity
 destroyed
 returned_to_finder
 auction only after retention, with category rules (documents/perishables destroyed, valuables not to charity, finder return needs a contact). lost due lists overdue disposal; lost report totals claimed rate and proceeds.
+
+## Delay compensation
+
+Delay compensation
+Claims are submitted against a booking reference once actual running is recorded; compensation check previews the tier and amount. Decisions are due within 14 days (compensation due), approval re-derives from the current actual, and payment is by cash, card, bank or voucher.

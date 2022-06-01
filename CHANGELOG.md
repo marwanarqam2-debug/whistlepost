@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2026-12-24
+
+- Delay compensation claims hang off a ticket booking and the actual running of its service: 30-59 minutes late repays a quarter of the fare, 60-119 half, two hours or a cancelled/part-cancelled train the whole fare, on the booking total less any refund already given so nothing is paid twice
+- Only paid or checked-in bookings claim, within 28 days of travel, one live claim per booking (a rejected claim may be re-submitted); compensation check quotes eligibility with every problem named before anything is written
+- Approval re-derives the amount from the current actual and refund, so an amended record settles correctly and a claim that is no longer payable must be rejected with a reason; payment records method and date, compensation due is the 14-day decision chase list and the report totals paid/outstanding, approval rate and average delay
+
 ## 0.20.0 - 2026-12-24
 
 - Lost property: found items logged by category with where they were found (station, service or named carriage, validated against the timetable/stock) and where they are stored, transferable between stations; retention is snapshotted by category — perishables 2 days, valuables and documents far longer than an umbrella

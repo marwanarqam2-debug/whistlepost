@@ -10,7 +10,7 @@ bookings with staged deposit/balance invoicing, charters and invoicing, maintena
 memberships, retail, incidents, special-event trains, seasonal timetable patterns, actual running and delay attribution, volunteer duty shifts,
 weather-related speed restrictions, season
 tickets/travel passes, lost
-property and reporting — with an audit row for every change.
+property, delay compensation and reporting — with an audit row for every change.
 
 ## Quick start
 
