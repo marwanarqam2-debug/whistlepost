@@ -40,6 +40,7 @@ from . import (
     handlers_tickets,
     handlers_timetable,
     handlers_trains,
+    handlers_vouchers,
     handlers_weather,
 )
 from .errors import WhistlepostError
@@ -70,6 +71,7 @@ _REGISTRARS = (
     handlers_passes.register,
     handlers_lost.register,
     handlers_compensation.register,
+    handlers_vouchers.register,
 )
 
 
