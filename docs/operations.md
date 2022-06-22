@@ -163,3 +163,8 @@ auction only after retention, with category rules (documents/perishables destroy
 
 Delay compensation
 Claims are submitted against a booking reference once actual running is recorded; compensation check previews the tier and amount. Decisions are due within 14 days (compensation due), approval re-derives from the current actual, and payment is by cash, card, bank or voucher.
+
+## Gift vouchers
+
+Gift vouchers
+Issue with voucher issue, spend with voucher redeem against --booking or --invoice. Run voucher sweep after expiry dates pass; voucher expiring lists live balances about to lapse and voucher report states the outstanding liability.

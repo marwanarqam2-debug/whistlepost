@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0 - 2026-12-24
+
+- Gift vouchers are a balance with a ledger: sold for a face value valid a set number of months (twelve by default), spent in parts against ticket bookings (capped at what the booking owes beyond earlier voucher money) or invoices — redeeming against an invoice really pays it, method voucher with the voucher code as reference, in the same transaction (invoice payment methods widened by table rebuild)
+- A voucher is redeemable up to and including its expiry date; the sweep expires what is left and reports the unspent balance as breakage, voucher expiring is the reminder chase list, and vouchers are transferable between recipients while live
+- A purchaser may cancel within a 14-day cooling-off window for a refund of the unspent balance; after that the voucher stands. The report totals issued face value, redemptions, breakage, cooling-off refunds and the outstanding liability still in passengers' pockets
+
 ## 0.21.0 - 2026-12-24
 
 - Delay compensation claims hang off a ticket booking and the actual running of its service: 30-59 minutes late repays a quarter of the fare, 60-119 half, two hours or a cancelled/part-cancelled train the whole fare, on the booking total less any refund already given so nothing is paid twice
