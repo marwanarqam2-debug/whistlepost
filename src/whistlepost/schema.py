@@ -1212,6 +1212,60 @@ CREATE INDEX idx_redemptions_voucher
     ON voucher_redemptions(voucher_id, redeemed_on);
 """
 
+_MIGRATION_23 = """
+CREATE TABLE fare_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    passengers_checked INTEGER NOT NULL CHECK (passengers_checked >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE penalty_notices (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    inspection_id INTEGER NOT NULL REFERENCES fare_inspections(id),
+    passenger_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL CHECK (reason IN ('no_ticket', 'wrong_ticket',
+        'expired_ticket', 'no_railcard', 'over_travel', 'other')),
+    fare_id INTEGER NOT NULL REFERENCES fares(id),
+    fare_cents INTEGER NOT NULL CHECK (fare_cents >= 0),
+    penalty_cents INTEGER NOT NULL CHECK (penalty_cents > 0),
+    issued_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'issued'
+        CHECK (status IN ('issued', 'appealed', 'upheld', 'cancelled',
+            'paid', 'escalated', 'written_off')),
+    appeal_on TEXT,
+    appeal_reason TEXT NOT NULL DEFAULT '',
+    decided_on TEXT,
+    decision_reason TEXT NOT NULL DEFAULT '',
+    paid_on TEXT,
+    paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+    payment_method TEXT NOT NULL DEFAULT ''
+        CHECK (payment_method IN ('', 'cash', 'card', 'bank')),
+    escalated_on TEXT,
+    admin_fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (admin_fee_cents >= 0),
+    written_off_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (penalty_cents >= fare_cents),
+    CHECK (status <> 'issued' OR appeal_on IS NULL),
+    CHECK (status NOT IN ('appealed', 'upheld', 'cancelled')
+        OR appeal_on IS NOT NULL),
+    CHECK (status <> 'appealed' OR decided_on IS NULL),
+    CHECK (status NOT IN ('upheld', 'cancelled') OR decided_on IS NOT NULL),
+    CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+    CHECK ((status = 'paid') = (payment_method <> '')),
+    CHECK (escalated_on IS NOT NULL
+        OR status NOT IN ('escalated', 'written_off')),
+    CHECK (admin_fee_cents = 0 OR escalated_on IS NOT NULL),
+    CHECK (status <> 'written_off' OR written_off_reason <> '')
+);
+CREATE INDEX idx_inspections_service ON fare_inspections(service_id);
+CREATE INDEX idx_notices_status ON penalty_notices(status, issued_on);
+"""
+
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
@@ -1236,6 +1290,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (20, _MIGRATION_20),
     (21, _MIGRATION_21),
     (22, _MIGRATION_22),
+    (23, _MIGRATION_23),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1302,5 +1357,7 @@ TABLES: tuple[str, ...] = (
     "compensation_claims",
     "gift_vouchers",
     "voucher_redemptions",
+    "fare_inspections",
+    "penalty_notices",
     "audit_log",
 )
