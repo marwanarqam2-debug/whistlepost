@@ -168,3 +168,8 @@ Claims are submitted against a booking reference once actual running is recorded
 
 Gift vouchers
 Issue with voucher issue, spend with voucher redeem against --booking or --invoice. Run voucher sweep after expiry dates pass; voucher expiring lists live balances about to lapse and voucher report states the outstanding liability.
+
+## Penalty fares
+
+Penalty fares
+Record checks with penalty inspect, issue notices against the inspection, and chase with penalty overdue. Appeals freeze the early-payment clock; escalate only after 42 unpaid days.

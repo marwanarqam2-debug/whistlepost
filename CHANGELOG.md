@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0 - 2026-12-24
+
+- Revenue protection: a fare inspection records an active ticket inspector with competency in date checking a passenger service and how many passengers were checked; penalty notices hang off the inspection, so every notice traces to a train, a date and an inspector, and an inspection cannot produce more notices than passengers checked
+- The penalty is the greater of a flat minimum and twice the fare that should have been bought, snapshotted at issue; paid within 21 days it halves, and an appeal inside the same window freezes the clock — a rejected appeal extends the early deadline by the days the appeal took, an accepted appeal cancels the notice
+- Unpaid after 42 days a notice escalates with an administration fee, then is paid in full or written off with a reason; payment is exact, penalty overdue is the chase list, and the report totals inspections, passengers checked, collection, outstanding and appeal outcomes
+
 ## 0.22.0 - 2026-12-24
 
 - Gift vouchers are a balance with a ledger: sold for a face value valid a set number of months (twelve by default), spent in parts against ticket bookings (capped at what the booking owes beyond earlier voucher money) or invoices — redeeming against an invoice really pays it, method voucher with the voucher code as reference, in the same transaction (invoice payment methods widened by table rebuild)
