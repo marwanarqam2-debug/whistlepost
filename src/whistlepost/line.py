@@ -373,6 +373,50 @@ def sections_between(
     return rows
 
 
+def check_journey_stations(
+    store: Store,
+    service: dict[str, Any],
+    board: dict[str, Any],
+    alight: dict[str, Any],
+) -> list[str]:
+    """Problems with boarding/alighting stations for one service.
+
+    Both stations must lie on the stretch the train runs (inclusive)
+    and in running order: on a down train (mileposts rising) boarding
+    is before alighting, on an up train the reverse. Shared by
+    assistance, cycle reservations and catering pre-orders so every
+    passenger-facing extra agrees where the train actually goes.
+    """
+    start = get_station(store, int(service["from_station_id"]))
+    end = get_station(store, int(service["to_station_id"]))
+    low = min(start["milepost_m"], end["milepost_m"])
+    high = max(start["milepost_m"], end["milepost_m"])
+    problems: list[str] = []
+    for station, label in ((board, "boarding"), (alight, "alighting")):
+        if not low <= station["milepost_m"] <= high:
+            problems.append(
+                f"{label} station {station['code']} is not on"
+                f" {service['code']}'s route"
+                f" {start['code']} to {end['code']}"
+            )
+        if station["status"] == "closed":
+            problems.append(f"{label} station {station['code']} is closed")
+    if board["id"] == alight["id"]:
+        problems.append("boarding and alighting stations are the same")
+    elif start["milepost_m"] < end["milepost_m"]:
+        if board["milepost_m"] > alight["milepost_m"]:
+            problems.append(
+                f"{board['code']} is beyond {alight['code']}"
+                f" on {service['code']}; the train runs the other way"
+            )
+    elif board["milepost_m"] < alight["milepost_m"]:
+        problems.append(
+            f"{board['code']} is beyond {alight['code']}"
+            f" on {service['code']}; the train runs the other way"
+        )
+    return problems
+
+
 def line_summary(store: Store) -> dict[str, Any]:
     stations = store.all("SELECT * FROM stations ORDER BY milepost_m")
     sections = store.all("SELECT * FROM sections ORDER BY code")

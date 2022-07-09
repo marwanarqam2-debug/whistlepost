@@ -1266,6 +1266,64 @@ CREATE INDEX idx_inspections_service ON fare_inspections(service_id);
 CREATE INDEX idx_notices_status ON penalty_notices(status, issued_on);
 """
 
+_MIGRATION_24 = """
+CREATE TABLE station_access (
+    station_id INTEGER PRIMARY KEY REFERENCES stations(id),
+    step_free INTEGER NOT NULL DEFAULT 0 CHECK (step_free IN (0, 1)),
+    boarding_ramp INTEGER NOT NULL DEFAULT 0
+        CHECK (boarding_ramp IN (0, 1)),
+    accessible_toilet INTEGER NOT NULL DEFAULT 0
+        CHECK (accessible_toilet IN (0, 1)),
+    hearing_loop INTEGER NOT NULL DEFAULT 0 CHECK (hearing_loop IN (0, 1)),
+    staffed_from_min INTEGER
+        CHECK (staffed_from_min IS NULL
+            OR staffed_from_min BETWEEN 0 AND 1439),
+    staffed_to_min INTEGER
+        CHECK (staffed_to_min IS NULL OR staffed_to_min BETWEEN 0 AND 1439),
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    CHECK ((staffed_from_min IS NULL) = (staffed_to_min IS NULL)),
+    CHECK (staffed_from_min IS NULL OR staffed_to_min > staffed_from_min),
+    CHECK (boarding_ramp = 0 OR step_free = 1)
+);
+CREATE TABLE assistance_requests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id),
+    passenger_name TEXT NOT NULL,
+    board_station_id INTEGER NOT NULL REFERENCES stations(id),
+    alight_station_id INTEGER NOT NULL REFERENCES stations(id),
+    need TEXT NOT NULL CHECK (need IN ('ramp', 'wheelchair_space',
+        'escort', 'visual', 'hearing', 'quiet_seat')),
+    wheelchair_spaces INTEGER NOT NULL DEFAULT 0
+        CHECK (wheelchair_spaces BETWEEN 0 AND 8),
+    companions INTEGER NOT NULL DEFAULT 0 CHECK (companions >= 0),
+    meet_minutes_before INTEGER NOT NULL DEFAULT 20
+        CHECK (meet_minutes_before BETWEEN 5 AND 90),
+    assigned_person_id INTEGER REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'requested'
+        CHECK (status IN ('requested', 'confirmed', 'declined',
+            'completed', 'no_show', 'cancelled')),
+    requested_on TEXT NOT NULL,
+    decided_on TEXT,
+    decision_reason TEXT NOT NULL DEFAULT '',
+    closed_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (board_station_id <> alight_station_id),
+    CHECK ((need = 'wheelchair_space') = (wheelchair_spaces > 0)),
+    CHECK (status NOT IN ('confirmed', 'declined')
+        OR decided_on IS NOT NULL),
+    CHECK (status <> 'declined' OR decision_reason <> ''),
+    CHECK ((status IN ('completed', 'no_show', 'cancelled'))
+        = (closed_on IS NOT NULL))
+);
+CREATE UNIQUE INDEX idx_assistance_live
+    ON assistance_requests(booking_id, need)
+    WHERE status IN ('requested', 'confirmed');
+CREATE INDEX idx_assistance_status
+    ON assistance_requests(status, requested_on);
+"""
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
@@ -1291,6 +1349,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (21, _MIGRATION_21),
     (22, _MIGRATION_22),
     (23, _MIGRATION_23),
+    (24, _MIGRATION_24),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1359,5 +1418,7 @@ TABLES: tuple[str, ...] = (
     "voucher_redemptions",
     "fare_inspections",
     "penalty_notices",
+    "station_access",
+    "assistance_requests",
     "audit_log",
 )
