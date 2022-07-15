@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 - 2026-12-24
+
+- Station access profiles record step-free route, boarding ramp, accessible toilet, hearing loop and staffed hours; a ramp without a step-free route is refused as a contradiction
+- Assistance requests hang off a ticket booking with boarding/alighting stations checked against the train's route and direction, one live request per booking and need, companions inside the party, and short-notice (under two days) flagged rather than refused
+- Confirmation checks the promises: ramp/wheelchair needs step-free profiles at both ends, wheelchair spaces fit two tip-up spaces per carriage counting confirmed requests, escort names an active person, hearing needs a loop; assist check quotes every problem without writing, due is the coordinator list and the report totals needs, fulfilment and short notice
+
 ## 0.23.0 - 2026-12-24
 
 - Revenue protection: a fare inspection records an active ticket inspector with competency in date checking a passenger service and how many passengers were checked; penalty notices hang off the inspection, so every notice traces to a train, a date and an inspector, and an inspection cannot produce more notices than passengers checked
