@@ -173,3 +173,9 @@ Issue with voucher issue, spend with voucher redeem against --booking or --invoi
 
 Penalty fares
 Record checks with penalty inspect, issue notices against the inspection, and chase with penalty overdue. Appeals freeze the early-payment clock; escalate only after 42 unpaid days.
+
+## Passenger assistance
+
+assist profile ALP --step-free --ramp records what a station can actually offer.
+assist request hangs help off a booking; assist confirm re-checks both stations, wheelchair capacity and the named escort before promising anything.
+assist due --on DATE is the coordinator list, unconfirmed and short-notice first.
