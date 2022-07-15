@@ -1324,6 +1324,43 @@ CREATE UNIQUE INDEX idx_assistance_live
 CREATE INDEX idx_assistance_status
     ON assistance_requests(status, requested_on);
 """
+_MIGRATION_25 = """
+CREATE TABLE cycle_reservations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id),
+    board_station_id INTEGER NOT NULL REFERENCES stations(id),
+    alight_station_id INTEGER NOT NULL REFERENCES stations(id),
+    item_kind TEXT NOT NULL CHECK (item_kind IN ('cycle', 'tandem',
+        'folding_cycle', 'pram', 'large_luggage')),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 50),
+    spaces INTEGER NOT NULL CHECK (spaces > 0),
+    fee_cents INTEGER NOT NULL CHECK (fee_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'reserved'
+        CHECK (status IN ('waitlisted', 'reserved', 'paid', 'loaded',
+            'collected', 'cancelled', 'no_show')),
+    reserved_on TEXT NOT NULL,
+    paid_on TEXT,
+    paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+    payment_method TEXT NOT NULL DEFAULT ''
+        CHECK (payment_method IN ('', 'cash', 'card', 'bank')),
+    cancelled_on TEXT,
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    closed_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (board_station_id <> alight_station_id),
+    CHECK (spaces >= quantity),
+    CHECK (refund_cents <= paid_cents),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL)),
+    CHECK (status NOT IN ('paid', 'loaded', 'collected', 'no_show')
+        OR paid_on IS NOT NULL),
+    CHECK ((status IN ('loaded', 'collected', 'no_show'))
+        = (closed_on IS NOT NULL))
+);
+CREATE INDEX idx_cycles_status ON cycle_reservations(status, reserved_on);
+CREATE INDEX idx_cycles_booking ON cycle_reservations(booking_id);
+"""
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
@@ -1350,6 +1387,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (22, _MIGRATION_22),
     (23, _MIGRATION_23),
     (24, _MIGRATION_24),
+    (25, _MIGRATION_25),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1420,5 +1458,6 @@ TABLES: tuple[str, ...] = (
     "penalty_notices",
     "station_access",
     "assistance_requests",
+    "cycle_reservations",
     "audit_log",
 )
