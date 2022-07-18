@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 - 2026-12-24
+
+- Van space is derived from the formation running: brake van six spaces, van ten, carriage vestibule two; a tandem counts double, folding cycles and prams travel free, large luggage pays a small fee, all snapshotted at reservation
+- Reservations hang off a booking with route-checked boarding/alighting stations and party-plausible limits (one cycle per passenger, two large cases each); a full van waitlists in order and a cancellation promotes the longest-waiting party that fits in the same transaction
+- Exact-fee payment, cancellation refunds by notice (week full, two days half, inside that nothing), loaded/collected/no-show on the day, cycle availability per service and a report of items, spaces, fees and waitlist
+
 ## 0.24.0 - 2026-12-24
 
 - Station access profiles record step-free route, boarding ramp, accessible toilet, hearing loop and staffed hours; a ramp without a step-free route is refused as a contradiction
