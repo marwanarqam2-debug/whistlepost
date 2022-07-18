@@ -1361,6 +1361,47 @@ CREATE TABLE cycle_reservations (
 CREATE INDEX idx_cycles_status ON cycle_reservations(status, reserved_on);
 CREATE INDEX idx_cycles_booking ON cycle_reservations(booking_id);
 """
+_MIGRATION_26 = """
+CREATE TABLE catering_orders (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id),
+    serve_station_id INTEGER NOT NULL REFERENCES stations(id),
+    total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
+    allergy INTEGER NOT NULL DEFAULT 0 CHECK (allergy IN (0, 1)),
+    dietary_notes TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'placed'
+        CHECK (status IN ('placed', 'paid', 'preparing', 'served',
+            'cancelled', 'no_show')),
+    placed_on TEXT NOT NULL,
+    paid_on TEXT,
+    paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+    payment_method TEXT NOT NULL DEFAULT ''
+        CHECK (payment_method IN ('', 'cash', 'card', 'bank')),
+    cancelled_on TEXT,
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    closed_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (allergy = 0 OR dietary_notes <> ''),
+    CHECK (refund_cents <= paid_cents),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL)),
+    CHECK (status NOT IN ('paid', 'preparing', 'served', 'no_show')
+        OR paid_on IS NOT NULL),
+    CHECK ((status IN ('preparing', 'served', 'no_show'))
+        = (closed_on IS NOT NULL))
+);
+CREATE TABLE catering_lines (
+    id INTEGER PRIMARY KEY,
+    order_id INTEGER NOT NULL REFERENCES catering_orders(id),
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 50),
+    unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    unit_cost_cents INTEGER NOT NULL CHECK (unit_cost_cents >= 0),
+    UNIQUE (order_id, product_id)
+);
+CREATE INDEX idx_catering_status ON catering_orders(status, placed_on);
+CREATE INDEX idx_catering_lines_order ON catering_lines(order_id);
+"""
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
@@ -1388,6 +1429,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (23, _MIGRATION_23),
     (24, _MIGRATION_24),
     (25, _MIGRATION_25),
+    (26, _MIGRATION_26),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1459,5 +1501,7 @@ TABLES: tuple[str, ...] = (
     "station_access",
     "assistance_requests",
     "cycle_reservations",
+    "catering_orders",
+    "catering_lines",
     "audit_log",
 )

@@ -184,6 +184,37 @@ def _move_stock(
     )
 
 
+def record_stock_movement(
+    store: Store,
+    actor: str,
+    product: dict[str, Any],
+    *,
+    kind: str,
+    quantity: int,
+    reason: str,
+    on: date,
+) -> None:
+    """Public stock movement for other domains (catering pre-orders).
+
+    Kind is a product_movements kind ('sale' when stock leaves for a
+    pre-order, 'refund' when a cancellation puts it back); the caller
+    owns the surrounding transaction and this writes the movement and
+    its audit row inside it.
+    """
+    if kind not in ("sale", "refund"):
+        raise ValidationError(f"unsupported external stock movement: {kind!r}")
+    _move_stock(
+        store,
+        actor,
+        product,
+        kind=kind,
+        quantity=quantity,
+        unit_cost_cents=None,
+        reason=reason,
+        on=on,
+    )
+
+
 def receive_stock(
     store: Store,
     actor: str | None,
