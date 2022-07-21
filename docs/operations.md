@@ -185,3 +185,9 @@ assist due --on DATE is the coordinator list, unconfirmed and short-notice first
 cycle availability --service CODE shows van spaces taken and waiting.
 cycle reserve hangs items off a booking; when the van is full the party waitlists and is promoted automatically on a cancellation.
 cycle cancel refunds by notice and reports who was promoted.
+
+## Catering pre-orders
+
+catering place --line TEA:2 --line SCONE:1 builds a pre-order on a booking.
+catering pay takes the stock; catering cancel before the day puts it back and refunds by notice.
+catering kitchen --on DATE is the buffet's making list, allergy orders named.
