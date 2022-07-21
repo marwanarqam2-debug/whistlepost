@@ -21,6 +21,7 @@ from . import (
     handlers_actuals,
     handlers_assistance,
     handlers_billing,
+    handlers_catering,
     handlers_charters,
     handlers_compensation,
     handlers_crew,
@@ -78,6 +79,7 @@ _REGISTRARS = (
     handlers_penalties.register,
     handlers_assistance.register,
     handlers_cycles.register,
+    handlers_catering.register,
 )
 
 
