@@ -1403,6 +1403,62 @@ CREATE INDEX idx_catering_status ON catering_orders(status, placed_on);
 CREATE INDEX idx_catering_lines_order ON catering_lines(order_id);
 """
 
+_MIGRATION_27 = """
+-- Passenger feedback and complaints.  A case hangs off the booking,
+-- service, station or incident it is about; acknowledgement and
+-- resolution due dates are stamped from the severity promise at
+-- record time (and tightened on escalation), so the overdue chase
+-- list is a plain date comparison.
+CREATE TABLE feedback_cases (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL
+        CHECK (kind IN ('complaint', 'compliment', 'suggestion')),
+    category TEXT NOT NULL CHECK (category IN ('punctuality',
+        'cleanliness', 'staff', 'fares', 'catering', 'accessibility',
+        'safety', 'facilities', 'booking', 'other')),
+    severity TEXT NOT NULL DEFAULT 'normal'
+        CHECK (severity IN ('low', 'normal', 'high')),
+    channel TEXT NOT NULL DEFAULT 'email'
+        CHECK (channel IN ('email', 'phone', 'in_person', 'letter',
+            'social')),
+    reporter_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    booking_id INTEGER REFERENCES bookings(id),
+    service_id INTEGER REFERENCES services(id),
+    station_id INTEGER REFERENCES stations(id),
+    incident_id INTEGER REFERENCES incidents(id),
+    owner_person_id INTEGER REFERENCES people(id),
+    subject TEXT NOT NULL,
+    details TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new'
+        CHECK (status IN ('new', 'acknowledged', 'investigating',
+            'resolved', 'closed')),
+    received_on TEXT NOT NULL,
+    ack_due TEXT NOT NULL,
+    resolve_due TEXT NOT NULL,
+    acknowledged_on TEXT,
+    resolved_on TEXT,
+    resolution TEXT NOT NULL DEFAULT '',
+    goodwill_cents INTEGER NOT NULL DEFAULT 0 CHECK (goodwill_cents >= 0),
+    goodwill_method TEXT NOT NULL DEFAULT ''
+        CHECK (goodwill_method IN ('', 'cash', 'card', 'bank', 'voucher')),
+    satisfaction INTEGER CHECK (satisfaction BETWEEN 1 AND 5),
+    reopen_count INTEGER NOT NULL DEFAULT 0 CHECK (reopen_count >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'complaint' OR contact <> ''),
+    CHECK (kind <> 'compliment' OR severity = 'low'),
+    CHECK (kind <> 'complaint' OR category <> 'safety'
+        OR severity = 'high'),
+    CHECK ((goodwill_cents > 0) = (goodwill_method <> '')),
+    CHECK (status = 'new' OR acknowledged_on IS NOT NULL),
+    CHECK ((status IN ('resolved', 'closed')) = (resolved_on IS NOT NULL)),
+    CHECK (ack_due <= resolve_due)
+);
+CREATE INDEX idx_feedback_status ON feedback_cases(status, resolve_due);
+CREATE INDEX idx_feedback_received ON feedback_cases(received_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1430,6 +1486,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (24, _MIGRATION_24),
     (25, _MIGRATION_25),
     (26, _MIGRATION_26),
+    (27, _MIGRATION_27),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1503,5 +1560,6 @@ TABLES: tuple[str, ...] = (
     "cycle_reservations",
     "catering_orders",
     "catering_lines",
+    "feedback_cases",
     "audit_log",
 )
