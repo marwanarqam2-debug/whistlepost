@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0 - 2026-12-24
+
+- Buffet pre-orders hang off a booking and are built only from food/drink stocked at the station the train leaves from, with price/cost snapshots, a serve-at station on the route, and orders closing the day before travel
+- An allergy flag without a note is refused; paying exactly takes stock out of station inventory in the same transaction (sale movements), cancelling before the day restocks and refunds by notice (two days full, day before half)
+- Kitchen list aggregates what to make per product for a day with allergy orders named; preparing/served/no-show on the day, and the report totals items, takings, refunds and gross margin from snapshots
+
 ## 0.25.0 - 2026-12-24
 
 - Van space is derived from the formation running: brake van six spaces, van ten, carriage vestibule two; a tandem counts double, folding cycles and prams travel free, large luggage pays a small fee, all snapshotted at reservation
