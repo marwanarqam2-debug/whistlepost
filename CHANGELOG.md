@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0 - 2026-12-24
+
+- Feedback cases hang off a booking (inheriting its service), a service, a station on its route or a recorded incident; a journey-category complaint cannot arrive before the train runs, and one open case per booking, kind and category is enforced
+- A complaint needs a contact and carries a promise -- acknowledge in five days, resolve in twenty-eight, tightened to two and seven at high severity, and safety complaints are high by definition; escalation re-stamps the clocks from the received date
+- Investigation needs an active owner, goodwill is capped at the booking value (flat ceiling otherwise) and waits for investigation on safety cases, resolved cases reopen inside 28 days, closing records satisfaction, and overdue/report measure the promise
+
 ## 0.26.0 - 2026-12-24
 
 - Buffet pre-orders hang off a booking and are built only from food/drink stocked at the station the train leaves from, with price/cost snapshots, a serve-at station on the route, and orders closing the day before travel

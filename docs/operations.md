@@ -191,3 +191,7 @@ cycle cancel refunds by notice and reports who was promoted.
 catering place --line TEA:2 --line SCONE:1 builds a pre-order on a booking.
 catering pay takes the stock; catering cancel before the day puts it back and refunds by notice.
 catering kitchen --on DATE is the buffet's making list, allergy orders named.
+
+## Passenger feedback and complaints
+
+Record with feedback add --kind complaint --category cleanliness --booking REF --contact ...; the office works feedback overdue, assigns an owner, acknowledges, investigates and resolves with optional --goodwill. feedback report measures acknowledgement/resolution times against the promise.
