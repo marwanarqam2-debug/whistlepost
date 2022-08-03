@@ -195,3 +195,7 @@ catering kitchen --on DATE is the buffet's making list, allergy orders named.
 ## Passenger feedback and complaints
 
 Record with feedback add --kind complaint --category cleanliness --booking REF --contact ...; the office works feedback overdue, assigns an owner, acknowledges, investigates and resolves with optional --goodwill. feedback report measures acknowledgement/resolution times against the promise.
+
+## Training and competency assessment
+
+Define with training course add GRD1 --kind competency --role guard, schedule with training session schedule, enrol and assess; a pass grants the papers at once. training due is the refresher chase list.

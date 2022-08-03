@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0 - 2026-12-24
+
+- Courses grant a role competency for a set validity (or nothing, for inductions), with prerequisites; sessions are taught only by an instructor holding that competency in date, and station/instructor clashes are refused
+- Enrolment checks the whole railway: active person, prerequisite in date, refresher still in date, not already competent beyond the gain, not unavailable, rostered, shift-signed or in another session across the hours; full sessions waitlist and withdrawal promotes the longest-waiting eligible person
+- Assessment is scored with a 70 pass mark and passing writes the real competency through the crew rules in the same transaction; training due lists expiring papers with no refresher booked, and the report totals sessions, pass rate and competencies granted
+
 ## 0.27.0 - 2026-12-24
 
 - Feedback cases hang off a booking (inheriting its service), a service, a station on its route or a recorded incident; a journey-category complaint cannot arrive before the train runs, and one open case per booking, kind and category is enforced
