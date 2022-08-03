@@ -1459,6 +1459,72 @@ CREATE INDEX idx_feedback_status ON feedback_cases(status, resolve_due);
 CREATE INDEX idx_feedback_received ON feedback_cases(received_on);
 """
 
+_MIGRATION_28 = """
+-- Training and competency assessment.  A course grants a role
+-- competency for validity_months from assessment (or nothing, for an
+-- induction); sessions snapshot capacity and duration-derived end;
+-- enrolments carry the result and the expiry the pass granted, so
+-- the training record and the competency table can be reconciled.
+CREATE TABLE training_courses (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL
+        CHECK (kind IN ('competency', 'refresher', 'induction')),
+    role TEXT NOT NULL DEFAULT ''
+        CHECK (role IN ('', 'driver', 'fireman', 'guard', 'signalman',
+            'shunter', 'ticket_inspector', 'station_master')),
+    prerequisite_role TEXT NOT NULL DEFAULT ''
+        CHECK (prerequisite_role IN ('', 'driver', 'fireman', 'guard',
+            'signalman', 'shunter', 'ticket_inspector',
+            'station_master')),
+    validity_months INTEGER NOT NULL CHECK (validity_months BETWEEN 1 AND 120),
+    duration_minutes INTEGER NOT NULL
+        CHECK (duration_minutes BETWEEN 30 AND 960),
+    capacity INTEGER NOT NULL CHECK (capacity BETWEEN 1 AND 100),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'induction') = (role = '')),
+    CHECK (prerequisite_role <> role OR prerequisite_role = '')
+);
+CREATE TABLE training_sessions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    course_id INTEGER NOT NULL REFERENCES training_courses(id),
+    session_date TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 1 AND 1440),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    instructor_person_id INTEGER NOT NULL REFERENCES people(id),
+    capacity INTEGER NOT NULL CHECK (capacity BETWEEN 1 AND 100),
+    status TEXT NOT NULL DEFAULT 'scheduled'
+        CHECK (status IN ('scheduled', 'completed', 'cancelled')),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min),
+    CHECK ((status = 'cancelled') = (cancel_reason <> ''))
+);
+CREATE TABLE training_enrolments (
+    id INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES training_sessions(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'enrolled'
+        CHECK (status IN ('enrolled', 'waitlisted', 'withdrawn',
+            'passed', 'failed', 'no_show')),
+    enrolled_on TEXT NOT NULL,
+    score INTEGER CHECK (score BETWEEN 0 AND 100),
+    competency_expires_on TEXT,
+    UNIQUE (session_id, person_id),
+    CHECK (status <> 'no_show' OR score IS NULL),
+    CHECK (competency_expires_on IS NULL OR status = 'passed')
+);
+CREATE INDEX idx_training_sessions_date
+    ON training_sessions(session_date, status);
+CREATE INDEX idx_training_enrolments_person
+    ON training_enrolments(person_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1487,6 +1553,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (25, _MIGRATION_25),
     (26, _MIGRATION_26),
     (27, _MIGRATION_27),
+    (28, _MIGRATION_28),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1561,5 +1628,8 @@ TABLES: tuple[str, ...] = (
     "catering_orders",
     "catering_lines",
     "feedback_cases",
+    "training_courses",
+    "training_sessions",
+    "training_enrolments",
     "audit_log",
 )
