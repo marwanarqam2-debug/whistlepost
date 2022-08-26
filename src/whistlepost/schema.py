@@ -1525,6 +1525,53 @@ CREATE INDEX idx_training_enrolments_person
     ON training_enrolments(person_id, status);
 """
 
+_MIGRATION_29 = """
+-- Volunteer expenses.  A claim is one person's out-of-pocket cost for
+-- the railway: mileage is priced from miles and a snapshotted rate,
+-- everything else is the amount on the receipt.  Approval may cut the
+-- amount (with a reason) but never raise it, and the approver is never
+-- the claimant, so the money trail always has two names on it.
+CREATE TABLE expense_claims (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    shift_id INTEGER REFERENCES duty_shifts(id),
+    category TEXT NOT NULL
+        CHECK (category IN ('mileage', 'travel', 'meals', 'uniform',
+            'tools', 'other')),
+    description TEXT NOT NULL,
+    incurred_on TEXT NOT NULL,
+    submitted_on TEXT NOT NULL,
+    miles_x10 INTEGER CHECK (miles_x10 BETWEEN 1 AND 5000),
+    rate_cents_per_mile INTEGER
+        CHECK (rate_cents_per_mile BETWEEN 1 AND 200),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    receipt_ref TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'submitted'
+        CHECK (status IN ('submitted', 'approved', 'rejected', 'paid',
+            'withdrawn')),
+    approved_cents INTEGER CHECK (approved_cents > 0),
+    decided_on TEXT,
+    decided_by TEXT NOT NULL DEFAULT '',
+    decision_reason TEXT NOT NULL DEFAULT '',
+    paid_on TEXT,
+    paid_method TEXT NOT NULL DEFAULT ''
+        CHECK (paid_method IN ('', 'bank', 'cash', 'cheque')),
+    created_at TEXT NOT NULL,
+    CHECK ((category = 'mileage')
+        = (miles_x10 IS NOT NULL AND rate_cents_per_mile IS NOT NULL)),
+    CHECK (submitted_on >= incurred_on),
+    CHECK (approved_cents IS NULL OR approved_cents <= amount_cents),
+    CHECK ((status IN ('approved', 'paid')) = (approved_cents IS NOT NULL)),
+    CHECK ((status IN ('approved', 'rejected', 'paid'))
+        = (decided_on IS NOT NULL AND decided_by <> '')),
+    CHECK ((status = 'paid') = (paid_on IS NOT NULL AND paid_method <> '')),
+    CHECK (paid_on IS NULL OR paid_on >= decided_on)
+);
+CREATE INDEX idx_expense_person ON expense_claims(person_id, status);
+CREATE INDEX idx_expense_incurred ON expense_claims(incurred_on, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1554,6 +1601,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (26, _MIGRATION_26),
     (27, _MIGRATION_27),
     (28, _MIGRATION_28),
+    (29, _MIGRATION_29),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1631,5 +1679,6 @@ TABLES: tuple[str, ...] = (
     "training_courses",
     "training_sessions",
     "training_enrolments",
+    "expense_claims",
     "audit_log",
 )
