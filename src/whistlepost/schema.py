@@ -1614,10 +1614,11 @@ CREATE TABLE photo_permits (
     created_at TEXT NOT NULL,
     CHECK (valid_to >= valid_from),
     CHECK (kind <> 'day' OR valid_to = valid_from),
-    CHECK ((status = 'active')
-        = (paid_cents IS NOT NULL AND paid_on IS NOT NULL
+    CHECK (status <> 'active'
+        OR (paid_cents IS NOT NULL AND paid_on IS NOT NULL
             AND paid_method <> '')),
-    CHECK (status <> 'pending' OR paid_cents IS NULL),
+    CHECK (status <> 'pending'
+        OR (paid_cents IS NULL AND paid_on IS NULL AND paid_method = '')),
     CHECK ((status = 'cancelled') = (cancel_reason <> '')),
     CHECK (refund_cents <= COALESCE(paid_cents, 0))
 );
