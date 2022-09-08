@@ -157,9 +157,7 @@ def submit_claim(
         if miles_x10 is None:
             raise ValidationError("a mileage claim needs --miles")
         require_int_range(miles_x10, what="miles (tenths)", low=1, high=5000)
-        require_int_range(
-            rate_cents_per_mile, what="rate per mile", low=1, high=200
-        )
+        require_int_range(rate_cents_per_mile, what="rate per mile", low=1, high=200)
         amount = (miles_x10 * rate_cents_per_mile + 5) // 10
     else:
         if miles_x10 is not None:
@@ -277,7 +275,9 @@ def approve_claim(
         _decide_guard(actor, claim, person)
         if decided.isoformat() < str(claim["submitted_on"]):
             raise ValidationError("a claim cannot be decided before it is submitted")
-        amount = int(claim["amount_cents"]) if approved_cents is None else approved_cents
+        amount = (
+            int(claim["amount_cents"]) if approved_cents is None else approved_cents
+        )
         require_int_range(amount, what="approved amount", low=1, high=1_000_000)
         if amount > int(claim["amount_cents"]):
             raise ValidationError(
@@ -286,7 +286,9 @@ def approve_claim(
             )
         reason = reason.strip()
         if amount < int(claim["amount_cents"]) and not reason:
-            raise ValidationError("cutting a claim needs a reason the claimant can read")
+            raise ValidationError(
+                "cutting a claim needs a reason the claimant can read"
+            )
         store.execute(
             "UPDATE expense_claims SET status = 'approved', approved_cents = ?,"
             " decided_on = ?, decided_by = ?, decision_reason = ? WHERE id = ?",
@@ -326,7 +328,11 @@ def reject_claim(
             (decided.isoformat(), actor, reason, claim["id"]),
         )
         store.audit(
-            actor, "expense.reject", "expense_claim", int(claim["id"]), {"reason": reason}
+            actor,
+            "expense.reject",
+            "expense_claim",
+            int(claim["id"]),
+            {"reason": reason},
         )
         return _view(store, get_claim(store, int(claim["id"])))
 
@@ -363,9 +369,7 @@ def pay_claim(
         return _view(store, get_claim(store, int(claim["id"])))
 
 
-def withdraw_claim(
-    store: Store, actor: str | None, ref: str | int
-) -> dict[str, Any]:
+def withdraw_claim(store: Store, actor: str | None, ref: str | int) -> dict[str, Any]:
     actor = require_actor(actor)
     with store.write():
         claim = get_claim(store, ref)
@@ -425,7 +429,9 @@ def expense_due(store: Store, *, on: date) -> dict[str, Any]:
         "decisions_owed": [
             {
                 **_view(store, row),
-                "waiting_days": (on - date.fromisoformat(str(row["submitted_on"]))).days,
+                "waiting_days": (
+                    on - date.fromisoformat(str(row["submitted_on"]))
+                ).days,
             }
             for row in decisions
         ],
@@ -440,9 +446,7 @@ def expense_due(store: Store, *, on: date) -> dict[str, Any]:
     }
 
 
-def expense_report(
-    store: Store, *, from_date: date, to_date: date
-) -> dict[str, Any]:
+def expense_report(store: Store, *, from_date: date, to_date: date) -> dict[str, Any]:
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
@@ -454,8 +458,13 @@ def expense_report(
     for row in rows:
         bucket = by_category.setdefault(
             str(row["category"]),
-            {"category": row["category"], "claims": 0, "claimed_cents": 0,
-             "approved_cents": 0, "paid_cents": 0},
+            {
+                "category": row["category"],
+                "claims": 0,
+                "claimed_cents": 0,
+                "approved_cents": 0,
+                "paid_cents": 0,
+            },
         )
         bucket["claims"] += 1
         if row["status"] not in ("rejected", "withdrawn"):
@@ -468,13 +477,17 @@ def expense_report(
     rejected = [r for r in rows if r["status"] == "rejected"]
     paid = [r for r in rows if r["status"] == "paid"]
     decision_days = [
-        (date.fromisoformat(str(r["decided_on"]))
-         - date.fromisoformat(str(r["submitted_on"]))).days
+        (
+            date.fromisoformat(str(r["decided_on"]))
+            - date.fromisoformat(str(r["submitted_on"]))
+        ).days
         for r in decided
     ]
     payment_days = [
-        (date.fromisoformat(str(r["paid_on"]))
-         - date.fromisoformat(str(r["decided_on"]))).days
+        (
+            date.fromisoformat(str(r["paid_on"]))
+            - date.fromisoformat(str(r["decided_on"]))
+        ).days
         for r in paid
     ]
     claimants = {int(r["person_id"]) for r in rows if r["status"] == "paid"}
@@ -487,9 +500,7 @@ def expense_report(
         "approved_cents": sum(b["approved_cents"] for b in by_category.values()),
         "paid_cents": sum(b["paid_cents"] for b in by_category.values()),
         "outstanding_cents": sum(
-            int(r["approved_cents"])
-            for r in rows
-            if r["status"] == "approved"
+            int(r["approved_cents"]) for r in rows if r["status"] == "approved"
         ),
         "rejection_rate_percent": (
             round(100.0 * len(rejected) / len(decided), 1) if decided else 0.0

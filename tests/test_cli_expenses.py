@@ -15,33 +15,56 @@ def test_expense_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         people(store)
     assert (
         run(
-            db, "--actor", ACTOR, "expense", "submit",
-            "--person", "ANN", "--category", "mileage",
-            "--description", "drove to the shed",
-            "--incurred", "2026-06-13", "--miles", "24.5",
-            "--on", "2026-06-15",
+            db,
+            "--actor",
+            ACTOR,
+            "expense",
+            "submit",
+            "--person",
+            "ANN",
+            "--category",
+            "mileage",
+            "--description",
+            "drove to the shed",
+            "--incurred",
+            "2026-06-13",
+            "--miles",
+            "24.5",
+            "--on",
+            "2026-06-15",
         )
         == 0
     )
     capsys.readouterr()
     # The claimant cannot approve their own claim from the CLI either.
-    assert (
-        run(db, "--actor", "Ann Volunteer", "expense", "approve", "EXP0001")
-        != 0
-    )
+    assert run(db, "--actor", "Ann Volunteer", "expense", "approve", "EXP0001") != 0
     capsys.readouterr()
     assert (
         run(
-            db, "--actor", "T. Treasurer", "expense", "approve", "EXP0001",
-            "--on", "2026-06-18",
+            db,
+            "--actor",
+            "T. Treasurer",
+            "expense",
+            "approve",
+            "EXP0001",
+            "--on",
+            "2026-06-18",
         )
         == 0
     )
     capsys.readouterr()
     assert (
         run(
-            db, "--actor", "T. Treasurer", "expense", "pay", "EXP0001",
-            "--method", "bank", "--on", "2026-06-22",
+            db,
+            "--actor",
+            "T. Treasurer",
+            "expense",
+            "pay",
+            "EXP0001",
+            "--method",
+            "bank",
+            "--on",
+            "2026-06-22",
         )
         == 0
     )
@@ -53,8 +76,7 @@ def test_expense_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert run(db, "expense", "due", "--on", "2026-07-01") == 0
     capsys.readouterr()
     assert (
-        run(db, "expense", "report", "--from", "2026-06-01", "--to", "2026-06-30")
-        == 0
+        run(db, "expense", "report", "--from", "2026-06-01", "--to", "2026-06-30") == 0
     )
     capsys.readouterr()
     assert run(db, "expense", "list", "--status", "paid") == 0

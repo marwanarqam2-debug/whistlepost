@@ -199,3 +199,7 @@ Record with feedback add --kind complaint --category cleanliness --booking REF -
 ## Training and competency assessment
 
 Define with training course add GRD1 --kind competency --role guard, schedule with training session schedule, enrol and assess; a pass grants the papers at once. training due is the refresher chase list.
+
+## Volunteer expenses
+
+Volunteers claim out-of-pocket costs with `expense submit`: mileage is priced from `--miles` at a snapshotted rate, other categories claim the amount spent, and uniform, tools and larger sums need `--receipt`. A claim linked with `--shift` must belong to someone signed up for that shift. `expense approve` refuses the claimant as approver and may cut the amount with `--reason`; `expense reject`, `expense pay` and `expense withdraw` complete the life cycle. `expense due` lists stale decisions and payments, and `expense report` totals the month by category.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 - 2026-12-24
+
+- Expense claims price mileage from miles at a snapshotted rate; uniform, tools and anything over the threshold need a receipt, meals are capped, and a claim may hang off a duty shift only when the claimant really signed up for it
+- Approval needs a second pair of eyes -- the claimant can never decide their own claim -- may cut with a reason but never raise, and rejection always says why; stale claims over ninety days, duplicates and anything past the monthly cap are refused
+- The due list is the treasurer's chase list of decisions and payments owed; the report totals claimed, approved and paid by category with rejection rate and decision/payment speeds
+
 ## 0.28.0 - 2026-12-24
 
 - Courses grant a role competency for a set validity (or nothing, for inductions), with prerequisites; sessions are taught only by an instructor holding that competency in date, and station/instructor clashes are refused
