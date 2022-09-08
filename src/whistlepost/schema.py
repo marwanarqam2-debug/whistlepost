@@ -1572,6 +1572,64 @@ CREATE INDEX idx_expense_person ON expense_claims(person_id, status);
 CREATE INDEX idx_expense_incurred ON expense_claims(incurred_on, status);
 """
 
+_MIGRATION_30 = """
+-- Lineside photography permits.  Nobody goes lineside on a heritage
+-- railway without a safety briefing, so a permit hangs off a briefing
+-- that must outlive it; the permit itself names the sections it
+-- covers, snapshots its fee (members pay less), and only becomes
+-- usable once paid.  Revoking a briefing for a safety breach leaves
+-- the permit on the books but every check against it fails.
+CREATE TABLE safety_briefings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    holder_name TEXT NOT NULL,
+    contact TEXT NOT NULL DEFAULT '',
+    briefed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    instructor_person_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'revoked')),
+    revoke_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (expires_on > briefed_on),
+    CHECK ((status = 'revoked') = (revoke_reason <> ''))
+);
+CREATE TABLE photo_permits (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    briefing_id INTEGER NOT NULL REFERENCES safety_briefings(id),
+    member_id INTEGER REFERENCES members(id),
+    kind TEXT NOT NULL CHECK (kind IN ('day', 'season')),
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    fee_cents INTEGER NOT NULL CHECK (fee_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'active', 'cancelled')),
+    paid_cents INTEGER CHECK (paid_cents >= 0),
+    paid_on TEXT,
+    paid_method TEXT NOT NULL DEFAULT ''
+        CHECK (paid_method IN ('', 'card', 'cash', 'bank')),
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (valid_to >= valid_from),
+    CHECK (kind <> 'day' OR valid_to = valid_from),
+    CHECK ((status = 'active')
+        = (paid_cents IS NOT NULL AND paid_on IS NOT NULL
+            AND paid_method <> '')),
+    CHECK (status <> 'pending' OR paid_cents IS NULL),
+    CHECK ((status = 'cancelled') = (cancel_reason <> '')),
+    CHECK (refund_cents <= COALESCE(paid_cents, 0))
+);
+CREATE TABLE permit_sections (
+    permit_id INTEGER NOT NULL REFERENCES photo_permits(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    PRIMARY KEY (permit_id, section_id)
+);
+CREATE INDEX idx_briefings_holder ON safety_briefings(holder_name, status);
+CREATE INDEX idx_permits_validity ON photo_permits(status, valid_from, valid_to);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1602,6 +1660,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (27, _MIGRATION_27),
     (28, _MIGRATION_28),
     (29, _MIGRATION_29),
+    (30, _MIGRATION_30),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1680,5 +1739,8 @@ TABLES: tuple[str, ...] = (
     "training_sessions",
     "training_enrolments",
     "expense_claims",
+    "safety_briefings",
+    "photo_permits",
+    "permit_sections",
     "audit_log",
 )
