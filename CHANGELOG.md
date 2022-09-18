@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0 - 2026-12-24
+
+- Nobody goes lineside without a safety briefing: briefings run twelve months from an active instructor, one live briefing per holder, and a permit cannot outlive the briefing it leans on
+- Permits name their sections, snapshot the fee with a quarter off for members in date, activate only on exact payment, and refund by notice -- full before the first day, pro-rata for a season's unused tail
+- Permit check answers with every reason the holder may not be there: unpaid, cancelled, out of date, wrong section, briefing revoked or expired, section closed, under possession, or weather-closed
+
 ## 0.29.0 - 2026-12-24
 
 - Expense claims price mileage from miles at a snapshotted rate; uniform, tools and anything over the threshold need a receipt, meals are capped, and a claim may hang off a duty shift only when the claimant really signed up for it

@@ -203,3 +203,7 @@ Define with training course add GRD1 --kind competency --role guard, schedule wi
 ## Volunteer expenses
 
 Volunteers claim out-of-pocket costs with `expense submit`: mileage is priced from `--miles` at a snapshotted rate, other categories claim the amount spent, and uniform, tools and larger sums need `--receipt`. A claim linked with `--shift` must belong to someone signed up for that shift. `expense approve` refuses the claimant as approver and may cut the amount with `--reason`; `expense reject`, `expense pay` and `expense withdraw` complete the life cycle. `expense due` lists stale decisions and payments, and `expense report` totals the month by category.
+
+## Lineside photography permits
+
+Record a briefing with `permit briefing record`, issue against it with `permit issue --section` (repeat per section, `--member` for the member rate), and activate with exact `permit pay`. `permit check PHO0001 --section S1 --on DATE` is the lineside answer, naming every problem. `permit briefing revoke` after a safety breach fails every check on that briefing at once; `permit expiring` is the renewal chase list and `permit report` totals permits, fees and briefings.
