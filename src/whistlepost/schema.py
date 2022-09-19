@@ -1654,8 +1654,10 @@ CREATE TABLE seat_reservations (
     released_on TEXT,
     release_reason TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
-    CHECK ((status = 'paid')
-        = (paid_cents IS NOT NULL AND paid_on IS NOT NULL)),
+    CHECK (status <> 'paid'
+        OR (paid_cents IS NOT NULL AND paid_on IS NOT NULL)),
+    CHECK (status <> 'held'
+        OR (paid_cents IS NULL AND paid_on IS NULL)),
     CHECK (status <> 'released'
         OR (released_on IS NOT NULL AND release_reason <> '')),
     CHECK (refund_cents <= COALESCE(paid_cents, 0))
