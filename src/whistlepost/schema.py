@@ -1631,6 +1631,42 @@ CREATE INDEX idx_briefings_holder ON safety_briefings(holder_name, status);
 CREATE INDEX idx_permits_validity ON photo_permits(status, valid_from, valid_to);
 """
 
+_MIGRATION_31 = """
+-- Reserved seats.  A booking holds party-size seats in the abstract;
+-- a seat reservation pins named seats in a named carriage of the
+-- formation actually running, for a small fee.  The partial unique
+-- index is the guarantee that matters: one live reservation per seat
+-- per service, whatever the application code believes.  Released
+-- seats (and seats whose booking was cancelled) return to the pool.
+CREATE TABLE seat_reservations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+    seat_number INTEGER NOT NULL CHECK (seat_number >= 1),
+    fee_cents INTEGER NOT NULL CHECK (fee_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'held'
+        CHECK (status IN ('held', 'paid', 'released')),
+    paid_cents INTEGER CHECK (paid_cents >= 0),
+    paid_on TEXT,
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    released_on TEXT,
+    release_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'paid')
+        = (paid_cents IS NOT NULL AND paid_on IS NOT NULL)),
+    CHECK (status <> 'released'
+        OR (released_on IS NOT NULL AND release_reason <> '')),
+    CHECK (refund_cents <= COALESCE(paid_cents, 0))
+);
+CREATE UNIQUE INDEX idx_seat_live_unique
+    ON seat_reservations(service_id, vehicle_id, seat_number)
+    WHERE status IN ('held', 'paid');
+CREATE INDEX idx_seat_booking ON seat_reservations(booking_id, status);
+CREATE INDEX idx_seat_service ON seat_reservations(service_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1662,6 +1698,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (28, _MIGRATION_28),
     (29, _MIGRATION_29),
     (30, _MIGRATION_30),
+    (31, _MIGRATION_31),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1743,5 +1780,6 @@ TABLES: tuple[str, ...] = (
     "safety_briefings",
     "photo_permits",
     "permit_sections",
+    "seat_reservations",
     "audit_log",
 )
