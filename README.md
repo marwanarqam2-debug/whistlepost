@@ -10,7 +10,7 @@ bookings with staged deposit/balance invoicing, charters and invoicing, maintena
 memberships, retail, incidents, special-event trains, seasonal timetable patterns, actual running and delay attribution, volunteer duty shifts,
 weather-related speed restrictions, season
 tickets/travel passes, lost
-property, delay compensation, gift vouchers, penalty fares, passenger assistance, cycle van reservations, catering pre-orders, passenger feedback and complaints, training and competency assessment, volunteer expenses, lineside photography permits, and reporting — with an audit row for every change.
+property, delay compensation, gift vouchers, penalty fares, passenger assistance, cycle van reservations, catering pre-orders, passenger feedback and complaints, training and competency assessment, volunteer expenses, lineside photography permits, reserved seats, and reporting — with an audit row for every change.
 
 ## Quick start
 
