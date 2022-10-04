@@ -207,3 +207,7 @@ Volunteers claim out-of-pocket costs with `expense submit`: mileage is priced fr
 ## Lineside photography permits
 
 Record a briefing with `permit briefing record`, issue against it with `permit issue --section` (repeat per section, `--member` for the member rate), and activate with exact `permit pay`. `permit check PHO0001 --section S1 --on DATE` is the lineside answer, naming every problem. `permit briefing revoke` after a safety breach fails every check on that briefing at once; `permit expiring` is the renewal chase list and `permit report` totals permits, fees and briefings.
+
+## Reserved seats
+
+Reserve with `seat reserve --booking REF --vehicle SET-A-1 --seats 12,13,14`, or `--auto` for the first contiguous block. `seat pay` settles the booking's held seats exactly, `seat release` returns them (full refund two or more days before travel), `seat booking REF` lists a party's seats and `seat map 2A01 --on DATE` prints the guard's map per carriage. `seat report` totals the reserved share of capacity, fees and refunds.

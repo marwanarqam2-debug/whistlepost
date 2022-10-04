@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0 - 2026-12-24
+
+- Seat reservations pin a booking to named seats in a named carriage of the formation actually running, one live holder per seat per service enforced by a partial unique index
+- Seats are named explicitly or auto-assigned as the first contiguous block that keeps the party together in one carriage; never more reserved seats than the party, and seats of a cancelled booking quietly return to the pool
+- The per-seat fee is paid exactly for the booking's held seats together; releasing two or more days out refunds in full, inside that the fee is kept, and the seat map is what the guard prints
+
 ## 0.30.0 - 2026-12-24
 
 - Nobody goes lineside without a safety briefing: briefings run twelve months from an active instructor, one live briefing per holder, and a permit cannot outlive the briefing it leans on
