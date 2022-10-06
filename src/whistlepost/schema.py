@@ -1669,6 +1669,75 @@ CREATE INDEX idx_seat_booking ON seat_reservations(booking_id, status);
 CREATE INDEX idx_seat_service ON seat_reservations(service_id, status);
 """
 
+_MIGRATION_32 = """
+-- Parcels office.  A parcel is accepted at one station for carriage to
+-- another, priced by weight band and the distance the line actually
+-- runs between them, loaded onto a named service, and held at the
+-- destination against a storage fee once the grace days run out.
+-- Every custody change is a parcel_events row, so the chain from
+-- counter to guard's van to shelf to collector is on the record.
+CREATE TABLE parcels (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    sender_name TEXT NOT NULL,
+    recipient_name TEXT NOT NULL,
+    from_station_id INTEGER NOT NULL REFERENCES stations(id),
+    to_station_id INTEGER NOT NULL REFERENCES stations(id),
+    description TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'standard'
+        CHECK (kind IN ('standard', 'fragile', 'perishable', 'valuable')),
+    weight_g INTEGER NOT NULL CHECK (weight_g BETWEEN 1 AND 50000),
+    distance_m INTEGER NOT NULL CHECK (distance_m > 0),
+    declared_value_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (declared_value_cents >= 0),
+    charge_cents INTEGER NOT NULL CHECK (charge_cents > 0),
+    paid_cents INTEGER NOT NULL CHECK (paid_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'accepted'
+        CHECK (status IN ('accepted', 'loaded', 'arrived', 'collected',
+            'returned', 'disposed', 'lost')),
+    service_id INTEGER REFERENCES services(id),
+    accepted_on TEXT NOT NULL,
+    loaded_on TEXT,
+    arrived_on TEXT,
+    closed_on TEXT,
+    collected_by TEXT NOT NULL DEFAULT '',
+    storage_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (storage_fee_cents >= 0),
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    compensation_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (compensation_cents >= 0),
+    close_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (from_station_id <> to_station_id),
+    CHECK (kind <> 'valuable' OR declared_value_cents > 0),
+    CHECK (status NOT IN ('loaded', 'arrived', 'collected')
+        OR (service_id IS NOT NULL AND loaded_on IS NOT NULL)),
+    CHECK (status NOT IN ('arrived', 'collected')
+        OR arrived_on IS NOT NULL),
+    CHECK (status <> 'collected'
+        OR (closed_on IS NOT NULL AND collected_by <> '')),
+    CHECK (status NOT IN ('returned', 'disposed', 'lost')
+        OR (closed_on IS NOT NULL AND close_reason <> '')),
+    CHECK (refund_cents <= paid_cents)
+);
+CREATE TABLE parcel_events (
+    id INTEGER PRIMARY KEY,
+    parcel_id INTEGER NOT NULL REFERENCES parcels(id),
+    event TEXT NOT NULL
+        CHECK (event IN ('accepted', 'loaded', 'arrived', 'collected',
+            'returned', 'disposed', 'lost')),
+    station_id INTEGER REFERENCES stations(id),
+    service_id INTEGER REFERENCES services(id),
+    actor TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_parcels_status ON parcels(status, accepted_on);
+CREATE INDEX idx_parcels_destination ON parcels(to_station_id, status);
+CREATE INDEX idx_parcel_events_parcel ON parcel_events(parcel_id, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1701,6 +1770,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (29, _MIGRATION_29),
     (30, _MIGRATION_30),
     (31, _MIGRATION_31),
+    (32, _MIGRATION_32),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1783,5 +1853,7 @@ TABLES: tuple[str, ...] = (
     "photo_permits",
     "permit_sections",
     "seat_reservations",
+    "parcels",
+    "parcel_events",
     "audit_log",
 )
