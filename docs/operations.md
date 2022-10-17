@@ -211,3 +211,7 @@ Record a briefing with `permit briefing record`, issue against it with `permit i
 ## Reserved seats
 
 Reserve with `seat reserve --booking REF --vehicle SET-A-1 --seats 12,13,14`, or `--auto` for the first contiguous block. `seat pay` settles the booking's held seats exactly, `seat release` returns them (full refund two or more days before travel), `seat booking REF` lists a party's seats and `seat map 2A01 --on DATE` prints the guard's map per carriage. `seat report` totals the reserved share of capacity, fees and refunds.
+
+## Parcels office
+
+Parcels are accepted at one station for another and priced by weight band plus the distance the sections between them actually run; fragile, perishable and valuable parcels carry surcharges, and a valuable parcel needs a declared value. Loading checks the service really runs the parcel's way and that perishables travel within a day. Arrival starts two grace days, then storage is charged per day and collected exactly; valuables are handed only to their named recipient. Unshipped parcels refund in full, carried ones half; long-unclaimed parcels are disposed of on the record and lost ones compensated up to a cap. Every custody change is a parcel event.

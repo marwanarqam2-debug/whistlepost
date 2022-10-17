@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.0 - 2026-12-24
+
+- Parcels office: carriage priced by weight band and line distance, fragile/perishable/valuable surcharges, exact payment at the counter
+- Custody chain from acceptance through loading onto a named service to the destination shelf, with storage fees after grace days, recipient-only handover for valuables, refunds, disposal of long-unclaimed parcels and capped loss compensation
+
 ## 0.31.0 - 2026-12-24
 
 - Seat reservations pin a booking to named seats in a named carriage of the formation actually running, one live holder per seat per service enforced by a partial unique index
