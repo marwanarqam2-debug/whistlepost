@@ -1738,6 +1738,57 @@ CREATE INDEX idx_parcels_destination ON parcels(to_station_id, status);
 CREATE INDEX idx_parcel_events_parcel ON parcel_events(parcel_id, id);
 """
 
+_MIGRATION_33 = """
+-- Operating notices: the weekly operating notice and its urgent
+-- cousins.  A notice is drafted, issued for a validity window, and
+-- acknowledged by every crew member whose roles it applies to; a
+-- safety-critical notice scoped to a section blocks a rostered crew
+-- member who has not read it from being called ready.  Superseding
+-- withdraws the old notice on the record rather than editing it.
+CREATE TABLE operating_notices (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'general'
+        CHECK (category IN ('safety', 'speed', 'engineering', 'event',
+            'general')),
+    severity TEXT NOT NULL DEFAULT 'info'
+        CHECK (severity IN ('info', 'important', 'safety_critical')),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    applies_to_roles TEXT NOT NULL DEFAULT '',
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'issued', 'withdrawn', 'expired')),
+    supersedes_id INTEGER REFERENCES operating_notices(id),
+    issued_on TEXT,
+    issued_by TEXT NOT NULL DEFAULT '',
+    withdrawn_on TEXT,
+    withdraw_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (valid_to >= valid_from),
+    CHECK (status <> 'issued'
+        OR (issued_on IS NOT NULL AND issued_by <> '')),
+    CHECK (status <> 'withdrawn'
+        OR (withdrawn_on IS NOT NULL AND withdraw_reason <> '')),
+    CHECK (category NOT IN ('safety', 'speed')
+        OR section_id IS NOT NULL OR station_id IS NOT NULL)
+);
+CREATE TABLE notice_acknowledgements (
+    id INTEGER PRIMARY KEY,
+    notice_id INTEGER NOT NULL REFERENCES operating_notices(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    acknowledged_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (notice_id, person_id)
+);
+CREATE INDEX idx_op_notices_status
+    ON operating_notices(status, valid_from, valid_to);
+CREATE INDEX idx_op_notice_acks_person ON notice_acknowledgements(person_id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1771,6 +1822,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (30, _MIGRATION_30),
     (31, _MIGRATION_31),
     (32, _MIGRATION_32),
+    (33, _MIGRATION_33),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1855,5 +1907,7 @@ TABLES: tuple[str, ...] = (
     "seat_reservations",
     "parcels",
     "parcel_events",
+    "operating_notices",
+    "notice_acknowledgements",
     "audit_log",
 )
