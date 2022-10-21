@@ -37,6 +37,7 @@ from . import (
     handlers_lost,
     handlers_maintenance,
     handlers_membership,
+    handlers_notices,
     handlers_ops,
     handlers_parcels,
     handlers_passes,
@@ -92,6 +93,7 @@ _REGISTRARS = (
     handlers_permits.register,
     handlers_seats.register,
     handlers_parcels.register,
+    handlers_notices.register,
 )
 
 
