@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.33.0 - 2026-12-24
+
+- Operating notices: drafted, issued for a validity window, scoped to a section or station and addressed to crew roles, with named acknowledgement
+- Service readiness check naming rostered crew who have not read live important or safety-critical notices for the sections their train traverses; supersession withdraws the old notice on the record
+
 ## 0.32.0 - 2026-12-24
 
 - Parcels office: carriage priced by weight band and line distance, fragile/perishable/valuable surcharges, exact payment at the counter

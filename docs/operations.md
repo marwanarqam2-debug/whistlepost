@@ -215,3 +215,7 @@ Reserve with `seat reserve --booking REF --vehicle SET-A-1 --seats 12,13,14`, or
 ## Parcels office
 
 Parcels are accepted at one station for another and priced by weight band plus the distance the sections between them actually run; fragile, perishable and valuable parcels carry surcharges, and a valuable parcel needs a declared value. Loading checks the service really runs the parcel's way and that perishables travel within a day. Arrival starts two grace days, then storage is charged per day and collected exactly; valuables are handed only to their named recipient. Unshipped parcels refund in full, carried ones half; long-unclaimed parcels are disposed of on the record and lost ones compensated up to a cap. Every custody change is a parcel event.
+
+## Operating notices
+
+A notice is drafted and issued for a validity window; safety and speed notices must name their section or station. Crew acknowledge by name, and only active crew holding an addressed competency in date can. The readiness check compares a service's rostered crew against live important and safety-critical notices scoped to its sections (or unscoped) and names anyone who has not read one. Superseding withdraws the old notice with the reason on record, and expired notices are swept explicitly.
