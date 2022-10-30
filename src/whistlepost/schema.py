@@ -1789,6 +1789,42 @@ CREATE INDEX idx_op_notices_status
 CREATE INDEX idx_op_notice_acks_person ON notice_acknowledgements(person_id);
 """
 
+_MIGRATION_34 = """
+-- Block register: the signalman's train register book.  On a
+-- token-block section one train at a time is accepted, enters and
+-- clears; the partial unique index is the interlocking, guaranteeing
+-- a section can never hold two live movements whatever the
+-- application believes.  Times are minutes after midnight on the
+-- operating date, as everywhere else.
+CREATE TABLE block_movements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    signalman_id INTEGER NOT NULL REFERENCES people(id),
+    direction TEXT NOT NULL CHECK (direction IN ('down', 'up')),
+    status TEXT NOT NULL DEFAULT 'accepted'
+        CHECK (status IN ('accepted', 'entered', 'cleared', 'cancelled')),
+    operating_date TEXT NOT NULL,
+    accepted_min INTEGER NOT NULL CHECK (accepted_min BETWEEN 0 AND 1439),
+    entered_min INTEGER CHECK (entered_min BETWEEN 0 AND 1439),
+    cleared_min INTEGER CHECK (cleared_min BETWEEN 0 AND 1439),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'entered' OR entered_min IS NOT NULL),
+    CHECK (status <> 'cleared'
+        OR (entered_min IS NOT NULL AND cleared_min IS NOT NULL)),
+    CHECK (entered_min IS NULL OR entered_min >= accepted_min),
+    CHECK (cleared_min IS NULL OR cleared_min >= entered_min),
+    CHECK ((status = 'cancelled') = (cancel_reason <> ''))
+);
+CREATE UNIQUE INDEX idx_block_section_live
+    ON block_movements(section_id)
+    WHERE status IN ('accepted', 'entered');
+CREATE INDEX idx_block_date ON block_movements(operating_date, status);
+CREATE INDEX idx_block_service ON block_movements(service_id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1823,6 +1859,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (31, _MIGRATION_31),
     (32, _MIGRATION_32),
     (33, _MIGRATION_33),
+    (34, _MIGRATION_34),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1909,5 +1946,6 @@ TABLES: tuple[str, ...] = (
     "parcel_events",
     "operating_notices",
     "notice_acknowledgements",
+    "block_movements",
     "audit_log",
 )
