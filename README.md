@@ -12,7 +12,8 @@ weather-related speed restrictions, season
 tickets/travel passes, lost
 property, delay compensation, gift vouchers, penalty fares, passenger assistance, cycle van reservations, catering pre-orders, passenger feedback and complaints, training and competency assessment, volunteer expenses, lineside photography permits, reserved seats, a parcels office with
 priced carriage and a custody chain, operating notices with crew
-acknowledgement and service readiness checks, and reporting — with an audit row for every change.
+acknowledgement and service readiness checks, a signalman's block
+register for token sections, and reporting — with an audit row for every change.
 
 ## Quick start
 
