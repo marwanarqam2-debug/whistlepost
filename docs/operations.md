@@ -219,3 +219,7 @@ Parcels are accepted at one station for another and priced by weight band plus t
 ## Operating notices
 
 A notice is drafted and issued for a validity window; safety and speed notices must name their section or station. Crew acknowledge by name, and only active crew holding an addressed competency in date can. The readiness check compares a service's rostered crew against live important and safety-critical notices scoped to its sections (or unscoped) and names anyone who has not read one. Superseding withdraws the old notice with the reason on record, and expired notices are swept explicitly.
+
+## Block register
+
+A movement is accepted only for a service that really traverses the section, on an open token-worked section, by an active signalman whose competency is in date. A partial unique index guarantees one live movement per section. A train in section clears or is rescued, never cancelled on paper; only an accepted movement can be cancelled, with a reason. Occupation is compared with the time the section should take at its speed limit and flagged when it runs to three times that.

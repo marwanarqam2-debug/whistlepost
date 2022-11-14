@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0 - 2026-12-24
+
+- Block register: token-section movements accepted, entered and cleared by a named signalman holding the competency in date, one live movement per section enforced by a partial unique index
+- Occupation timed against the section's speed-limit expectation, with overlong occupations flagged as irregularities in the report
+
 ## 0.33.0 - 2026-12-24
 
 - Operating notices: drafted, issued for a validity window, scoped to a section or station and addressed to crew roles, with named acknowledgement
