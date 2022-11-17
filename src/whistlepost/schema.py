@@ -1825,6 +1825,71 @@ CREATE INDEX idx_block_date ON block_movements(operating_date, status);
 CREATE INDEX idx_block_service ON block_movements(service_id);
 """
 
+_MIGRATION_35 = """
+-- Level crossings: each stands on a section at a milepost, manned
+-- ones naming a keeper.  One open fault per category per crossing
+-- is enforced by a partial unique index; inspections carry their
+-- result so a failed crossing stays closed until one passes.
+CREATE TABLE crossings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    milepost_m INTEGER NOT NULL CHECK (milepost_m BETWEEN 0 AND 500000),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('manned', 'automatic', 'footpath',
+                        'accommodation')),
+    road_name TEXT NOT NULL DEFAULT '',
+    keeper_id INTEGER REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'closed', 'removed')),
+    inspection_interval_days INTEGER NOT NULL
+        CHECK (inspection_interval_days BETWEEN 7 AND 365),
+    commissioned_on TEXT NOT NULL,
+    closed_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'manned') = (keeper_id IS NOT NULL)),
+    CHECK ((status = 'open') = (closed_reason = ''))
+);
+CREATE INDEX idx_crossings_section ON crossings(section_id, status);
+CREATE TABLE crossing_faults (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    crossing_id INTEGER NOT NULL REFERENCES crossings(id),
+    category TEXT NOT NULL CHECK (category IN
+        ('barriers', 'lights', 'telephone', 'surface', 'sightlines',
+         'gates', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN ('caution', 'stop')),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'cleared')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    cleared_on TEXT,
+    cleared_by_id INTEGER REFERENCES people(id),
+    remedy TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'cleared')
+        = (cleared_on IS NOT NULL AND cleared_by_id IS NOT NULL
+           AND remedy <> '')),
+    CHECK (cleared_on IS NULL OR cleared_on >= reported_on)
+);
+CREATE UNIQUE INDEX idx_crossing_fault_open
+    ON crossing_faults(crossing_id, category) WHERE status = 'open';
+CREATE TABLE crossing_inspections (
+    id INTEGER PRIMARY KEY,
+    crossing_id INTEGER NOT NULL REFERENCES crossings(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    inspected_on TEXT NOT NULL,
+    result TEXT NOT NULL
+        CHECK (result IN ('pass', 'pass_with_defects', 'fail')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result = 'pass' OR notes <> '')
+);
+CREATE INDEX idx_crossing_inspections
+    ON crossing_inspections(crossing_id, inspected_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1860,6 +1925,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (32, _MIGRATION_32),
     (33, _MIGRATION_33),
     (34, _MIGRATION_34),
+    (35, _MIGRATION_35),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1947,5 +2013,8 @@ TABLES: tuple[str, ...] = (
     "operating_notices",
     "notice_acknowledgements",
     "block_movements",
+    "crossings",
+    "crossing_faults",
+    "crossing_inspections",
     "audit_log",
 )
