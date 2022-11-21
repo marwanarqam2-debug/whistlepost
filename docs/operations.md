@@ -227,3 +227,7 @@ A movement is accepted only for a service that really traverses the section, on 
 ## Level crossings
 
 Commission with `crossing add LC1 "Mill Lane" --section S1 --milepost-km 3.2` (manned crossings add `--keeper`); report faults with `crossing fault`, clear them with a remedy via `crossing clear`, and inspect with `crossing inspect`. A stop fault needs a competent clearer, a failed inspection closes the crossing until one passes, `crossing due` is the inspector's chase list, and `crossing check S1` names every problem before trains run.
+
+## Fundraising appeals
+
+Draft with `appeal create BOILER "No. 3 boiler overhaul" --purpose locomotive --target 50000 --opens ... --closes ...` (add `--match-percent` and `--match-cap` for matched funding), open it, record pledges with `appeal pledge` and bank them exactly with `appeal pay`. `appeal close` lets the arithmetic decide success or failure; failed appeals refund paid pledges one by one with `appeal refund`, and `appeal chase` is the treasurer's list.

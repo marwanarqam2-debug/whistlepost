@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.0 - 2026-12-24
+
+- Fundraising appeals carry a target, a window and optional matched funding with a cap; donors pledge then pay exactly, Gift Aid needs a named donor, and matching is snapshotted per pledge as money lands
+- Closing is arithmetic -- paid plus Gift Aid reclaim plus matched against the target decides success or failure; a failed appeal refunds every paid pledge, and appeal chase lists unpaid pledges, refunds owed and appeals closing soon
+
 ## 0.35.0 - 2026-12-24
 
 - Level crossings stand on a real section at a real milepost; manned crossings name a keeper holding the signalman competency in date, and one open fault per category per crossing is enforced by a partial unique index
