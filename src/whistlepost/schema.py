@@ -1890,6 +1890,60 @@ CREATE INDEX idx_crossing_inspections
     ON crossing_inspections(crossing_id, inspected_on);
 """
 
+_MIGRATION_36 = """
+-- Fundraising appeals: a target, a window, optional matched funding
+-- with a cap.  Pledges are promised then paid exactly; matching is
+-- snapshotted per pledge as money lands.  Closing is arithmetic:
+-- paid plus Gift Aid reclaim plus matched against the target.
+CREATE TABLE appeals (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN
+        ('locomotive', 'rolling_stock', 'station', 'track', 'general')),
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'open', 'succeeded', 'failed',
+                          'cancelled')),
+    target_cents INTEGER NOT NULL CHECK (target_cents > 0),
+    opens_on TEXT NOT NULL,
+    closes_on TEXT NOT NULL,
+    match_percent INTEGER NOT NULL DEFAULT 0
+        CHECK (match_percent BETWEEN 0 AND 200),
+    match_cap_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (match_cap_cents >= 0),
+    closed_on TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (closes_on > opens_on),
+    CHECK ((match_percent > 0) = (match_cap_cents > 0)),
+    CHECK ((status IN ('succeeded', 'failed', 'cancelled'))
+        = (closed_on IS NOT NULL AND close_reason <> ''))
+);
+CREATE TABLE appeal_pledges (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    appeal_id INTEGER NOT NULL REFERENCES appeals(id),
+    member_id INTEGER REFERENCES members(id),
+    donor_name TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    gift_aid INTEGER NOT NULL DEFAULT 0 CHECK (gift_aid IN (0, 1)),
+    status TEXT NOT NULL DEFAULT 'pledged'
+        CHECK (status IN ('pledged', 'paid', 'cancelled', 'refunded')),
+    pledged_on TEXT NOT NULL,
+    paid_on TEXT,
+    method TEXT CHECK (method IN ('cash', 'card', 'cheque', 'transfer')),
+    matched_cents INTEGER NOT NULL DEFAULT 0 CHECK (matched_cents >= 0),
+    refunded_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status IN ('paid', 'refunded'))
+        = (paid_on IS NOT NULL AND method IS NOT NULL)),
+    CHECK ((status = 'refunded') = (refunded_on IS NOT NULL)),
+    CHECK (paid_on IS NULL OR paid_on >= pledged_on),
+    CHECK (refunded_on IS NULL OR refunded_on >= paid_on)
+);
+CREATE INDEX idx_appeal_pledges ON appeal_pledges(appeal_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1926,6 +1980,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (33, _MIGRATION_33),
     (34, _MIGRATION_34),
     (35, _MIGRATION_35),
+    (36, _MIGRATION_36),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2016,5 +2071,7 @@ TABLES: tuple[str, ...] = (
     "crossings",
     "crossing_faults",
     "crossing_inspections",
+    "appeals",
+    "appeal_pledges",
     "audit_log",
 )
