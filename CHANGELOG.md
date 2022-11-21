@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.0 - 2026-12-24
+
+- Level crossings stand on a real section at a real milepost; manned crossings name a keeper holding the signalman competency in date, and one open fault per category per crossing is enforced by a partial unique index
+- Stop faults are cleared only by a competent person with a stated remedy; a failed inspection closes the crossing until a passing one reopens it, and crossing check names every reason a section's crossings are not clear to run
+
 ## 0.34.0 - 2026-12-24
 
 - Block register: token-section movements accepted, entered and cleared by a named signalman holding the competency in date, one live movement per section enforced by a partial unique index

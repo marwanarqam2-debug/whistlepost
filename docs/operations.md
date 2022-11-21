@@ -223,3 +223,7 @@ A notice is drafted and issued for a validity window; safety and speed notices m
 ## Block register
 
 A movement is accepted only for a service that really traverses the section, on an open token-worked section, by an active signalman whose competency is in date. A partial unique index guarantees one live movement per section. A train in section clears or is rescued, never cancelled on paper; only an accepted movement can be cancelled, with a reason. Occupation is compared with the time the section should take at its speed limit and flagged when it runs to three times that.
+
+## Level crossings
+
+Commission with `crossing add LC1 "Mill Lane" --section S1 --milepost-km 3.2` (manned crossings add `--keeper`); report faults with `crossing fault`, clear them with a remedy via `crossing clear`, and inspect with `crossing inspect`. A stop fault needs a competent clearer, a failed inspection closes the crossing until one passes, `crossing due` is the inspector's chase list, and `crossing check S1` names every problem before trains run.
