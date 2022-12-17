@@ -1944,6 +1944,52 @@ CREATE TABLE appeal_pledges (
 CREATE INDEX idx_appeal_pledges ON appeal_pledges(appeal_id, status);
 """
 
+_MIGRATION_37 = """
+-- Steamings and boiler washouts: one locomotive in steam for one
+-- day, lit and disposed by named crew, with coal, water and miles
+-- recorded at disposal.  One live steaming per locomotive per day
+-- is a partial unique index; washouts are the cycle baseline.
+CREATE TABLE steamings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    driver_id INTEGER NOT NULL REFERENCES people(id),
+    fireman_id INTEGER NOT NULL REFERENCES people(id),
+    steaming_date TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN
+        ('service', 'charter', 'test', 'light_engine', 'footplate')),
+    status TEXT NOT NULL DEFAULT 'lit'
+        CHECK (status IN ('lit', 'disposed', 'cancelled')),
+    lit_up_min INTEGER NOT NULL CHECK (lit_up_min BETWEEN 0 AND 1439),
+    disposed_min INTEGER CHECK (disposed_min BETWEEN 0 AND 1439),
+    distance_m INTEGER CHECK (distance_m >= 0),
+    coal_kg INTEGER CHECK (coal_kg >= 0),
+    water_litres INTEGER CHECK (water_litres >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (driver_id <> fireman_id),
+    CHECK ((status = 'disposed') = (disposed_min IS NOT NULL
+        AND distance_m IS NOT NULL AND coal_kg IS NOT NULL
+        AND water_litres IS NOT NULL)),
+    CHECK ((status = 'cancelled') = (cancel_reason <> '')),
+    CHECK (disposed_min IS NULL OR disposed_min > lit_up_min)
+);
+CREATE UNIQUE INDEX idx_steaming_loco_day
+    ON steamings(locomotive_id, steaming_date)
+    WHERE status != 'cancelled';
+CREATE TABLE boiler_washouts (
+    id INTEGER PRIMARY KEY,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    washed_by_id INTEGER NOT NULL REFERENCES people(id),
+    washed_on TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (locomotive_id, washed_on)
+);
+CREATE INDEX idx_washouts_loco ON boiler_washouts(locomotive_id, washed_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -1981,6 +2027,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (34, _MIGRATION_34),
     (35, _MIGRATION_35),
     (36, _MIGRATION_36),
+    (37, _MIGRATION_37),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2073,5 +2120,7 @@ TABLES: tuple[str, ...] = (
     "crossing_inspections",
     "appeals",
     "appeal_pledges",
+    "steamings",
+    "boiler_washouts",
     "audit_log",
 )
