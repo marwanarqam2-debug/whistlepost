@@ -49,6 +49,7 @@ from . import (
     handlers_retail,
     handlers_seats,
     handlers_shifts,
+    handlers_steamings,
     handlers_stock,
     handlers_tickets,
     handlers_timetable,
@@ -100,6 +101,7 @@ _REGISTRARS = (
     handlers_block.register,
     handlers_crossings.register,
     handlers_appeals.register,
+    handlers_steamings.register,
 )
 
 
