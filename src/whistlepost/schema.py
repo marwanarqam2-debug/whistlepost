@@ -1990,6 +1990,56 @@ CREATE TABLE boiler_washouts (
 CREATE INDEX idx_washouts_loco ON boiler_washouts(locomotive_id, washed_on);
 """
 
+_MIGRATION_38 = """
+-- Fitness-to-run (FTR) exams: the daily examination a locomotive or
+-- vehicle passes before it works, item by item, signed by a fitter.
+-- The fitter role joins the competency list by the usual rebuild.
+CREATE TABLE competencies_new (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'ticket_inspector', 'station_master',
+        'fitter')),
+    assessed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    UNIQUE (person_id, role),
+    CHECK (expires_on > assessed_on)
+);
+INSERT INTO competencies_new SELECT * FROM competencies;
+DROP TABLE competencies;
+ALTER TABLE competencies_new RENAME TO competencies;
+CREATE INDEX idx_competencies_expiry ON competencies(expires_on);
+CREATE TABLE ftr_exams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    examiner_id INTEGER NOT NULL REFERENCES people(id),
+    exam_date TEXT NOT NULL,
+    exam_min INTEGER NOT NULL CHECK (exam_min BETWEEN 0 AND 1439),
+    exam_type TEXT NOT NULL CHECK (exam_type IN ('daily', 'weekly')),
+    result TEXT NOT NULL CHECK (result IN ('pass', 'conditional', 'fail')),
+    valid_until TEXT NOT NULL,
+    defect_id INTEGER REFERENCES defects(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK (valid_until >= exam_date),
+    CHECK ((result = 'fail') = (defect_id IS NOT NULL))
+);
+CREATE INDEX idx_ftr_loco ON ftr_exams(locomotive_id, exam_date);
+CREATE INDEX idx_ftr_vehicle ON ftr_exams(vehicle_id, exam_date);
+CREATE TABLE ftr_items (
+    id INTEGER PRIMARY KEY,
+    exam_id INTEGER NOT NULL REFERENCES ftr_exams(id),
+    item TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('ok', 'attention', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    UNIQUE (exam_id, item),
+    CHECK (result = 'ok' OR note <> '')
+);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2028,6 +2078,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (35, _MIGRATION_35),
     (36, _MIGRATION_36),
     (37, _MIGRATION_37),
+    (38, _MIGRATION_38),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2122,5 +2173,7 @@ TABLES: tuple[str, ...] = (
     "appeal_pledges",
     "steamings",
     "boiler_washouts",
+    "ftr_exams",
+    "ftr_items",
     "audit_log",
 )
