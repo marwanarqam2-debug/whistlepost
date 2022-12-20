@@ -231,3 +231,7 @@ Commission with `crossing add LC1 "Mill Lane" --section S1 --milepost-km 3.2` (m
 ## Fundraising appeals
 
 Draft with `appeal create BOILER "No. 3 boiler overhaul" --purpose locomotive --target 50000 --opens ... --closes ...` (add `--match-percent` and `--match-cap` for matched funding), open it, record pledges with `appeal pledge` and bank them exactly with `appeal pay`. `appeal close` lets the arithmetic decide success or failure; failed appeals refund paid pledges one by one with `appeal refund`, and `appeal chase` is the treasurer's list.
+
+## Steamings and boiler washouts
+
+Record the baseline with `steaming washout 7802 --by SM01`, check with `steaming check 7802`, light up with `steaming light-up 7802 --driver DR01 --fireman FM01 --at 06:00`, and dispose with coal, water and distance via `steaming dispose`. The washout cycle bites at 28 steaming days or 42 calendar days; `steaming due` lists locomotives approaching it and `steaming report` totals consumption per mile.

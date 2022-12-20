@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0 - 2026-12-24
+
+- Steamings record one locomotive in steam for one day, lit by a named driver and fireman in date and disposed with coal, water and miles actually used; only a fit steam locomotive free of blocking defects lights up, one live steaming per locomotive per day
+- Boiler washouts run on a cycle counted in steaming days and calendar days, whichever bites first; no washout on the book means no steaming, steaming check names every reason, and steaming due is the foreman's washout list
+
 ## 0.36.0 - 2026-12-24
 
 - Fundraising appeals carry a target, a window and optional matched funding with a cap; donors pledge then pay exactly, Gift Aid needs a named donor, and matching is snapshotted per pledge as money lands
