@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0 - 2026-12-24
+
+- Fitness-to-run (FTR) exams: daily and weekly checklists per asset kind, signed by a fitter (new competency role), with derived pass/conditional/fail results
+- Failed items raise defects at once, safety items at safety severity; ftr check and ftr due answer cover for the day
+
 ## 0.37.0 - 2026-12-24
 
 - Steamings record one locomotive in steam for one day, lit by a named driver and fireman in date and disposed with coal, water and miles actually used; only a fit steam locomotive free of blocking defects lights up, one live steaming per locomotive per day

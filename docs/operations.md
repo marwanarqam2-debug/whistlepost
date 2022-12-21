@@ -235,3 +235,12 @@ Draft with `appeal create BOILER "No. 3 boiler overhaul" --purpose locomotive --
 ## Steamings and boiler washouts
 
 Record the baseline with `steaming washout 7802 --by SM01`, check with `steaming check 7802`, light up with `steaming light-up 7802 --driver DR01 --fireman FM01 --at 06:00`, and dispose with coal, water and distance via `steaming dispose`. The washout cycle bites at 28 steaming days or 42 calendar days; `steaming due` lists locomotives approaching it and `steaming report` totals consumption per mile.
+
+## Fitness-to-run exams
+
+whistlepost ftr exam --locomotive 7802 --by FT01 --item lamps=attention --note lamps='one lamp glass cracked'
+whistlepost ftr check --locomotive 7802
+whistlepost ftr due
+whistlepost ftr report --from 2026-06-01 --to 2026-06-30
+
+A daily exam covers its day, a weekly exam seven days. The result is derived from the items, never chosen: any fail fails the exam and raises a defect, attention items pass conditionally and are listed in the shed book.
