@@ -55,9 +55,9 @@ def test_weekly_exam_covers_seven_days(line_store: Store) -> None:
     setup_shed(line_store)
     view = exam(line_store, exam_type="weekly")
     assert view["valid_until"] == (ON + timedelta(days=6)).isoformat()
-    assert ftr.check_ftr(
-        line_store, locomotive_ref="7802", on=ON + timedelta(days=6)
-    )["covered"]
+    assert ftr.check_ftr(line_store, locomotive_ref="7802", on=ON + timedelta(days=6))[
+        "covered"
+    ]
     assert not ftr.check_ftr(
         line_store, locomotive_ref="7802", on=ON + timedelta(days=7)
     )["covered"]
@@ -67,9 +67,7 @@ def test_attention_is_conditional_and_listed(line_store: Store) -> None:
     setup_shed(line_store)
     items = ok_items("steam")
     items["lamps"] = "attention"
-    view = exam(
-        line_store, items=items, item_notes={"lamps": "one lamp glass cracked"}
-    )
+    view = exam(line_store, items=items, item_notes={"lamps": "one lamp glass cracked"})
     assert view["result"] == "conditional"
     assert view["attention_items"] == ["lamps"]
     assert view["defect_id"] is None
@@ -82,9 +80,7 @@ def test_safety_failure_raises_safety_defect_and_stops_loco(
     setup_shed(line_store)
     items = ok_items("steam")
     items["brakes"] = "fail"
-    view = exam(
-        line_store, items=items, item_notes={"brakes": "vacuum will not hold"}
-    )
+    view = exam(line_store, items=items, item_notes={"brakes": "vacuum will not hold"})
     assert view["result"] == "fail"
     assert view["failed_items"] == ["brakes"]
     defect = maintenance.show_defect(line_store, view["defect_id"])

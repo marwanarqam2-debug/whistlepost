@@ -299,9 +299,7 @@ def _latest_exam(
     )
 
 
-def ftr_problems(
-    store: Store, kind: str, asset: dict[str, Any], on: date
-) -> list[str]:
+def ftr_problems(store: Store, kind: str, asset: dict[str, Any], on: date) -> list[str]:
     """Every reason this asset has no FTR cover on ``on``."""
     exam = _latest_exam(store, kind, int(asset["id"]), on)
     if exam is None:
@@ -402,9 +400,7 @@ def ftr_report(store: Store, *, from_date: date, to_date: date) -> dict[str, Any
             if item["result"] == "fail":
                 failed_items[item["item"]] = failed_items.get(item["item"], 0) + 1
             elif item["result"] == "attention":
-                attention_items[item["item"]] = (
-                    attention_items.get(item["item"], 0) + 1
-                )
+                attention_items[item["item"]] = attention_items.get(item["item"], 0) + 1
     total = len(rows)
     return {
         "from": from_date.isoformat(),
@@ -419,7 +415,5 @@ def ftr_report(store: Store, *, from_date: date, to_date: date) -> dict[str, Any
             else None
         ),
         "failed_items": dict(sorted(failed_items.items(), key=lambda kv: -kv[1])),
-        "attention_items": dict(
-            sorted(attention_items.items(), key=lambda kv: -kv[1])
-        ),
+        "attention_items": dict(sorted(attention_items.items(), key=lambda kv: -kv[1])),
     }
