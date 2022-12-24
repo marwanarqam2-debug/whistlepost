@@ -2040,6 +2040,72 @@ CREATE TABLE ftr_items (
 );
 """
 
+_MIGRATION_39 = """
+-- Overhaul projects: the long workshop jobs that take a locomotive
+-- or vehicle out of traffic for months, with milestones, a budget,
+-- cost entries and an optional fundraising appeal paying for it.
+-- One active project per asset is a partial unique index.
+CREATE TABLE overhaul_projects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    appeal_id INTEGER REFERENCES appeals(id),
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('boiler', 'general', 'intermediate', 'cosmetic')),
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'active', 'on_hold',
+                          'completed', 'cancelled')),
+    budget_cents INTEGER NOT NULL CHECK (budget_cents > 0),
+    target_date TEXT,
+    started_on TEXT,
+    completed_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK ((status IN ('active', 'on_hold', 'completed'))
+        = (started_on IS NOT NULL)),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK ((status = 'cancelled') = (cancel_reason <> '')),
+    CHECK (completed_on IS NULL OR completed_on >= started_on)
+);
+CREATE UNIQUE INDEX idx_overhaul_active_loco
+    ON overhaul_projects(locomotive_id)
+    WHERE status = 'active' AND locomotive_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_overhaul_active_vehicle
+    ON overhaul_projects(vehicle_id)
+    WHERE status = 'active' AND vehicle_id IS NOT NULL;
+CREATE TABLE overhaul_milestones (
+    id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES overhaul_projects(id),
+    title TEXT NOT NULL,
+    due_on TEXT,
+    weight_percent INTEGER NOT NULL DEFAULT 0
+        CHECK (weight_percent BETWEEN 0 AND 100),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'done', 'waived')),
+    done_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'done') = (done_on IS NOT NULL)),
+    CHECK (status <> 'waived' OR notes <> '')
+);
+CREATE INDEX idx_overhaul_milestones
+    ON overhaul_milestones(project_id, status);
+CREATE TABLE overhaul_costs (
+    id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES overhaul_projects(id),
+    spent_on TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('materials', 'contractors', 'transport', 'inspection', 'other')),
+    description TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_overhaul_costs ON overhaul_costs(project_id, spent_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2079,6 +2145,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (36, _MIGRATION_36),
     (37, _MIGRATION_37),
     (38, _MIGRATION_38),
+    (39, _MIGRATION_39),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2175,5 +2242,8 @@ TABLES: tuple[str, ...] = (
     "boiler_washouts",
     "ftr_exams",
     "ftr_items",
+    "overhaul_projects",
+    "overhaul_milestones",
+    "overhaul_costs",
     "audit_log",
 )
