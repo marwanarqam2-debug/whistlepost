@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.0 - 2026-12-24
+
+- Overhaul projects: weighted milestones, categorised costs, budget and appeal-funding tracking for long workshop jobs
+- Starting moves the asset to maintenance, one active project per asset; completing needs every milestone done or waived and returns the asset to stored
+
 ## 0.38.0 - 2026-12-24
 
 - Fitness-to-run (FTR) exams: daily and weekly checklists per asset kind, signed by a fitter (new competency role), with derived pass/conditional/fail results

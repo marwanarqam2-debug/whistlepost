@@ -244,3 +244,13 @@ whistlepost ftr due
 whistlepost ftr report --from 2026-06-01 --to 2026-06-30
 
 A daily exam covers its day, a weekly exam seven days. The result is derived from the items, never chosen: any fail fails the exam and raises a defect, attention items pass conditionally and are listed in the shed book.
+
+## Overhaul projects
+
+whistlepost overhaul create --locomotive 7802 --title 'Ten-year boiler overhaul' --kind boiler --budget 45000.00 --appeal BOILER
+whistlepost overhaul milestone OVP0001 --title 'Boiler out' --weight 40
+whistlepost overhaul status OVP0001 active
+whistlepost overhaul cost OVP0001 --category materials --description 'new tubes' --amount 1200.50
+whistlepost overhaul report
+
+Progress is done milestone weight; spent against budget and appeal funding raised against spent are shown on every project view.
