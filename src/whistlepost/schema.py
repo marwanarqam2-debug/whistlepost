@@ -2064,8 +2064,9 @@ CREATE TABLE overhaul_projects (
     cancel_reason TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
-    CHECK ((status IN ('active', 'on_hold', 'completed'))
-        = (started_on IS NOT NULL)),
+    CHECK (status <> 'planned' OR started_on IS NULL),
+    CHECK (status NOT IN ('active', 'on_hold', 'completed')
+        OR started_on IS NOT NULL),
     CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
     CHECK ((status = 'cancelled') = (cancel_reason <> '')),
     CHECK (completed_on IS NULL OR completed_on >= started_on)
