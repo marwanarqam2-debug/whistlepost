@@ -42,6 +42,7 @@ from . import (
     handlers_maintenance,
     handlers_membership,
     handlers_notices,
+    handlers_overhauls,
     handlers_ops,
     handlers_parcels,
     handlers_passes,
@@ -104,6 +105,7 @@ _REGISTRARS = (
     handlers_appeals.register,
     handlers_steamings.register,
     handlers_ftr.register,
+    handlers_overhauls.register,
 )
 
 
