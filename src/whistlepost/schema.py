@@ -21,6 +21,8 @@ INVOICE_SOURCE_TYPES: tuple[str, ...] = (
     "group_cancellation",
     "event_fee",
     "event_cancellation",
+    "hire_fee",
+    "hire_cancellation",
 )
 
 _MIGRATION_1 = """
@@ -2107,6 +2109,63 @@ CREATE TABLE overhaul_costs (
 CREATE INDEX idx_overhaul_costs ON overhaul_costs(project_id, spent_on);
 """
 
+_MIGRATION_40 = """
+-- Locomotive hires: visiting engines hired in for a gala, and home
+-- engines hired out to a neighbour, billed by the day plus
+-- transport.  Invoice charge sources widen by the usual rebuild.
+CREATE TABLE invoice_lines_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation', 'group_deposit',
+            'group_balance', 'group_cancellation', 'event_fee',
+            'event_cancellation', 'hire_fee', 'hire_cancellation')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+INSERT INTO invoice_lines_new SELECT * FROM invoice_lines;
+DROP TABLE invoice_lines;
+ALTER TABLE invoice_lines_new RENAME TO invoice_lines;
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE locomotive_hires (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    direction TEXT NOT NULL CHECK (direction IN ('in', 'out')),
+    status TEXT NOT NULL DEFAULT 'booked'
+        CHECK (status IN ('booked', 'active', 'returned', 'cancelled')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    daily_rate_cents INTEGER NOT NULL CHECK (daily_rate_cents > 0),
+    transport_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (transport_cents >= 0),
+    arrived_on TEXT,
+    returned_on TEXT,
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    cancellation_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cancellation_fee_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on >= starts_on),
+    CHECK ((status IN ('active', 'returned')) = (arrived_on IS NOT NULL)),
+    CHECK ((status = 'returned') = (returned_on IS NOT NULL)),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL
+        AND cancel_reason <> '')),
+    CHECK (returned_on IS NULL OR returned_on >= arrived_on)
+);
+CREATE INDEX idx_hires_loco ON locomotive_hires(locomotive_id, starts_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2147,6 +2206,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (37, _MIGRATION_37),
     (38, _MIGRATION_38),
     (39, _MIGRATION_39),
+    (40, _MIGRATION_40),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2246,5 +2306,6 @@ TABLES: tuple[str, ...] = (
     "overhaul_projects",
     "overhaul_milestones",
     "overhaul_costs",
+    "locomotive_hires",
     "audit_log",
 )
