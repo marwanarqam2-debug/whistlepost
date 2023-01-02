@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0 - 2026-12-24
+
+- Locomotive hires: visiting engines hired in and home engines hired out, daily rate plus transport, overlap refused
+- Return invoices the days actually held through once-only charge wiring; cancellation fees scale with notice given
+
 ## 0.39.0 - 2026-12-24
 
 - Overhaul projects: weighted milestones, categorised costs, budget and appeal-funding tracking for long workshop jobs

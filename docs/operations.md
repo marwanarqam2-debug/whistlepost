@@ -254,3 +254,12 @@ whistlepost overhaul cost OVP0001 --category materials --description 'new tubes'
 whistlepost overhaul report
 
 Progress is done milestone weight; spent against budget and appeal funding raised against spent are shown on every project view.
+
+## Locomotive hires
+
+whistlepost hire book 7802 --customer NBRLY --direction out --from 2026-07-01 --to 2026-07-10 --daily-rate 850.00 --transport 1200.00
+whistlepost hire arrive HIR0001 --on 2026-07-01
+whistlepost hire return HIR0001 --on 2026-07-13
+whistlepost hire report --from 2026-07-01 --to 2026-07-31
+
+Billable days run arrival to return inclusive, so an engine kept late is billed for the extra days. Cancellation inside thirty days charges a quarter of booked value, inside a week half.
