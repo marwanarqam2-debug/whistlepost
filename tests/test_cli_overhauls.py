@@ -9,9 +9,7 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     db = tmp_path / "line.db"
     assert run(db, "init") == 0
     actor = ["--actor", "A. Signalman"]
-    assert (
-        run(db, *actor, "station", "add", "ALP", "Alport", "--milepost-km", "0") == 0
-    )
+    assert run(db, *actor, "station", "add", "ALP", "Alport", "--milepost-km", "0") == 0
     assert (
         run(
             db,

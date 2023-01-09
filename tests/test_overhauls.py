@@ -59,9 +59,7 @@ def test_project_lifecycle_and_progress(line_store: Store) -> None:
         )
     view = overhauls.set_project_status(line_store, ACTOR, "OVP0001", "active", on=ON)
     assert view["started_on"] == ON.isoformat()
-    assert stock.show_locomotive(line_store, "7802", on=ON)["status"] == (
-        "maintenance"
-    )
+    assert stock.show_locomotive(line_store, "7802", on=ON)["status"] == ("maintenance")
     first = view["milestone_list"][0]["id"]
     view = overhauls.set_milestone_status(line_store, ACTOR, first, "done", on=ON)
     assert view["progress_percent"] == 40.0
@@ -196,9 +194,7 @@ def test_validation(line_store: Store) -> None:
         project(line_store, vehicle_ref="M123")
     stock.set_vehicle_status(line_store, ACTOR, "M123", "withdrawn", on=ON)
     with pytest.raises(ConflictError):
-        project(
-            line_store, locomotive_ref=None, vehicle_ref="M123", kind="general"
-        )
+        project(line_store, locomotive_ref=None, vehicle_ref="M123", kind="general")
     assert overhauls.list_projects(line_store) == []
     with pytest.raises(ValidationError):
         overhauls.list_projects(line_store, status="scrapped")

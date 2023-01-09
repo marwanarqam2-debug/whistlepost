@@ -9,9 +9,7 @@ def test_hire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     db = tmp_path / "line.db"
     assert run(db, "init") == 0
     actor = ["--actor", "A. Signalman"]
-    assert (
-        run(db, *actor, "station", "add", "ALP", "Alport", "--milepost-km", "0") == 0
-    )
+    assert run(db, *actor, "station", "add", "ALP", "Alport", "--milepost-km", "0") == 0
     assert (
         run(
             db,
@@ -95,7 +93,9 @@ def test_hire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert run(db, "--json", "hire", "show", "HIR0001") == 0
     assert json.loads(capsys.readouterr().out)["steaming_days"] == 0
     assert (
-        run(db, "--json", "hire", "report", "--from", "2026-07-01", "--to", "2026-07-31")
+        run(
+            db, "--json", "hire", "report", "--from", "2026-07-01", "--to", "2026-07-31"
+        )
         == 0
     )
     assert json.loads(capsys.readouterr().out)["billed_cents"] == 970_000

@@ -145,8 +145,7 @@ def _view(store: Store, row: dict[str, Any], *, detail: bool = False) -> dict[st
                 "notes": m["notes"] or None,
             }
             for m in store.all(
-                "SELECT * FROM overhaul_milestones WHERE project_id = ?"
-                " ORDER BY id",
+                "SELECT * FROM overhaul_milestones WHERE project_id = ?" " ORDER BY id",
                 (row["id"],),
             )
         ]
@@ -467,9 +466,7 @@ def add_cost(
         return _view(store, get_project(store, int(row["id"])), detail=True)
 
 
-def list_projects(
-    store: Store, *, status: str | None = None
-) -> list[dict[str, Any]]:
+def list_projects(store: Store, *, status: str | None = None) -> list[dict[str, Any]]:
     if status is not None and status not in STATUSES:
         raise ValidationError(f"status must be one of {', '.join(STATUSES)}")
     rows = store.all("SELECT * FROM overhaul_projects ORDER BY id")
