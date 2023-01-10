@@ -2166,6 +2166,80 @@ CREATE TABLE locomotive_hires (
 CREATE INDEX idx_hires_loco ON locomotive_hires(locomotive_id, starts_on);
 """
 
+_MIGRATION_41 = """
+-- Insurance: policies over real assets (or the railway's liability),
+-- activated only when the premium is paid exactly, and claims that
+-- erode an aggregate sum insured after the excess is taken off.
+CREATE TABLE insurance_policies (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    insurer_id INTEGER NOT NULL REFERENCES customers(id),
+    kind TEXT NOT NULL CHECK (kind IN ('locomotive', 'vehicle',
+        'station', 'public_liability', 'employers_liability')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    station_id INTEGER REFERENCES stations(id),
+    status TEXT NOT NULL DEFAULT 'quoted'
+        CHECK (status IN ('quoted', 'active', 'cancelled')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    sum_insured_cents INTEGER NOT NULL CHECK (sum_insured_cents > 0),
+    premium_cents INTEGER NOT NULL CHECK (premium_cents > 0),
+    excess_cents INTEGER NOT NULL DEFAULT 0 CHECK (excess_cents >= 0),
+    premium_paid_on TEXT,
+    premium_method TEXT NOT NULL DEFAULT '',
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
+    renewed_from_id INTEGER REFERENCES insurance_policies(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on >= starts_on),
+    CHECK (excess_cents < sum_insured_cents),
+    CHECK ((kind = 'locomotive') = (locomotive_id IS NOT NULL)),
+    CHECK ((kind = 'vehicle') = (vehicle_id IS NOT NULL)),
+    CHECK ((kind = 'station') = (station_id IS NOT NULL)),
+    CHECK (status <> 'active' OR (premium_paid_on IS NOT NULL
+        AND premium_method <> '')),
+    CHECK (status <> 'quoted' OR premium_paid_on IS NULL),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL
+        AND cancel_reason <> ''))
+);
+CREATE INDEX idx_policies_asset
+    ON insurance_policies(kind, starts_on, ends_on);
+CREATE TABLE insurance_claims (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    policy_id INTEGER NOT NULL REFERENCES insurance_policies(id),
+    incident_id INTEGER REFERENCES incidents(id),
+    occurred_on TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    description TEXT NOT NULL,
+    claimed_cents INTEGER NOT NULL CHECK (claimed_cents > 0),
+    status TEXT NOT NULL DEFAULT 'reported'
+        CHECK (status IN ('reported', 'approved', 'paid', 'rejected',
+            'withdrawn')),
+    approved_cents INTEGER CHECK (approved_cents IS NULL
+        OR approved_cents > 0),
+    payable_cents INTEGER CHECK (payable_cents IS NULL
+        OR payable_cents >= 0),
+    decided_on TEXT,
+    decision_reason TEXT NOT NULL DEFAULT '',
+    paid_on TEXT,
+    paid_method TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (reported_on >= occurred_on),
+    CHECK ((status IN ('approved', 'paid')) = (approved_cents IS NOT NULL
+        AND payable_cents IS NOT NULL AND decided_on IS NOT NULL)),
+    CHECK ((status = 'rejected') = (decided_on IS NOT NULL
+        AND decision_reason <> '' AND approved_cents IS NULL)),
+    CHECK ((status = 'paid') = (paid_on IS NOT NULL
+        AND paid_method <> '')),
+    CHECK (approved_cents IS NULL OR approved_cents <= claimed_cents)
+);
+CREATE INDEX idx_claims_policy ON insurance_claims(policy_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2207,6 +2281,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (38, _MIGRATION_38),
     (39, _MIGRATION_39),
     (40, _MIGRATION_40),
+    (41, _MIGRATION_41),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2307,5 +2382,7 @@ TABLES: tuple[str, ...] = (
     "overhaul_milestones",
     "overhaul_costs",
     "locomotive_hires",
+    "insurance_policies",
+    "insurance_claims",
     "audit_log",
 )
