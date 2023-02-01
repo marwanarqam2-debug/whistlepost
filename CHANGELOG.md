@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.0 - 2026-12-24
+
+- Insurance policies cover a locomotive, vehicle or station, or the railway's public and employers' liability; the same risk cannot be double-insured over the same days
+- Cover starts only when the premium is paid exactly; claims hang off the incident that caused them, the excess comes off first and payouts erode an aggregate sum insured
+- Cancelling live cover refunds the unused premium tail, renewal quotes the successor term, and cover check names every reason a risk is not covered
+
 ## 0.40.0 - 2026-12-24
 
 - Locomotive hires: visiting engines hired in and home engines hired out, daily rate plus transport, overlap refused

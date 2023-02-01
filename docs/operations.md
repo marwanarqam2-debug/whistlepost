@@ -263,3 +263,12 @@ whistlepost hire return HIR0001 --on 2026-07-13
 whistlepost hire report --from 2026-07-01 --to 2026-07-31
 
 Billable days run arrival to return inclusive, so an engine kept late is billed for the extra days. Cancellation inside thirty days charges a quarter of booked value, inside a week half.
+
+## Insurance
+
+whistlepost insurance quote --insurer HMUT --kind locomotive --asset 7802 --from 2026-01-01 --to 2026-12-31 --sum-insured 500000 --premium 12000 --excess 2500
+whistlepost insurance activate POL0001 --paid 12000
+whistlepost insurance claim POL0001 --occurred 2026-06-06 --description 'Frames bent' --amount 40000
+whistlepost insurance check --kind locomotive --asset 7802 --on 2026-06-06
+
+A quoted policy is not cover: activation refuses anything but the exact premium. Approval fixes the gross loss, the excess comes off, and what is payable is capped by the aggregate cover remaining.
