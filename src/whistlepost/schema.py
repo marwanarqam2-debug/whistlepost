@@ -23,6 +23,8 @@ INVOICE_SOURCE_TYPES: tuple[str, ...] = (
     "event_cancellation",
     "hire_fee",
     "hire_cancellation",
+    "tenancy_rent",
+    "tenancy_dilapidations",
 )
 
 _MIGRATION_1 = """
@@ -2240,6 +2242,89 @@ CREATE TABLE insurance_claims (
 CREATE INDEX idx_claims_policy ON insurance_claims(policy_id, status);
 """
 
+_MIGRATION_42 = """
+-- Station tenancies: lettable units, tenants on monthly rent in
+-- advance against a deposit, rent periods invoiced once-only.
+-- Invoice charge sources widen by the usual rebuild.
+CREATE TABLE invoice_lines_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation', 'group_deposit',
+            'group_balance', 'group_cancellation', 'event_fee',
+            'event_cancellation', 'hire_fee', 'hire_cancellation',
+            'tenancy_rent', 'tenancy_dilapidations')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+INSERT INTO invoice_lines_new SELECT * FROM invoice_lines;
+DROP TABLE invoice_lines;
+ALTER TABLE invoice_lines_new RENAME TO invoice_lines;
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE station_units (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('cafe', 'shop', 'workshop',
+        'office', 'storage', 'other')),
+    area_sqm INTEGER NOT NULL CHECK (area_sqm > 0),
+    status TEXT NOT NULL DEFAULT 'available'
+        CHECK (status IN ('available', 'closed')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE tenancies (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    unit_id INTEGER NOT NULL REFERENCES station_units(id),
+    tenant_id INTEGER NOT NULL REFERENCES customers(id),
+    status TEXT NOT NULL DEFAULT 'reserved'
+        CHECK (status IN ('reserved', 'active', 'ended', 'terminated')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    monthly_rent_cents INTEGER NOT NULL CHECK (monthly_rent_cents > 0),
+    deposit_cents INTEGER NOT NULL DEFAULT 0 CHECK (deposit_cents >= 0),
+    deposit_paid_on TEXT,
+    deposit_method TEXT NOT NULL DEFAULT '',
+    break_on TEXT,
+    ended_on TEXT,
+    end_reason TEXT NOT NULL DEFAULT '',
+    dilapidations_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (dilapidations_cents >= 0),
+    deposit_refund_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (deposit_refund_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on >= starts_on),
+    CHECK (break_on IS NULL OR (break_on > starts_on
+        AND break_on < ends_on)),
+    CHECK (status <> 'active' OR deposit_paid_on IS NOT NULL),
+    CHECK ((status IN ('ended', 'terminated')) = (ended_on IS NOT NULL
+        AND end_reason <> ''))
+);
+CREATE INDEX idx_tenancies_unit ON tenancies(unit_id, starts_on);
+CREATE TABLE tenancy_rent_periods (
+    id INTEGER PRIMARY KEY,
+    tenancy_id INTEGER NOT NULL REFERENCES tenancies(id),
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (period_end >= period_start),
+    UNIQUE (tenancy_id, period_start)
+);
+CREATE INDEX idx_rent_periods ON tenancy_rent_periods(tenancy_id, period_start);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2282,6 +2367,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (39, _MIGRATION_39),
     (40, _MIGRATION_40),
     (41, _MIGRATION_41),
+    (42, _MIGRATION_42),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2384,5 +2470,8 @@ TABLES: tuple[str, ...] = (
     "locomotive_hires",
     "insurance_policies",
     "insurance_claims",
+    "station_units",
+    "tenancies",
+    "tenancy_rent_periods",
     "audit_log",
 )
