@@ -2325,6 +2325,34 @@ CREATE TABLE tenancy_rent_periods (
 CREATE INDEX idx_rent_periods ON tenancy_rent_periods(tenancy_id, period_start);
 """
 
+_MIGRATION_43 = """
+-- Crew medicals: examinations for safety-critical roles, the
+-- latest one counting, with named restrictions or an unfit reason.
+CREATE TABLE medical_exams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN ('initial', 'periodic',
+        'return_to_work')),
+    examiner TEXT NOT NULL,
+    examined_on TEXT NOT NULL,
+    valid_months INTEGER NOT NULL CHECK (valid_months BETWEEN 1 AND 120),
+    result TEXT NOT NULL CHECK (result IN ('fit',
+        'fit_with_restrictions', 'unfit')),
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((result = 'unfit') = (reason <> ''))
+);
+CREATE INDEX idx_medical_person ON medical_exams(person_id, examined_on);
+CREATE TABLE medical_restrictions (
+    exam_id INTEGER NOT NULL REFERENCES medical_exams(id),
+    restriction TEXT NOT NULL CHECK (restriction IN ('glasses',
+        'hearing_aid', 'no_lone_working', 'no_night_work',
+        'no_footplate', 'light_duties')),
+    PRIMARY KEY (exam_id, restriction)
+);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2368,6 +2396,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (40, _MIGRATION_40),
     (41, _MIGRATION_41),
     (42, _MIGRATION_42),
+    (43, _MIGRATION_43),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2473,5 +2502,7 @@ TABLES: tuple[str, ...] = (
     "station_units",
     "tenancies",
     "tenancy_rent_periods",
+    "medical_exams",
+    "medical_restrictions",
     "audit_log",
 )
