@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.0 - 2026-12-24
+
+- Crew medicals for safety-critical roles -- driver, fireman, guard, signalman, shunter -- where the latest examination is the one that counts
+- A failed periodic grounds a volunteer until a return-to-work exam clears them; fit-with-restrictions names glasses, hearing aid, no lone or night working, no footplate, light duties
+- Medical status and service check name who is out of date, unfit, or working under a restriction the turn must honour; due list covers expiring, unfit and missing medicals
+
 ## 0.42.0 - 2026-12-24
 
 - Station units -- cafe, shop, workshop arch -- are let to tenants on monthly rent in advance against a deposit paid exactly before the keys change hands; a unit is never let twice over the same days

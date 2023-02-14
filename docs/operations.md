@@ -281,3 +281,12 @@ whistlepost tenancy activate TEN0001 --deposit-paid 1600
 whistlepost tenancy charge TEN0001 --on 2026-05-15
 
 Charge invoices every period that has started and is unbilled; re-running it bills nothing twice. The due list is the estates chase list: expiring tenancies, arrears, unbilled rent and vacant units.
+
+## Crew medicals
+
+whistlepost medical record DR01 --kind initial --examiner 'Dr E. Sight' --examined 2026-01-10 --result fit_with_restrictions --restriction glasses
+whistlepost medical status DR01 --role driver
+whistlepost medical check-service SVC0001
+whistlepost medical due
+
+Validity is counted in months from the examination and expiry is derived, never stored. A plain fit carries no restrictions and an unfit result carries a reason instead.
