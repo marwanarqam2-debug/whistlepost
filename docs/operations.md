@@ -272,3 +272,12 @@ whistlepost insurance claim POL0001 --occurred 2026-06-06 --description 'Frames 
 whistlepost insurance check --kind locomotive --asset 7802 --on 2026-06-06
 
 A quoted policy is not cover: activation refuses anything but the exact premium. Approval fixes the gross loss, the excess comes off, and what is payable is capped by the aggregate cover remaining.
+
+## Station tenancies
+
+whistlepost tenancy unit-add ALP-CAFE --station ALP --name 'Station cafe' --kind cafe --area-sqm 64
+whistlepost tenancy reserve ALP-CAFE --tenant TEA --from 2026-04-01 --to 2027-03-31 --monthly-rent 800 --deposit 1600
+whistlepost tenancy activate TEN0001 --deposit-paid 1600
+whistlepost tenancy charge TEN0001 --on 2026-05-15
+
+Charge invoices every period that has started and is unbilled; re-running it bills nothing twice. The due list is the estates chase list: expiring tenancies, arrears, unbilled rent and vacant units.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.0 - 2026-12-24
+
+- Station units -- cafe, shop, workshop arch -- are let to tenants on monthly rent in advance against a deposit paid exactly before the keys change hands; a unit is never let twice over the same days
+- Rent periods are generated for the term, pro-rata for a part month, and invoiced once-only so the rent run is idempotent; arrears are invoiced rent past its due date
+- Rent reviews lift unbilled periods only, break clauses hold rent to the break date, and ending settles the deposit against arrears and dilapidations
+
 ## 0.41.0 - 2026-12-24
 
 - Insurance policies cover a locomotive, vehicle or station, or the railway's public and employers' liability; the same risk cannot be double-insured over the same days
