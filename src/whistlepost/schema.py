@@ -25,6 +25,7 @@ INVOICE_SOURCE_TYPES: tuple[str, ...] = (
     "hire_cancellation",
     "tenancy_rent",
     "tenancy_dilapidations",
+    "artefact_loan",
 )
 
 _MIGRATION_1 = """
@@ -2353,6 +2354,95 @@ CREATE TABLE medical_restrictions (
 );
 """
 
+_MIGRATION_44 = """
+-- Museum collection: accessioned artefacts, loans out with
+-- condition reports, and condition checks.  Loan fees invoice
+-- once-only, so invoice charge sources widen by the usual rebuild.
+CREATE TABLE invoice_lines_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation', 'group_deposit',
+            'group_balance', 'group_cancellation', 'event_fee',
+            'event_cancellation', 'hire_fee', 'hire_cancellation',
+            'tenancy_rent', 'tenancy_dilapidations', 'artefact_loan')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+INSERT INTO invoice_lines_new SELECT * FROM invoice_lines;
+DROP TABLE invoice_lines;
+ALTER TABLE invoice_lines_new RENAME TO invoice_lines;
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE artefacts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    accession_no TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('locomotive_part',
+        'signalling', 'ticket', 'document', 'photograph', 'uniform',
+        'model', 'other')),
+    ownership TEXT NOT NULL CHECK (ownership IN ('owned', 'loaned_in')),
+    owner_name TEXT NOT NULL DEFAULT '',
+    station_id INTEGER REFERENCES stations(id),
+    acquired_on TEXT NOT NULL,
+    condition TEXT NOT NULL CHECK (condition IN ('good', 'fair',
+        'poor', 'conservation')),
+    insured_value_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (insured_value_cents >= 0),
+    status TEXT NOT NULL CHECK (status IN ('on_display', 'in_store',
+        'on_loan_out', 'in_conservation', 'returned_to_owner',
+        'deaccessioned', 'lost')),
+    deaccession_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((ownership = 'loaned_in') = (owner_name <> '')),
+    CHECK ((status = 'deaccessioned') = (deaccession_reason <> ''))
+);
+CREATE INDEX idx_artefacts_status ON artefacts(status, kind);
+CREATE TABLE artefact_loans (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    artefact_id INTEGER NOT NULL REFERENCES artefacts(id),
+    borrower TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    from_on TEXT NOT NULL,
+    due_back_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('agreed', 'dispatched',
+        'returned', 'cancelled')),
+    condition_out TEXT NOT NULL CHECK (condition_out IN ('good',
+        'fair', 'poor', 'conservation')),
+    condition_in TEXT CHECK (condition_in IN ('good', 'fair', 'poor',
+        'conservation')),
+    fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (fee_cents >= 0),
+    customer_id INTEGER REFERENCES customers(id),
+    returned_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (due_back_on > from_on),
+    CHECK ((status = 'returned') = (returned_on IS NOT NULL
+        AND condition_in IS NOT NULL)),
+    CHECK (fee_cents = 0 OR customer_id IS NOT NULL)
+);
+CREATE INDEX idx_artefact_loans ON artefact_loans(artefact_id, status);
+CREATE TABLE artefact_checks (
+    id INTEGER PRIMARY KEY,
+    artefact_id INTEGER NOT NULL REFERENCES artefacts(id),
+    checked_on TEXT NOT NULL,
+    condition TEXT NOT NULL CHECK (condition IN ('good', 'fair',
+        'poor', 'conservation')),
+    checker TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_artefact_checks ON artefact_checks(artefact_id, checked_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2397,6 +2487,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (41, _MIGRATION_41),
     (42, _MIGRATION_42),
     (43, _MIGRATION_43),
+    (44, _MIGRATION_44),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2504,5 +2595,8 @@ TABLES: tuple[str, ...] = (
     "tenancy_rent_periods",
     "medical_exams",
     "medical_restrictions",
+    "artefacts",
+    "artefact_loans",
+    "artefact_checks",
     "audit_log",
 )
