@@ -26,6 +26,7 @@ INVOICE_SOURCE_TYPES: tuple[str, ...] = (
     "tenancy_rent",
     "tenancy_dilapidations",
     "artefact_loan",
+    "parking_permit",
 )
 
 _MIGRATION_1 = """
@@ -2443,6 +2444,97 @@ CREATE TABLE artefact_checks (
 CREATE INDEX idx_artefact_checks ON artefact_checks(artefact_id, checked_on);
 """
 
+_MIGRATION_45 = """
+-- Station car parking: parks with a real bay split, permits sold
+-- for fixed dates (fee invoiced once-only), and one stay per car
+-- per day with exact payment and overstay hours.
+CREATE TABLE invoice_lines_new (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'charter_deposit',
+            'charter_balance', 'charter_cancellation', 'group_deposit',
+            'group_balance', 'group_cancellation', 'event_fee',
+            'event_cancellation', 'hire_fee', 'hire_cancellation',
+            'tenancy_rent', 'tenancy_dilapidations', 'artefact_loan',
+            'parking_permit')),
+    source_id INTEGER,
+    description TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    unit_cents INTEGER NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (amount_cents = quantity * unit_cents),
+    CHECK ((source_type = 'manual') = (source_id IS NULL))
+);
+INSERT INTO invoice_lines_new SELECT * FROM invoice_lines;
+DROP TABLE invoice_lines;
+ALTER TABLE invoice_lines_new RENAME TO invoice_lines;
+CREATE UNIQUE INDEX idx_invoice_lines_source
+    ON invoice_lines(source_type, source_id) WHERE source_id IS NOT NULL;
+CREATE TABLE car_parks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    name TEXT NOT NULL,
+    capacity INTEGER NOT NULL CHECK (capacity >= 1),
+    accessible_bays INTEGER NOT NULL DEFAULT 0
+        CHECK (accessible_bays >= 0),
+    ev_bays INTEGER NOT NULL DEFAULT 0 CHECK (ev_bays >= 0),
+    daily_rate_cents INTEGER NOT NULL CHECK (daily_rate_cents >= 0),
+    overstay_hourly_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (overstay_hourly_cents >= 0),
+    max_stay_hours INTEGER NOT NULL DEFAULT 12
+        CHECK (max_stay_hours BETWEEN 1 AND 24),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'closed')),
+    created_at TEXT NOT NULL,
+    CHECK (accessible_bays + ev_bays < capacity)
+);
+CREATE TABLE parking_permits (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    park_id INTEGER NOT NULL REFERENCES car_parks(id),
+    vehicle_reg TEXT NOT NULL,
+    holder TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('staff', 'volunteer',
+        'member', 'season')),
+    from_on TEXT NOT NULL,
+    to_on TEXT NOT NULL,
+    fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (fee_cents >= 0),
+    customer_id INTEGER REFERENCES customers(id),
+    status TEXT NOT NULL CHECK (status IN ('active', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (to_on >= from_on),
+    CHECK (fee_cents = 0 OR customer_id IS NOT NULL)
+);
+CREATE INDEX idx_parking_permits ON parking_permits(park_id, vehicle_reg);
+CREATE TABLE parking_stays (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    park_id INTEGER NOT NULL REFERENCES car_parks(id),
+    vehicle_reg TEXT NOT NULL,
+    stay_date TEXT NOT NULL,
+    bay_kind TEXT NOT NULL CHECK (bay_kind IN ('standard',
+        'accessible', 'ev')),
+    entered_minutes INTEGER NOT NULL
+        CHECK (entered_minutes BETWEEN 0 AND 1439),
+    left_minutes INTEGER CHECK (left_minutes BETWEEN 0 AND 1439),
+    permit_code TEXT,
+    status TEXT NOT NULL CHECK (status IN ('parked', 'left')),
+    fee_cents INTEGER CHECK (fee_cents >= 0),
+    overstay_hours INTEGER NOT NULL DEFAULT 0
+        CHECK (overstay_hours >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'left') = (left_minutes IS NOT NULL
+        AND fee_cents IS NOT NULL)),
+    CHECK (left_minutes IS NULL OR left_minutes > entered_minutes)
+);
+CREATE INDEX idx_parking_stays ON parking_stays(park_id, stay_date, status);
+CREATE UNIQUE INDEX idx_parking_stays_reg
+    ON parking_stays(vehicle_reg) WHERE status = 'parked';
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2488,6 +2580,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (42, _MIGRATION_42),
     (43, _MIGRATION_43),
     (44, _MIGRATION_44),
+    (45, _MIGRATION_45),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2598,5 +2691,8 @@ TABLES: tuple[str, ...] = (
     "artefacts",
     "artefact_loans",
     "artefact_checks",
+    "car_parks",
+    "parking_permits",
+    "parking_stays",
     "audit_log",
 )
