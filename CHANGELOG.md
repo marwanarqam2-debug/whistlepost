@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.0 - 2026-12-24
+
+- Museum collection: artefacts accessioned once with kind, ownership, station, condition and insured value; loaned-in pieces name their owner and go home, never lent on
+- Loans out are agreed for fixed dates with no double-promising, dispatched only when due, fee invoiced once-only through billing, overdue derived from the due-back date
+- A piece returned worse than it left goes straight to conservation; condition checks fall due sooner on open display than in store, and deaccession needs a reason
+
 ## 0.43.0 - 2026-12-24
 
 - Crew medicals for safety-critical roles -- driver, fireman, guard, signalman, shunter -- where the latest examination is the one that counts

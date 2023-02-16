@@ -290,3 +290,12 @@ whistlepost medical check-service SVC0001
 whistlepost medical due
 
 Validity is counted in months from the examination and expiry is derived, never stored. A plain fit carries no restrictions and an unfit result carries a reason instead.
+
+## Museum collection
+
+whistlepost collection accession 2026.001 --name 'Brass signal lamp' --kind signalling --acquired 2026-01-15 --station ALP --insured-value 2500 --on-display
+whistlepost collection loan ART0001 --borrower 'County Museum' --purpose 'Signals exhibition' --from 2026-07-01 --due-back 2026-09-30
+whistlepost collection dispatch ARL0001 --on 2026-07-01
+whistlepost collection due
+
+An unvalued piece does not travel: insured value must be on the book before a loan is agreed.
