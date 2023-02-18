@@ -2535,6 +2535,71 @@ CREATE UNIQUE INDEX idx_parking_stays_reg
     ON parking_stays(vehicle_reg) WHERE status = 'parked';
 """
 
+_MIGRATION_46 = """
+-- Disruption and recovery: an incident on the day (failed locomotive,
+-- fallen tree, points failure) is declared against a section or a
+-- station for a window, the live services it touches are assessed
+-- one by one, and a recovery plan (cancel, short-turn at a loop,
+-- retime, bus substitution) is applied to each affected service
+-- exactly once.  Passenger announcements are logged against the
+-- disruption so the information given out is part of the record.
+CREATE TABLE disruptions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN ('locomotive_failure',
+        'infrastructure', 'weather', 'trespass', 'points_failure',
+        'level_crossing', 'crew_shortage', 'other')),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    starts_on TEXT NOT NULL,
+    starts_min INTEGER NOT NULL CHECK (starts_min BETWEEN 0 AND 1439),
+    expected_clear_min INTEGER
+        CHECK (expected_clear_min BETWEEN 0 AND 1439),
+    cleared_min INTEGER CHECK (cleared_min BETWEEN 0 AND 1439),
+    status TEXT NOT NULL CHECK (status IN ('declared', 'recovering',
+        'cleared', 'stood_down')),
+    summary TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((section_id IS NULL) <> (station_id IS NULL)),
+    CHECK (expected_clear_min IS NULL
+        OR expected_clear_min > starts_min),
+    CHECK ((status = 'cleared') = (cleared_min IS NOT NULL)),
+    CHECK (cleared_min IS NULL OR cleared_min > starts_min)
+);
+CREATE INDEX idx_disruptions_day ON disruptions(starts_on, status);
+CREATE TABLE disruption_services (
+    id INTEGER PRIMARY KEY,
+    disruption_id INTEGER NOT NULL REFERENCES disruptions(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    impact TEXT NOT NULL CHECK (impact IN ('cancelled', 'delayed',
+        'short_turned', 'retimed', 'bus_substituted', 'unaffected')),
+    delay_minutes INTEGER NOT NULL DEFAULT 0
+        CHECK (delay_minutes BETWEEN 0 AND 600),
+    turn_station_id INTEGER REFERENCES stations(id),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (disruption_id, service_id),
+    CHECK ((impact = 'delayed') = (delay_minutes > 0)),
+    CHECK ((impact = 'short_turned') = (turn_station_id IS NOT NULL))
+);
+CREATE INDEX idx_disruption_services
+    ON disruption_services(disruption_id, impact);
+CREATE TABLE disruption_announcements (
+    id INTEGER PRIMARY KEY,
+    disruption_id INTEGER NOT NULL REFERENCES disruptions(id),
+    announced_min INTEGER NOT NULL
+        CHECK (announced_min BETWEEN 0 AND 1439),
+    channel TEXT NOT NULL CHECK (channel IN ('station_pa',
+        'on_train', 'website', 'social', 'poster')),
+    message TEXT NOT NULL,
+    next_update_min INTEGER CHECK (next_update_min BETWEEN 0 AND 1439),
+    created_at TEXT NOT NULL,
+    CHECK (next_update_min IS NULL OR next_update_min > announced_min)
+);
+CREATE INDEX idx_disruption_announcements
+    ON disruption_announcements(disruption_id, announced_min);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2581,6 +2646,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (43, _MIGRATION_43),
     (44, _MIGRATION_44),
     (45, _MIGRATION_45),
+    (46, _MIGRATION_46),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2694,5 +2760,8 @@ TABLES: tuple[str, ...] = (
     "car_parks",
     "parking_permits",
     "parking_stays",
+    "disruptions",
+    "disruption_services",
+    "disruption_announcements",
     "audit_log",
 )
