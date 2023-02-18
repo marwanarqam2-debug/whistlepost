@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.0 - 2026-12-24
+
+- Station car parking: each park's capacity splits into standard, accessible and EV bays, and the split is real -- accessible bays need a blue badge, EV bays a car that plugs in, standard cars never spill over
+- Season, staff, volunteer and member permits run for fixed dates, one live permit per registration per park, fee invoiced once-only; permit holders park free but still take a bay
+- A stay is one car for one day, daily rate exact at the barrier plus an hourly overstay charge past the maximum stay
+
 ## 0.44.0 - 2026-12-24
 
 - Museum collection: artefacts accessioned once with kind, ownership, station, condition and insured value; loaned-in pieces name their owner and go home, never lent on

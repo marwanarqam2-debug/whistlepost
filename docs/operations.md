@@ -299,3 +299,12 @@ whistlepost collection dispatch ARL0001 --on 2026-07-01
 whistlepost collection due
 
 An unvalued piece does not travel: insured value must be on the book before a loan is agreed.
+
+## Station car parking
+
+whistlepost parking park-add ALP-P --station ALP --name 'Alport station car park' --capacity 60 --daily-rate 6 --accessible-bays 4 --ev-bays 2
+whistlepost parking permit ALP-P XY99ZZZ --holder 'Season Holder' --kind season --from 2026-04-01 --to 2026-10-31 --fee 120 --customer C0001
+whistlepost parking enter ALP-P AB12CDE --on 2026-06-06 --at 09:00
+whistlepost parking occupancy ALP-P --on 2026-06-06
+
+A park cannot close with cars still inside it.
