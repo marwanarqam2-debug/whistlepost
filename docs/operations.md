@@ -308,3 +308,9 @@ whistlepost parking enter ALP-P AB12CDE --on 2026-06-06 --at 09:00
 whistlepost parking occupancy ALP-P --on 2026-06-06
 
 A park cannot close with cars still inside it.
+
+## Disruption and recovery
+
+Declare with `disruption declare --section S2 --on DATE --at HH:MM --summary TEXT` (or `--station`); only one live disruption per place per day.
+Work it with `disruption assess DIS0001 SERVICE --impact delayed --delay-minutes 25` (or cancelled / short_turned --turn-at BEX / retimed / bus_substituted / unaffected).
+Log what passengers were told with `disruption announce`, then `disruption status DIS0001 --status cleared --cleared-at HH:MM` once every affected train has a decision; `disruption report` totals kinds, impacts, delay minutes and clearance times.

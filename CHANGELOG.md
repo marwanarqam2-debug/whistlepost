@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0 - 2026-12-24
+
+- A disruption is declared against one section or station for a window; affected live services are derived from the routes they actually traverse
+- Each affected service gets exactly one recovery decision -- cancel (which cancels the service), delay, short-turn at a loop station short of the destination, retime, bus substitution, or unaffected
+- Passenger announcements are logged with the next promised update, and clearing is refused while any affected train still has no plan
+
 ## 0.45.0 - 2026-12-24
 
 - Station car parking: each park's capacity splits into standard, accessible and EV bays, and the split is real -- accessible bays need a blue badge, EV bays a car that plugs in, standard cars never spill over
