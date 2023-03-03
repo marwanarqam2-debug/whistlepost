@@ -2600,6 +2600,41 @@ CREATE INDEX idx_disruption_announcements
     ON disruption_announcements(disruption_id, announced_min);
 """
 
+_MIGRATION_47 = """
+-- Protected connections: a booked change of trains at one station.
+-- The inbound must arrive where the outbound departs, with at
+-- least the minimum change time in the timetable; on the day the
+-- connection is checked against the inbound's actual running and
+-- any disruption decision, and the outbound may be held up to a
+-- stated maximum rather than strand the connecting passengers.
+CREATE TABLE connection_protections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    inbound_service_id INTEGER NOT NULL REFERENCES services(id),
+    outbound_service_id INTEGER NOT NULL REFERENCES services(id),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    min_change_minutes INTEGER NOT NULL DEFAULT 5
+        CHECK (min_change_minutes BETWEEN 1 AND 60),
+    hold_max_minutes INTEGER NOT NULL DEFAULT 10
+        CHECK (hold_max_minutes BETWEEN 0 AND 30),
+    status TEXT NOT NULL CHECK (status IN ('protected', 'held',
+        'released', 'missed')),
+    held_minutes INTEGER NOT NULL DEFAULT 0
+        CHECK (held_minutes BETWEEN 0 AND 30),
+    decision_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (inbound_service_id <> outbound_service_id),
+    CHECK (status <> 'protected' OR held_minutes = 0),
+    CHECK (status <> 'held' OR held_minutes > 0),
+    CHECK (held_minutes <= hold_max_minutes)
+);
+CREATE UNIQUE INDEX idx_connection_pair
+    ON connection_protections(inbound_service_id, outbound_service_id)
+    WHERE status IN ('protected', 'held');
+CREATE INDEX idx_connection_outbound
+    ON connection_protections(outbound_service_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2647,6 +2682,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (44, _MIGRATION_44),
     (45, _MIGRATION_45),
     (46, _MIGRATION_46),
+    (47, _MIGRATION_47),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2763,5 +2799,6 @@ TABLES: tuple[str, ...] = (
     "disruptions",
     "disruption_services",
     "disruption_announcements",
+    "connection_protections",
     "audit_log",
 )
