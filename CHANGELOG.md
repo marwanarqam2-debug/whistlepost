@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.0 - 2026-12-24
+
+- A connection protection joins an inbound arrival to an outbound departure at one station, refusing timetables that leave less than the minimum change time
+- The verdict -- safe, tight or broken -- is derived from the inbound's actual running or its disruption decision, with live bookings and assistance passengers counted at stake
+- Holding the outbound is a recorded decision bounded by an agreed maximum; a broken connection cannot be released as made, nor a safe one recorded as missed
+
 ## 0.46.0 - 2026-12-24
 
 - A disruption is declared against one section or station for a window; affected live services are derived from the routes they actually traverse

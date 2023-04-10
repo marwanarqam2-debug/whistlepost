@@ -314,3 +314,9 @@ A park cannot close with cars still inside it.
 Declare with `disruption declare --section S2 --on DATE --at HH:MM --summary TEXT` (or `--station`); only one live disruption per place per day.
 Work it with `disruption assess DIS0001 SERVICE --impact delayed --delay-minutes 25` (or cancelled / short_turned --turn-at BEX / retimed / bus_substituted / unaffected).
 Log what passengers were told with `disruption announce`, then `disruption status DIS0001 --status cleared --cleared-at HH:MM` once every affected train has a decision; `disruption report` totals kinds, impacts, delay minutes and clearance times.
+
+## Protected connections
+
+Protect with `connection protect INBOUND OUTBOUND --on DATE --min-change 5 --hold-max 10`; both services must be live passenger workings changing at one station.
+On the day `connection show CON0001` derives the verdict from actuals and disruption decisions; `connection hold CON0001 --minutes 5` holds within the agreed maximum.
+Close with `connection close CON0001 --status released` (or missed); `connection report` totals holds, misses and passengers at stake.
