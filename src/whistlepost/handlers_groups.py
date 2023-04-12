@@ -7,6 +7,7 @@ from typing import Any
 
 from . import groups
 from .errors import ValidationError
+from .handler_helpers import optional_on as _on
 from .store import Store
 from .values import parse_date
 
@@ -19,10 +20,6 @@ def _lines(specs: list[str]) -> list[tuple[str, int]]:
             raise ValidationError(f"line must be FARE:QTY: {spec!r}")
         lines.append((fare, int(qty)))
     return lines
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _create(store: Store, args: argparse.Namespace) -> dict[str, Any]:

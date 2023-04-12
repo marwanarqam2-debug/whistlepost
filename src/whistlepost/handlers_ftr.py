@@ -7,12 +7,9 @@ from typing import Any
 
 from . import ftr
 from .errors import ValidationError
+from .handler_helpers import optional_on as _on
 from .store import Store
 from .values import parse_date, parse_time_minutes
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _parse_items(raw: list[str] | None, what: str) -> dict[str, str]:

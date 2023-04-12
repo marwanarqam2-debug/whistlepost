@@ -6,12 +6,9 @@ import argparse
 from typing import Any
 
 from . import appeals
+from .handler_helpers import optional_on as _on
 from .store import Store
 from .values import parse_date, parse_money_cents
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _create(store: Store, args: argparse.Namespace) -> dict[str, Any]:

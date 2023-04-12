@@ -6,12 +6,9 @@ import argparse
 from typing import Any
 
 from . import crew
+from .handler_helpers import optional_on as _on
 from .store import Store
 from .values import parse_date
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _person_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:

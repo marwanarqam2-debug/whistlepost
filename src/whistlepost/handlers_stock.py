@@ -8,12 +8,9 @@ from typing import Any
 
 from . import stock
 from .errors import ValidationError
+from .handler_helpers import optional_on as _on
 from .store import Store
 from .values import parse_date, parse_tonnes_kg
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _deci_kn(text: str) -> int:

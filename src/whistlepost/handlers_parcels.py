@@ -7,13 +7,10 @@ from typing import Any
 
 from . import parcels
 from .errors import ValidationError
+from .handler_helpers import optional_on as _on
 from .line import get_station, sections_between
 from .store import Store
 from .values import parse_date, parse_money_cents
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _weight_g(text: str) -> int:

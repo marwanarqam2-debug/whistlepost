@@ -7,12 +7,9 @@ from typing import Any
 
 from . import training
 from .crew import ROLES
+from .handler_helpers import optional_on as _on
 from .store import Store
 from .values import parse_date, parse_time_minutes
-
-
-def _on(args: argparse.Namespace) -> Any:
-    return parse_date(args.on) if getattr(args, "on", None) else None
 
 
 def _course_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
