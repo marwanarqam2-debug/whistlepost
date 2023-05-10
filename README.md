@@ -13,7 +13,7 @@ tickets/travel passes, lost
 property, delay compensation, gift vouchers, penalty fares, passenger assistance, cycle van reservations, catering pre-orders, passenger feedback and complaints, training and competency assessment, volunteer expenses, lineside photography permits, reserved seats, a parcels office with
 priced carriage and a custody chain, operating notices with crew
 acknowledgement and service readiness checks, a signalman's block
-register for token sections, level crossings with fault and inspection books, fundraising appeals with pledges and refunds, a shed book of steamings and boiler washouts, fitness-to-run exams signed by fitters, overhaul projects with milestones and budgets, locomotive hires in and out, insurance policies and claims with aggregate cover limits, station tenancies with monthly rent periods and deposit settlement, crew medicals with restrictions and service checks, a museum collection with accessioned artefacts and loans out, station car parking with permits and bay rules, disruption declaration with per-service recovery decisions and passenger announcements, protected connections held for a late inbound, and reporting — with an audit row for every change.
+register for token sections, level crossings with fault and inspection books, fundraising appeals with pledges and refunds, a shed book of steamings and boiler washouts, fitness-to-run exams signed by fitters, overhaul projects with milestones and budgets, locomotive hires in and out, insurance policies and claims with aggregate cover limits, station tenancies with monthly rent periods and deposit settlement, crew medicals with restrictions and service checks, a museum collection with accessioned artefacts and loans out, station car parking with permits and bay rules, disruption declaration with per-service recovery decisions and passenger announcements, protected connections held for a late inbound, checksummed export/import and verified backup/restore, and reporting — with an audit row for every change.
 
 ## Quick start
 
@@ -32,6 +32,50 @@ kilograms, times integer minutes after midnight. Every mutation needs
 `--actor` and writes an audit row in the same transaction. Exit codes:
 `0` answered, `1` negative answer about valid input (conflict, illegal
 transition, unfit train), `2` unusable input or environment.
+
+## Configuration
+
+Whistlepost reads one environment variable, `WHISTLEPOST_DB`, for the
+database path (see `.env.example`); `--db` overrides it, and without
+either `./whistlepost.db` is used. There are no other settings and no
+runtime dependencies: Python 3.10+ standard library only.
+
+## Architecture
+
+The code is layered so domain rules never depend on presentation:
+
+- `values.py` — exact parsing/formatting (money as integer cents,
+  metres, kilograms, minutes after midnight); no floats for money.
+- `store.py` + `schema.py` — SQLite persistence. Every mutation runs
+  in one `BEGIN IMMEDIATE` transaction and writes its audit row in
+  the same transaction. Schema changes are append-only migrations;
+  a database from any earlier version upgrades in place.
+- Domain modules (`trains.py`, `tickets.py`, `disruption.py`, …) —
+  one per operating area, each stating its rules in its docstring,
+  validating at the boundary and deriving state rather than storing
+  it twice. Typed errors carry stable codes and the exit-code
+  contract above.
+- `handlers_*.py` — thin `argparse` translation only; shared
+  argument helpers live in `handler_helpers.py`.
+- `render.py` — human tables or `--json` from the same payload dicts.
+
+## Your data
+
+```bash
+whistlepost --db line.db --actor "A. Signalman" export line-export.json
+whistlepost --db fresh.db init
+whistlepost --db fresh.db --actor "A. Signalman" import line-export.json
+whistlepost --db line.db --actor "A. Signalman" backup line-backup.db
+whistlepost --db line.db --actor "A. Signalman" restore line-backup.db
+whistlepost --db line.db health
+```
+
+Exports are checksummed JSON (SHA-256 over every table) and import
+only into a fresh, empty database, all-or-nothing. Backups use
+SQLite's backup API; restore verifies integrity and schema before
+replacing anything and keeps the replaced database beside the new
+one. Export and backup files contain personal data and are created
+`0600`; neither overwrites an existing file silently.
 
 ## Development
 

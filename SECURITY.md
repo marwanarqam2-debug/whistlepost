@@ -1,6 +1,47 @@
 # Security
 
-Whistlepost is a local CLI over a single SQLite file. Database,
-export and backup files are created with `0600` permissions. Report
-security issues to the maintainer named in `pyproject.toml`; please
-do not include a live database containing personal data in a report.
+## Model
+
+Whistlepost is a local, single-operator CLI over one SQLite file.
+There is no server, no network listener and no account system:
+anyone who can run the program against the database file can change
+it, and `--actor` is an attribution label recorded in the audit
+trail, not an authentication credential. Treat the database file
+itself as the security boundary:
+
+- Database, export and backup files are created `0600` and are
+  never overwritten silently. They contain personal data (bookings,
+  memberships, crew medicals, accounts) — store and move them like
+  it, and never attach a live database to a bug report.
+- Keep the file on storage only the railway's operators can read.
+  For shared use, run Whistlepost under a dedicated OS account and
+  let filesystem permissions decide who may write.
+- Backups are verified (integrity check, schema version, table
+  inventory) before a restore replaces anything, and the replaced
+  database is kept, not deleted.
+
+## Input handling
+
+All SQL is parameterised; the few dynamic identifiers come from
+closed literals and pass an allowlist (`identifiers.py`). Money,
+distances, weights and times are parsed exactly (no fractional
+cents, no float money) and every domain validates its inputs and
+state transitions before writing. Imports are checksummed
+(SHA-256) and refuse damaged, edited or schema-mismatched files.
+
+## Dependencies
+
+The runtime is Python standard library only. The pinned dev
+toolchain (pytest, ruff, mypy, pip-audit) is audited with
+`pip-audit` in CI and kept current by Dependabot.
+
+## Supported versions
+
+Only the latest release is supported. Schema migrations are
+append-only, so upgrading never requires exporting and re-importing.
+
+## Reporting
+
+Report security issues privately to the maintainer named in
+`pyproject.toml`, with a minimal reproduction against a throwaway
+database — never a live one.
