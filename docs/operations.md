@@ -320,3 +320,8 @@ Log what passengers were told with `disruption announce`, then `disruption statu
 Protect with `connection protect INBOUND OUTBOUND --on DATE --min-change 5 --hold-max 10`; both services must be live passenger workings changing at one station.
 On the day `connection show CON0001` derives the verdict from actuals and disruption decisions; `connection hold CON0001 --minutes 5` holds within the agreed maximum.
 Close with `connection close CON0001 --status released` (or missed); `connection report` totals holds, misses and passengers at stake.
+
+## Export, backup, restore and health
+
+`export PATH` / `import PATH` (fresh database only), `backup PATH` / `restore PATH` (verified, previous database kept), and `health` for integrity and counts.
+All five need `--actor` except health; files are created 0600 and existing files are never overwritten.

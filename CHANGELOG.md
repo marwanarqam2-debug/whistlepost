@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.0 - 2026-12-24
+
+- Export writes every table to one checksummed JSON document; import refuses damaged, edited or schema-mismatched files and only writes into a fresh, empty database, all-or-nothing
+- Backup uses SQLite's backup API on the live database; restore verifies integrity and schema first and keeps the replaced database beside the new one; export and backup files are 0600 and never overwritten silently
+- Health reports integrity, foreign-key violations, counts and audit span in one command; CI now runs pip-audit and builds the wheel, Dependabot watches the dev pins, and the copy-pasted --on handler helper is shared
+
 ## 0.47.0 - 2026-12-24
 
 - A connection protection joins an inbound arrival to an outbound departure at one station, refusing timetables that leave less than the minimum change time
