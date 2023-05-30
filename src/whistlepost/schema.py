@@ -2635,6 +2635,51 @@ CREATE INDEX idx_connection_outbound
     ON connection_protections(outbound_service_id, status);
 """
 
+_MIGRATION_48 = """
+-- Operating-day readiness: one assessed sign-off per date, derived
+-- from services, stock, crew, infrastructure, weather and notices.
+-- Blockers cannot be accepted away; cautions can, by a named person
+-- with a reason, and the acceptance survives re-assessment.
+CREATE TABLE operating_days (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    day_date TEXT NOT NULL UNIQUE,
+    duty_officer TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'assessed', 'signed_off', 'stood_down')),
+    verdict TEXT NOT NULL DEFAULT '' CHECK (verdict IN
+        ('', 'ready', 'ready_with_cautions', 'not_ready')),
+    assessed_at TEXT,
+    signed_off_by TEXT,
+    signed_off_at TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'signed_off' OR signed_off_by IS NOT NULL),
+    CHECK (status <> 'stood_down' OR note <> '')
+);
+CREATE TABLE readiness_checks (
+    id INTEGER PRIMARY KEY,
+    operating_day_id INTEGER NOT NULL REFERENCES operating_days(id),
+    category TEXT NOT NULL CHECK (category IN
+        ('services', 'stock', 'crew', 'infrastructure', 'weather',
+         'notices', 'passengers')),
+    severity TEXT NOT NULL CHECK (severity IN
+        ('blocker', 'caution', 'info')),
+    entity_kind TEXT NOT NULL,
+    entity_ref TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'accepted')),
+    accepted_by TEXT,
+    accepted_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (severity <> 'blocker' OR status = 'open'),
+    CHECK (status <> 'accepted' OR accepted_by IS NOT NULL),
+    UNIQUE (operating_day_id, category, entity_ref, message)
+);
+CREATE INDEX idx_readiness_day
+    ON readiness_checks(operating_day_id, severity, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2683,6 +2728,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (45, _MIGRATION_45),
     (46, _MIGRATION_46),
     (47, _MIGRATION_47),
+    (48, _MIGRATION_48),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2800,5 +2846,7 @@ TABLES: tuple[str, ...] = (
     "disruption_services",
     "disruption_announcements",
     "connection_protections",
+    "operating_days",
+    "readiness_checks",
     "audit_log",
 )
