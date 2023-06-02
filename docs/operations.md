@@ -325,3 +325,9 @@ Close with `connection close CON0001 --status released` (or missed); `connection
 
 `export PATH` / `import PATH` (fresh database only), `backup PATH` / `restore PATH` (verified, previous database kept), and `health` for integrity and counts.
 All five need `--actor` except health; files are created 0600 and existing files are never overwritten.
+
+## Operating-day readiness
+
+Open with `day open --on DATE --officer NAME`, then `day assess DAY0001` derives the checks and verdict (ready / ready_with_cautions / not_ready).
+Accept a caution with `day accept DAY0001 CHECK_ID --note TEXT`; blockers must be fixed, then re-assessed.
+Close with `day sign-off DAY0001` or `day stand-down DAY0001 --note TEXT`; `day report` totals a period.

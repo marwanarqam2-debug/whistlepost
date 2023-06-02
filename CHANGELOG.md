@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.49.0 - 2026-12-24
+
+- An operating day is opened per date under a named duty officer; assessment derives blocker, caution and info checks from live services, formations, locomotive fitness and fitness-to-run exams, open defects, crew rosters and competencies, possessions, crossing faults, overdue inspections, weather restrictions and unacknowledged safety notices
+- Blockers cannot be accepted away; cautions can, by a named person with a reason, and acceptance survives re-assessment until its cause disappears
+- Sign-off needs no open blockers or unaccepted cautions and freezes the evidence; a day that cannot run is stood down with a reason, and the report totals verdicts and blockers by category
+
 ## 0.48.0 - 2026-12-24
 
 - Export writes every table to one checksummed JSON document; import refuses damaged, edited or schema-mismatched files and only writes into a fresh, empty database, all-or-nothing
