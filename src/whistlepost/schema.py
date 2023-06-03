@@ -2716,6 +2716,58 @@ CREATE TABLE close_lines (
 CREATE INDEX idx_close_lines_close ON close_lines(day_close_id, source);
 """
 
+_MIGRATION_50 = """
+-- Safety audit programme: scheduled audits by area with findings
+-- whose corrective-action deadlines tighten with severity.  A
+-- critical finding cannot be closed by its own owner, and an
+-- audit's outcome is derived from what it found.
+CREATE TABLE safety_audits (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    area TEXT NOT NULL CHECK (area IN
+        ('operations', 'rolling_stock', 'infrastructure', 'crew',
+         'passengers', 'finance')),
+    scheduled_on TEXT NOT NULL,
+    auditor_person_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'in_progress', 'completed', 'cancelled')),
+    completed_on TEXT,
+    outcome TEXT NOT NULL DEFAULT '' CHECK (outcome IN
+        ('', 'satisfactory', 'improvements_required',
+         'serious_concerns')),
+    summary TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'completed' OR completed_on IS NOT NULL),
+    CHECK (status <> 'completed' OR outcome <> '')
+);
+CREATE UNIQUE INDEX idx_audit_area_day ON safety_audits(area, scheduled_on)
+    WHERE status IN ('planned', 'in_progress');
+CREATE TABLE audit_findings (
+    id INTEGER PRIMARY KEY,
+    audit_id INTEGER NOT NULL REFERENCES safety_audits(id),
+    title TEXT NOT NULL,
+    severity TEXT NOT NULL CHECK (severity IN
+        ('minor', 'major', 'critical')),
+    status TEXT NOT NULL CHECK (status IN
+        ('open', 'action_agreed', 'closed')),
+    evidence TEXT NOT NULL,
+    action TEXT NOT NULL DEFAULT '',
+    owner_person_id INTEGER REFERENCES people(id),
+    due_on TEXT,
+    incident_id INTEGER REFERENCES incidents(id),
+    defect_id INTEGER REFERENCES defects(id),
+    closed_on TEXT,
+    closure_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'action_agreed'
+        OR (owner_person_id IS NOT NULL AND due_on IS NOT NULL
+            AND action <> '')),
+    CHECK (status <> 'closed' OR closed_on IS NOT NULL)
+);
+CREATE INDEX idx_findings_due ON audit_findings(status, due_on, severity);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2766,6 +2818,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (47, _MIGRATION_47),
     (48, _MIGRATION_48),
     (49, _MIGRATION_49),
+    (50, _MIGRATION_50),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2887,5 +2940,7 @@ TABLES: tuple[str, ...] = (
     "readiness_checks",
     "day_closes",
     "close_lines",
+    "safety_audits",
+    "audit_findings",
     "audit_log",
 )
