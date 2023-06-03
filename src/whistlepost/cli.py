@@ -56,6 +56,7 @@ from . import (
     handlers_penalties,
     handlers_permits,
     handlers_readiness,
+    handlers_reconciliation,
     handlers_retail,
     handlers_seats,
     handlers_shifts,
@@ -124,6 +125,7 @@ _REGISTRARS = (
     handlers_disruption.register,
     handlers_connections.register,
     handlers_readiness.register,
+    handlers_reconciliation.register,
 )
 
 

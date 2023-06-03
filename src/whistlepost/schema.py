@@ -2680,6 +2680,42 @@ CREATE INDEX idx_readiness_day
     ON readiness_checks(operating_day_id, severity, status);
 """
 
+_MIGRATION_49 = """
+-- Day-end financial close: expected lines derived from every money
+-- book for one date, counted line by line, signed only when every
+-- variance beyond tolerance is explained.  Reopening is audited.
+CREATE TABLE day_closes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    close_date TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL CHECK (status IN ('open', 'counting', 'closed')),
+    tolerance_cents INTEGER NOT NULL DEFAULT 500
+        CHECK (tolerance_cents BETWEEN 0 AND 10000),
+    opened_by TEXT NOT NULL,
+    closed_by TEXT,
+    closed_at TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'closed' OR closed_by IS NOT NULL)
+);
+CREATE TABLE close_lines (
+    id INTEGER PRIMARY KEY,
+    day_close_id INTEGER NOT NULL REFERENCES day_closes(id),
+    source TEXT NOT NULL CHECK (source IN
+        ('retail', 'retail_refunds', 'invoices', 'donations',
+         'memberships', 'passes', 'catering', 'catering_refunds',
+         'parking', 'vouchers')),
+    method TEXT NOT NULL CHECK (method IN
+        ('cash', 'card', 'bank', 'cheque', 'voucher', 'other')),
+    expected_cents INTEGER NOT NULL,
+    counted_cents INTEGER,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (day_close_id, source, method)
+);
+CREATE INDEX idx_close_lines_close ON close_lines(day_close_id, source);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2729,6 +2765,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (46, _MIGRATION_46),
     (47, _MIGRATION_47),
     (48, _MIGRATION_48),
+    (49, _MIGRATION_49),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2848,5 +2885,7 @@ TABLES: tuple[str, ...] = (
     "connection_protections",
     "operating_days",
     "readiness_checks",
+    "day_closes",
+    "close_lines",
     "audit_log",
 )
