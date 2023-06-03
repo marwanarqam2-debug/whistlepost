@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.0 - 2026-12-24
+
+- A day close derives expected lines for one date from every money book -- retail sales and refunds, invoice payments, donations, membership and pass payments, catering and its refunds, parking fees and voucher redemptions -- grouped by source and payment method
+- Each line is counted against the safe and the card batch; signing needs every line counted and every variance beyond tolerance explained on the line, and rebuilding after a late sale keeps counts already entered
+- Exceptions no count can fix are named on the close: cash taken with no cash-up, cash-up variances, cars still parked, catering unpaid; reopening a signed close needs a reason and is audited
+
 ## 0.49.0 - 2026-12-24
 
 - An operating day is opened per date under a named duty officer; assessment derives blocker, caution and info checks from live services, formations, locomotive fitness and fitness-to-run exams, open defects, crew rosters and competencies, possessions, crossing faults, overdue inspections, weather restrictions and unacknowledged safety notices

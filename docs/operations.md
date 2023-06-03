@@ -331,3 +331,9 @@ All five need `--actor` except health; files are created 0600 and existing files
 Open with `day open --on DATE --officer NAME`, then `day assess DAY0001` derives the checks and verdict (ready / ready_with_cautions / not_ready).
 Accept a caution with `day accept DAY0001 CHECK_ID --note TEXT`; blockers must be fixed, then re-assessed.
 Close with `day sign-off DAY0001` or `day stand-down DAY0001 --note TEXT`; `day report` totals a period.
+
+## Day-end financial close
+
+Open with `close open --on DATE --tolerance 5`, derive with `close build CLS0001`, count with `close count CLS0001 retail cash 7.00`.
+Sign with `close sign CLS0001` once counted and explained; `close reopen CLS0001 --note TEXT` reopens with a reason.
+Totals by source and method: `close report --from DATE --to DATE`.
