@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.51.0 - 2026-12-24
+
+- Audits are scheduled by area -- operations, rolling stock, infrastructure, crew, passengers, finance -- under a named active auditor, one live audit per area per day
+- Findings carry evidence and severity, and the corrective-action deadline tightens with severity: critical within 30 days, major 90, minor 180, enforced when raised or agreed; a finding can point at its incident or defect
+- A critical finding cannot be closed by its own owner, completion needs every finding closed or action-agreed, the outcome is derived from what was found, overdue actions escalate in the due list, repeat findings are named, and completion can schedule the successor audit
+
 ## 0.50.0 - 2026-12-24
 
 - A day close derives expected lines for one date from every money book -- retail sales and refunds, invoice payments, donations, membership and pass payments, catering and its refunds, parking fees and voucher redemptions -- grouped by source and payment method

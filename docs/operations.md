@@ -337,3 +337,8 @@ Close with `day sign-off DAY0001` or `day stand-down DAY0001 --note TEXT`; `day 
 Open with `close open --on DATE --tolerance 5`, derive with `close build CLS0001`, count with `close count CLS0001 retail cash 7.00`.
 Sign with `close sign CLS0001` once counted and explained; `close reopen CLS0001 --note TEXT` reopens with a reason.
 Totals by source and method: `close report --from DATE --to DATE`.
+
+## Safety audit programme
+
+Schedule with `safety-audit schedule TITLE --area rolling_stock --on DATE --auditor CODE`, run with `safety-audit start AUD0001`, raise with `safety-audit finding AUD0001 TITLE --severity critical --evidence TEXT --owner CODE --action TEXT --due DATE`.
+Complete with `safety-audit complete AUD0001 --summary TEXT --repeat-months 6`; `safety-audit due` lists overdue actions, `safety-audit report` shows coverage, repeats and areas without an audit.
