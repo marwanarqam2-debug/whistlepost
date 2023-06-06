@@ -33,6 +33,7 @@ from . import (
     handlers_crossings,
     handlers_cycles,
     handlers_disruption,
+    handlers_documents,
     handlers_events,
     handlers_expenses,
     handlers_feedback,
@@ -128,6 +129,7 @@ _REGISTRARS = (
     handlers_readiness.register,
     handlers_reconciliation.register,
     handlers_audits.register,
+    handlers_documents.register,
 )
 
 

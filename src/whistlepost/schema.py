@@ -2768,6 +2768,68 @@ CREATE TABLE audit_findings (
 CREATE INDEX idx_findings_due ON audit_findings(status, due_on, severity);
 """
 
+_MIGRATION_51 = """
+-- Controlled documents: owner, review interval and an audience by
+-- crew role.  A version is drafted, approved by somebody other
+-- than its author, then becomes the single current issue;
+-- acknowledgement is per person per version, so a new issue
+-- resets who owes a signature.
+CREATE TABLE controlled_documents (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('rule_book', 'operating_instruction', 'safety_policy',
+         'maintenance_manual', 'emergency_plan')),
+    owner_person_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL CHECK (status IN ('active', 'withdrawn')),
+    review_months INTEGER NOT NULL DEFAULT 12
+        CHECK (review_months BETWEEN 1 AND 60),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE document_audiences (
+    id INTEGER PRIMARY KEY,
+    document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
+    role TEXT NOT NULL CHECK (role IN
+        ('driver', 'fireman', 'guard', 'signalman', 'shunter',
+         'ticket_inspector', 'station_master', 'fitter')),
+    UNIQUE (document_id, role)
+);
+CREATE TABLE document_versions (
+    id INTEGER PRIMARY KEY,
+    document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
+    version_no INTEGER NOT NULL CHECK (version_no >= 1),
+    summary TEXT NOT NULL,
+    author_person_id INTEGER NOT NULL REFERENCES people(id),
+    approver_person_id INTEGER REFERENCES people(id),
+    approved_on TEXT,
+    effective_on TEXT,
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'current', 'superseded')),
+    created_at TEXT NOT NULL,
+    UNIQUE (document_id, version_no),
+    CHECK (approver_person_id IS NULL
+        OR approver_person_id <> author_person_id),
+    CHECK (status = 'draft' OR approver_person_id IS NOT NULL),
+    CHECK (status = 'draft' OR effective_on IS NOT NULL)
+);
+CREATE UNIQUE INDEX idx_document_one_draft
+    ON document_versions(document_id) WHERE status = 'draft';
+CREATE UNIQUE INDEX idx_document_one_current
+    ON document_versions(document_id) WHERE status = 'current';
+CREATE TABLE document_acknowledgements (
+    id INTEGER PRIMARY KEY,
+    version_id INTEGER NOT NULL REFERENCES document_versions(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    acknowledged_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (version_id, person_id)
+);
+CREATE INDEX idx_document_acks_version
+    ON document_acknowledgements(version_id, person_id);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2819,6 +2881,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (48, _MIGRATION_48),
     (49, _MIGRATION_49),
     (50, _MIGRATION_50),
+    (51, _MIGRATION_51),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -2942,5 +3005,9 @@ TABLES: tuple[str, ...] = (
     "close_lines",
     "safety_audits",
     "audit_findings",
+    "controlled_documents",
+    "document_audiences",
+    "document_versions",
+    "document_acknowledgements",
     "audit_log",
 )
