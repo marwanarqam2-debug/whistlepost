@@ -342,3 +342,8 @@ Totals by source and method: `close report --from DATE --to DATE`.
 
 Schedule with `safety-audit schedule TITLE --area rolling_stock --on DATE --auditor CODE`, run with `safety-audit start AUD0001`, raise with `safety-audit finding AUD0001 TITLE --severity critical --evidence TEXT --owner CODE --action TEXT --due DATE`.
 Complete with `safety-audit complete AUD0001 --summary TEXT --repeat-months 6`; `safety-audit due` lists overdue actions, `safety-audit report` shows coverage, repeats and areas without an audit.
+
+## Controlled documents
+
+Create with `document create TITLE --kind rule_book --owner CODE --role driver --role guard --review-months 12`, draft with `document draft DOC0001 --summary TEXT --author CODE`, and approve with `document approve DOC0001 --approver CODE --effective DATE` (never the author; the old issue is superseded).
+`document acknowledge DOC0001 --person CODE` signs the current issue only, so a new issue resets every signature; `document outstanding`, `document due` and `document report` derive who owes a signature, which reviews fall due, and overall compliance.

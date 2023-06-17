@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.0 - 2026-12-24
+
+- Controlled documents -- rule book, operating instructions, safety policy, maintenance manual, emergency plan -- each with an owner, a review interval and an audience named by crew role
+- A version is drafted (one draft at a time), approved by somebody other than its author, and becomes the single current issue, superseding the last; acknowledgement is per person per version, so a new issue resets every signature
+- Only active people holding a live audience competency can acknowledge, and only once the issue is in effect; outstanding, review-due and compliance are derived from the competency book and the current issue's effective date
+
 ## 0.51.0 - 2026-12-24
 
 - Audits are scheduled by area -- operations, rolling stock, infrastructure, crew, passengers, finance -- under a named active auditor, one live audit per area per day
