@@ -2830,6 +2830,71 @@ CREATE INDEX idx_document_acks_version
 """
 
 
+_MIGRATION_52 = """
+-- Grant funding: an award pays a match share of eligible spend
+-- inside its window.  Costs are gathered into period claims once
+-- only; a rejected claim releases its costs, and payment never
+-- exceeds what was claimed.
+CREATE TABLE grant_awards (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    funder TEXT NOT NULL,
+    title TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN
+        ('locomotive', 'rolling_stock', 'station', 'track',
+         'museum', 'accessibility', 'general')),
+    awarded_cents INTEGER NOT NULL CHECK (awarded_cents > 0),
+    match_percent INTEGER NOT NULL
+        CHECK (match_percent BETWEEN 1 AND 100),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    appeal_id INTEGER REFERENCES appeals(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('offered', 'active', 'completed', 'withdrawn')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on > starts_on)
+);
+CREATE TABLE grant_claims (
+    id INTEGER PRIMARY KEY,
+    grant_id INTEGER NOT NULL REFERENCES grant_awards(id),
+    period_from TEXT NOT NULL,
+    period_to TEXT NOT NULL,
+    eligible_cents INTEGER NOT NULL CHECK (eligible_cents > 0),
+    claimed_cents INTEGER NOT NULL CHECK (claimed_cents > 0),
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'submitted', 'paid', 'rejected')),
+    submitted_on TEXT,
+    paid_on TEXT,
+    paid_cents INTEGER CHECK (paid_cents > 0),
+    reference TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (period_to >= period_from),
+    CHECK (claimed_cents <= eligible_cents),
+    CHECK (status <> 'paid' OR paid_cents IS NOT NULL),
+    CHECK (paid_cents IS NULL OR paid_cents <= claimed_cents)
+);
+CREATE TABLE grant_costs (
+    id INTEGER PRIMARY KEY,
+    grant_id INTEGER NOT NULL REFERENCES grant_awards(id),
+    claim_id INTEGER REFERENCES grant_claims(id),
+    spent_on TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('materials', 'contractors', 'transport', 'inspection',
+         'professional_fees', 'other')),
+    description TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    invoice_ref TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_grant_costs_grant
+    ON grant_costs(grant_id, claim_id, spent_on);
+CREATE INDEX idx_grant_claims_status
+    ON grant_claims(status, submitted_on);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2882,6 +2947,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (49, _MIGRATION_49),
     (50, _MIGRATION_50),
     (51, _MIGRATION_51),
+    (52, _MIGRATION_52),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3009,5 +3075,8 @@ TABLES: tuple[str, ...] = (
     "document_audiences",
     "document_versions",
     "document_acknowledgements",
+    "grant_awards",
+    "grant_claims",
+    "grant_costs",
     "audit_log",
 )
