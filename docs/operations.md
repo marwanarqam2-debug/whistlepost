@@ -347,3 +347,9 @@ Complete with `safety-audit complete AUD0001 --summary TEXT --repeat-months 6`; 
 
 Create with `document create TITLE --kind rule_book --owner CODE --role driver --role guard --review-months 12`, draft with `document draft DOC0001 --summary TEXT --author CODE`, and approve with `document approve DOC0001 --approver CODE --effective DATE` (never the author; the old issue is superseded).
 `document acknowledge DOC0001 --person CODE` signs the current issue only, so a new issue resets every signature; `document outstanding`, `document due` and `document report` derive who owes a signature, which reviews fall due, and overall compliance.
+
+## Grant funding
+
+Record an offer with `grant create TITLE --funder NAME --purpose locomotive --awarded 1000 --match-percent 50 --starts DATE --ends DATE`, accept it, then log eligible spend with `grant cost GRT0001 DESCRIPTION --on DATE --category contractors --amount 400`.
+`grant claim GRT0001 --from DATE --to DATE` gathers the period's unclaimed costs and prices the funder's share, capped by the award left; submit, pay (never more than claimed) or reject (which releases the costs) by claim id.
+`grant due` warns of windows closing with award unclaimed and claims sitting unpaid; completing a grant names the award forfeited.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.0 - 2026-12-24
+
+- Grant awards name a funder, purpose, window and match rate, optionally linked to a fundraising appeal; the spend needed to draw the whole award, and the shortfall against it, are derived
+- Eligible costs are recorded inside the grant window and gathered once-only into period claims priced at the match rate and capped by the award remaining; overlapping claim periods are refused
+- Claims are submitted, paid (never more than claimed) or rejected with the costs released for a later claim; completion needs nothing in flight and names the award forfeited, and the due list watches closing windows and unpaid claims
+
 ## 0.52.0 - 2026-12-24
 
 - Controlled documents -- rule book, operating instructions, safety policy, maintenance manual, emergency plan -- each with an owner, a review interval and an audience named by crew role
