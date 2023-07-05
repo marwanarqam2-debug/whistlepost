@@ -2958,6 +2958,82 @@ CREATE TABLE budget_revisions (
 """
 
 
+_MIGRATION_54 = """
+-- Gift Aid: donor declarations (member-linked or named, signed,
+-- retrospective up to four years, cancellable) and reclaim claim
+-- batches gathering eligible donations and membership payments.
+-- A payment sits on one claim line ever, so it cannot be claimed
+-- twice; rejecting a claim deletes its lines and releases them.
+CREATE TABLE gift_aid_declarations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    member_id INTEGER REFERENCES members(id),
+    donor_name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    postcode TEXT NOT NULL,
+    signed_on TEXT NOT NULL,
+    covers_from TEXT NOT NULL,
+    cancelled_on TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'cancelled')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (covers_from <= signed_on),
+    CHECK (status = 'active' OR cancelled_on IS NOT NULL),
+    CHECK (cancelled_on IS NULL OR cancelled_on >= signed_on)
+);
+CREATE UNIQUE INDEX idx_gift_aid_declaration_member
+    ON gift_aid_declarations(member_id)
+    WHERE member_id IS NOT NULL AND status = 'active';
+CREATE TABLE gift_aid_claims (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    period_from TEXT NOT NULL,
+    period_to TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'submitted', 'paid', 'rejected')),
+    eligible_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (eligible_cents >= 0),
+    reclaim_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (reclaim_cents >= 0),
+    submitted_on TEXT,
+    paid_on TEXT,
+    paid_cents INTEGER CHECK (paid_cents > 0),
+    reference TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (period_to >= period_from),
+    CHECK (reclaim_cents <= eligible_cents),
+    CHECK (status <> 'paid' OR paid_cents IS NOT NULL),
+    CHECK (paid_cents IS NULL OR paid_cents <= reclaim_cents)
+);
+CREATE TABLE gift_aid_claim_lines (
+    id INTEGER PRIMARY KEY,
+    claim_id INTEGER NOT NULL REFERENCES gift_aid_claims(id),
+    declaration_id INTEGER NOT NULL
+        REFERENCES gift_aid_declarations(id),
+    source_kind TEXT NOT NULL CHECK (source_kind IN
+        ('donation', 'member_payment')),
+    donation_id INTEGER REFERENCES donations(id),
+    member_payment_id INTEGER REFERENCES member_payments(id),
+    on_date TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    reclaim_cents INTEGER NOT NULL CHECK (reclaim_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((donation_id IS NOT NULL) <> (member_payment_id IS NOT NULL)),
+    CHECK (source_kind <> 'donation' OR donation_id IS NOT NULL),
+    CHECK (source_kind <> 'member_payment'
+        OR member_payment_id IS NOT NULL)
+);
+CREATE UNIQUE INDEX idx_gift_aid_line_donation
+    ON gift_aid_claim_lines(donation_id) WHERE donation_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_gift_aid_line_payment
+    ON gift_aid_claim_lines(member_payment_id)
+    WHERE member_payment_id IS NOT NULL;
+CREATE INDEX idx_gift_aid_lines_claim
+    ON gift_aid_claim_lines(claim_id, on_date);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3012,6 +3088,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (51, _MIGRATION_51),
     (52, _MIGRATION_52),
     (53, _MIGRATION_53),
+    (54, _MIGRATION_54),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3146,5 +3223,8 @@ TABLES: tuple[str, ...] = (
     "budget_lines",
     "budget_entries",
     "budget_revisions",
+    "gift_aid_declarations",
+    "gift_aid_claims",
+    "gift_aid_claim_lines",
     "audit_log",
 )
