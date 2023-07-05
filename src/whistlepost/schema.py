@@ -2895,6 +2895,69 @@ CREATE INDEX idx_grant_claims_status
 """
 
 
+_MIGRATION_53 = """
+-- Annual budgets: lines by cost centre, income against
+-- expenditure, approved only within income plus an agreed
+-- reserve.  Commitments encumber a line before money moves,
+-- settling records the actual, and revisions keep old and new
+-- figures with the reason.
+CREATE TABLE budgets (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    period_from TEXT NOT NULL,
+    period_to TEXT NOT NULL,
+    reserve_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (reserve_cents >= 0),
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'approved', 'closed')),
+    approved_by_person_id INTEGER REFERENCES people(id),
+    approved_on TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (period_to > period_from),
+    CHECK (status = 'draft' OR approved_by_person_id IS NOT NULL)
+);
+CREATE TABLE budget_lines (
+    id INTEGER PRIMARY KEY,
+    budget_id INTEGER NOT NULL REFERENCES budgets(id),
+    cost_centre TEXT NOT NULL CHECK (cost_centre IN
+        ('operations', 'rolling_stock', 'infrastructure',
+         'commercial', 'museum', 'administration')),
+    kind TEXT NOT NULL CHECK (kind IN ('income', 'expenditure')),
+    name TEXT NOT NULL,
+    planned_cents INTEGER NOT NULL CHECK (planned_cents >= 0),
+    created_at TEXT NOT NULL,
+    UNIQUE (budget_id, cost_centre, kind, name)
+);
+CREATE TABLE budget_entries (
+    id INTEGER PRIMARY KEY,
+    line_id INTEGER NOT NULL REFERENCES budget_lines(id),
+    kind TEXT NOT NULL CHECK (kind IN ('commitment', 'actual')),
+    entry_on TEXT NOT NULL,
+    description TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    reference TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('open', 'settled', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (kind = 'commitment' OR status = 'settled')
+);
+CREATE INDEX idx_budget_entries_line
+    ON budget_entries(line_id, kind, status);
+CREATE TABLE budget_revisions (
+    id INTEGER PRIMARY KEY,
+    line_id INTEGER NOT NULL REFERENCES budget_lines(id),
+    old_planned_cents INTEGER NOT NULL,
+    new_planned_cents INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    revised_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (old_planned_cents <> new_planned_cents)
+);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -2948,6 +3011,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (50, _MIGRATION_50),
     (51, _MIGRATION_51),
     (52, _MIGRATION_52),
+    (53, _MIGRATION_53),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3078,5 +3142,9 @@ TABLES: tuple[str, ...] = (
     "grant_awards",
     "grant_claims",
     "grant_costs",
+    "budgets",
+    "budget_lines",
+    "budget_entries",
+    "budget_revisions",
     "audit_log",
 )
