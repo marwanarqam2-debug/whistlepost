@@ -353,3 +353,9 @@ Create with `document create TITLE --kind rule_book --owner CODE --role driver -
 Record an offer with `grant create TITLE --funder NAME --purpose locomotive --awarded 1000 --match-percent 50 --starts DATE --ends DATE`, accept it, then log eligible spend with `grant cost GRT0001 DESCRIPTION --on DATE --category contractors --amount 400`.
 `grant claim GRT0001 --from DATE --to DATE` gathers the period's unclaimed costs and prices the funder's share, capped by the award left; submit, pay (never more than claimed) or reject (which releases the costs) by claim id.
 `grant due` warns of windows closing with award unclaimed and claims sitting unpaid; completing a grant names the award forfeited.
+
+## Annual budgets
+
+Draft with `budget create TITLE --from DATE --to DATE --reserve 200`, add lines with `budget line BUD0001 NAME --centre rolling_stock --kind expenditure --planned 1200`, and approve with `budget approve BUD0001 --approver CODE` (planned spend may not pass income plus reserve).
+`budget commit BUD0001 LINE DESCRIPTION --on DATE --amount 400` encumbers a line before money moves; `budget settle` records the actual, `budget cancel-commitment` frees the room, and `budget spend` records direct actuals and income receipts.
+Overspend is argued first: `budget revise BUD0001 LINE --planned 1500 --reason TEXT` keeps old and new figures; `budget report BUD0001` shows variance by cost centre against a straight-line expectation.

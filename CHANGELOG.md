@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.0 - 2026-12-24
+
+- Annual budgets hold income and expenditure lines by cost centre and are approved by a named person only when planned expenditure fits planned income plus the reserve the board will draw on; overlapping live budgets are refused
+- Expenditure lines take commitments that encumber the line before money moves, settling records the actual and cancelling frees the room; commitments plus actuals can never pass the planned figure, and income lines take receipts only
+- Revisions keep the old figure, the new figure and the reason, and cannot cut a line below what is committed and spent; variance by cost centre, forecast balance and a straight-line expectation for the date are derived, and closing needs no open commitment
+
 ## 0.53.0 - 2026-12-24
 
 - Grant awards name a funder, purpose, window and match rate, optionally linked to a fundraising appeal; the spend needed to draw the whole award, and the shortfall against it, are derived
