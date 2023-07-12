@@ -3034,6 +3034,75 @@ CREATE INDEX idx_gift_aid_lines_claim
 """
 
 
+_MIGRATION_55 = """
+-- PPE and uniform: catalogue items with sizes, service life and
+-- (for safety kit) an inspection interval; stock per size with a
+-- movement book; issues to people with derived expiry and next
+-- inspection; inspections that condemn on failure.
+CREATE TABLE ppe_items (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('safety', 'uniform', 'tools')),
+    sizes TEXT NOT NULL,
+    unit_cost_cents INTEGER NOT NULL CHECK (unit_cost_cents >= 0),
+    service_life_months INTEGER NOT NULL
+        CHECK (service_life_months >= 1),
+    inspection_months INTEGER CHECK (inspection_months >= 1),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK (category <> 'safety' OR inspection_months IS NOT NULL),
+    CHECK (inspection_months IS NULL
+        OR inspection_months <= service_life_months)
+);
+CREATE TABLE ppe_stock (
+    item_id INTEGER NOT NULL REFERENCES ppe_items(id),
+    size TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+    PRIMARY KEY (item_id, size)
+);
+CREATE TABLE ppe_movements (
+    id INTEGER PRIMARY KEY,
+    item_id INTEGER NOT NULL REFERENCES ppe_items(id),
+    size TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('received', 'issued', 'returned')),
+    quantity INTEGER NOT NULL CHECK (quantity <> 0),
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE ppe_issues (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    item_id INTEGER NOT NULL REFERENCES ppe_items(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    size TEXT NOT NULL,
+    issued_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('issued', 'returned', 'replaced', 'condemned', 'lost')),
+    closed_on TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    replaces_issue_id INTEGER REFERENCES ppe_issues(id),
+    created_at TEXT NOT NULL,
+    CHECK (status = 'issued' OR closed_on IS NOT NULL),
+    CHECK (closed_on IS NULL OR closed_on >= issued_on)
+);
+CREATE UNIQUE INDEX idx_ppe_issue_held
+    ON ppe_issues(item_id, person_id) WHERE status = 'issued';
+CREATE TABLE ppe_inspections (
+    id INTEGER PRIMARY KEY,
+    issue_id INTEGER NOT NULL REFERENCES ppe_issues(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_ppe_inspections_issue
+    ON ppe_inspections(issue_id, on_date);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3089,6 +3158,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (52, _MIGRATION_52),
     (53, _MIGRATION_53),
     (54, _MIGRATION_54),
+    (55, _MIGRATION_55),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3226,5 +3296,10 @@ TABLES: tuple[str, ...] = (
     "gift_aid_declarations",
     "gift_aid_claims",
     "gift_aid_claim_lines",
+    "ppe_items",
+    "ppe_stock",
+    "ppe_movements",
+    "ppe_issues",
+    "ppe_inspections",
     "audit_log",
 )
