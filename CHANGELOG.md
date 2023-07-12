@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.0 - 2026-12-24
+
+- Gift Aid declarations name the donor (linked to a member where there is one, and setting the member's flag), carry the audited address, are signed on a date and cover retrospectively up to four years; one active declaration per member or named donor, and cancelling cannot be backdated past a payment already gathered into a claim
+- Claim batches gather every eligible unclaimed flagged donation and membership payment in their period at a 25% reclaim floored to whole cents per line; a payment can sit on one claim line ever, so double-claiming is impossible, and overlapping live claim periods are refused
+- Drafts refresh when a late declaration makes older payments eligible and can shed a line with a reason; claims are submitted after their period ends, paid in full or in part but never more than claimed, or rejected with the lines released for a corrected batch, and the report shows outstanding reclaim by source plus flagged donations with no covering declaration
+
 ## 0.54.0 - 2026-12-24
 
 - Annual budgets hold income and expenditure lines by cost centre and are approved by a named person only when planned expenditure fits planned income plus the reserve the board will draw on; overlapping live budgets are refused

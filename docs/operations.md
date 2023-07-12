@@ -359,3 +359,9 @@ Record an offer with `grant create TITLE --funder NAME --purpose locomotive --aw
 Draft with `budget create TITLE --from DATE --to DATE --reserve 200`, add lines with `budget line BUD0001 NAME --centre rolling_stock --kind expenditure --planned 1200`, and approve with `budget approve BUD0001 --approver CODE` (planned spend may not pass income plus reserve).
 `budget commit BUD0001 LINE DESCRIPTION --on DATE --amount 400` encumbers a line before money moves; `budget settle` records the actual, `budget cancel-commitment` frees the room, and `budget spend` records direct actuals and income receipts.
 Overspend is argued first: `budget revise BUD0001 LINE --planned 1500 --reason TEXT` keeps old and new figures; `budget report BUD0001` shows variance by cost centre against a straight-line expectation.
+
+## Gift Aid
+
+Record the paperwork with `gift-aid declare --member M0001 --address TEXT --postcode TEXT --signed DATE --covers-from DATE` (cover reaches back at most four years; a named donor without a member uses `--donor NAME`), and cancel with `gift-aid cancel GAD0001 --on DATE` -- never backdated past a payment already gathered into a claim.
+`gift-aid claim --from DATE --to DATE` gathers every eligible unclaimed donation and membership payment in the period at a 25% reclaim floored per line; a payment can sit on one claim line ever.
+Refresh a draft when a late declaration makes older payments eligible, take a line off with `gift-aid remove-line`, then `submit`, `pay` (never more than claimed) or `reject` (which releases the lines for a corrected batch); `gift-aid report` shows the outstanding reclaim, flagged donations with no covering declaration, and claims awaiting payment.
