@@ -60,6 +60,7 @@ from . import (
     handlers_passes,
     handlers_penalties,
     handlers_permits,
+    handlers_ppe,
     handlers_readiness,
     handlers_reconciliation,
     handlers_retail,
@@ -136,6 +137,7 @@ _REGISTRARS = (
     handlers_grants.register,
     handlers_budgets.register,
     handlers_giftaid.register,
+    handlers_ppe.register,
 )
 
 
