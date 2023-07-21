@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.56.0 - 2026-12-24
+
+- PPE and uniform catalogue items carry sizes, unit cost and service life, and safety items must carry an inspection interval no longer than that life; stock is held per size with a movement book for receipts, issues and returns
+- Issuing takes from stock to an active person only, one of each item per person; expiry and next inspection are derived from the catalogue, inspecting records pass or fail by somebody other than the holder, and a fail condemns the item on the spot so it never returns to stock
+- Replacement closes the old issue with its reason and opens a fresh one in one act, refused without touching the old issue when no replacement is in stock; good returns restock, worn or damaged returns are written off, losses are recorded, and the due list and report name overdue inspections, expired kit, kit held by people who have left, low sizes, write-off cost and replacements falling due
+
 ## 0.55.0 - 2026-12-24
 
 - Gift Aid declarations name the donor (linked to a member where there is one, and setting the member's flag), carry the audited address, are signed on a date and cover retrospectively up to four years; one active declaration per member or named donor, and cancelling cannot be backdated past a payment already gathered into a claim

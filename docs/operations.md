@@ -365,3 +365,10 @@ Overspend is argued first: `budget revise BUD0001 LINE --planned 1500 --reason T
 Record the paperwork with `gift-aid declare --member M0001 --address TEXT --postcode TEXT --signed DATE --covers-from DATE` (cover reaches back at most four years; a named donor without a member uses `--donor NAME`), and cancel with `gift-aid cancel GAD0001 --on DATE` -- never backdated past a payment already gathered into a claim.
 `gift-aid claim --from DATE --to DATE` gathers every eligible unclaimed donation and membership payment in the period at a 25% reclaim floored per line; a payment can sit on one claim line ever.
 Refresh a draft when a late declaration makes older payments eligible, take a line off with `gift-aid remove-line`, then `submit`, `pay` (never more than claimed) or `reject` (which releases the lines for a corrected batch); `gift-aid report` shows the outstanding reclaim, flagged donations with no covering declaration, and claims awaiting payment.
+
+## PPE and uniform
+
+Catalogue kit with `ppe add HIVIS 'Hi-vis vest' --category safety --size M --size L --cost 15 --life-months 24 --inspection-months 6` (safety items must carry an inspection interval), stock it with `ppe receive HIVIS --size M --quantity 3`, and issue with `ppe issue HIVIS --person JD01 --size M` -- active people only, one of each item per person.
+`ppe inspect PPE0001 --inspector SM01` records a pass and moves the next inspection on; `--fail` condemns the item on the spot, and nobody inspects their own kit.
+`ppe replace PPE0001 --reason worn` closes the old issue and opens a fresh one in one act (refused, leaving the old kit in hand, when no replacement is in stock); `ppe return` restocks only good-condition kit, worn or damaged returns are written off, and `ppe lost` records a loss.
+`ppe due` names overdue inspections, expired kit, kit held by people who have left and sizes running low; `ppe report` prices stock, kit out, write-offs and replacements falling due.
