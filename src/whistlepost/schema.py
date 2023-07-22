@@ -3103,6 +3103,76 @@ CREATE INDEX idx_ppe_inspections_issue
 """
 
 
+_MIGRATION_56 = """
+-- Key and padlock register: locks at places (optionally a
+-- station) with a copy cap and rekey cost, physical keys by
+-- generation and stamped serial, issues to people with due
+-- dates, holder verifications, and rekey events that supersede
+-- a whole generation after a loss.
+CREATE TABLE locks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('signal_box', 'shed', 'office', 'station_building',
+         'cabinet', 'gate', 'other')),
+    station_id INTEGER REFERENCES stations(id),
+    max_copies INTEGER NOT NULL CHECK (max_copies >= 1),
+    rekey_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (rekey_cost_cents >= 0),
+    generation INTEGER NOT NULL DEFAULT 1 CHECK (generation >= 1),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE keys (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lock_id INTEGER NOT NULL REFERENCES locks(id),
+    generation INTEGER NOT NULL CHECK (generation >= 1),
+    serial TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('in_safe', 'issued', 'lost', 'destroyed', 'superseded')),
+    cut_on TEXT NOT NULL,
+    authorised_by_id INTEGER NOT NULL REFERENCES people(id),
+    created_at TEXT NOT NULL,
+    UNIQUE (lock_id, generation, serial)
+);
+CREATE TABLE key_issues (
+    id INTEGER PRIMARY KEY,
+    key_id INTEGER NOT NULL REFERENCES keys(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    issued_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    returned_on TEXT,
+    status TEXT NOT NULL CHECK (status IN
+        ('open', 'returned', 'lost', 'recalled')),
+    purpose TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= issued_on),
+    CHECK (status = 'open' OR returned_on IS NOT NULL),
+    CHECK (returned_on IS NULL OR returned_on >= issued_on)
+);
+CREATE UNIQUE INDEX idx_key_issue_open
+    ON key_issues(key_id) WHERE status = 'open';
+CREATE TABLE key_verifications (
+    id INTEGER PRIMARY KEY,
+    issue_id INTEGER NOT NULL REFERENCES key_issues(id),
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE rekey_events (
+    id INTEGER PRIMARY KEY,
+    lock_id INTEGER NOT NULL REFERENCES locks(id),
+    from_generation INTEGER NOT NULL CHECK (from_generation >= 1),
+    on_date TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    cost_cents INTEGER NOT NULL CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_keys_lock ON keys(lock_id, generation, status);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3159,6 +3229,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (53, _MIGRATION_53),
     (54, _MIGRATION_54),
     (55, _MIGRATION_55),
+    (56, _MIGRATION_56),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3301,5 +3372,10 @@ TABLES: tuple[str, ...] = (
     "ppe_movements",
     "ppe_issues",
     "ppe_inspections",
+    "locks",
+    "keys",
+    "key_issues",
+    "key_verifications",
+    "rekey_events",
     "audit_log",
 )
