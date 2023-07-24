@@ -47,6 +47,7 @@ from . import (
     handlers_incidents,
     handlers_infrastructure,
     handlers_insurance,
+    handlers_keys,
     handlers_line,
     handlers_lost,
     handlers_maintenance,
@@ -138,6 +139,7 @@ _REGISTRARS = (
     handlers_budgets.register,
     handlers_giftaid.register,
     handlers_ppe.register,
+    handlers_keys.register,
 )
 
 
