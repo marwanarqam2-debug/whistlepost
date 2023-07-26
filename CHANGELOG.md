@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.0 - 2026-12-24
+
+- Locks are registered by place -- signal box, shed, office, station building, cabinet, gate -- optionally at a station, each with a cap on live copies and the cost of rekeying it; cutting a copy needs a named active authoriser and a stamped serial unique within the lock's generation, so duplicates are controlled rather than discovered
+- A key is in the safe, issued to one active person with a due date (never a second key to the same lock, never for more than a year), lost, destroyed under witness or superseded; holders verify their key periodically, damaged returns are destroyed instead of reshelved, and overdue and unverified keys are derived
+- Losing a key flags its lock as needing a rekey and blocks cutting more copies of the compromised generation; rekeying bumps the generation, supersedes every surviving old key, recalls open issues and records the reason and cost, and the due list and report name overdue returns, locks awaiting rekey with their exposure, and the rekey bill to date
+
 ## 0.56.0 - 2026-12-24
 
 - PPE and uniform catalogue items carry sizes, unit cost and service life, and safety items must carry an inspection interval no longer than that life; stock is held per size with a movement book for receipts, issues and returns

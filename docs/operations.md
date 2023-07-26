@@ -372,3 +372,10 @@ Catalogue kit with `ppe add HIVIS 'Hi-vis vest' --category safety --size M --siz
 `ppe inspect PPE0001 --inspector SM01` records a pass and moves the next inspection on; `--fail` condemns the item on the spot, and nobody inspects their own kit.
 `ppe replace PPE0001 --reason worn` closes the old issue and opens a fresh one in one act (refused, leaving the old kit in hand, when no replacement is in stock); `ppe return` restocks only good-condition kit, worn or damaged returns are written off, and `ppe lost` records a loss.
 `ppe due` names overdue inspections, expired kit, kit held by people who have left and sizes running low; `ppe report` prices stock, kit out, write-offs and replacements falling due.
+
+## Keys and padlocks
+
+Register a lock with `key add-lock ALP-SB 'Alport signal box' --kind signal_box --station ALP --max-copies 2 --rekey-cost 120`, and cut copies only under authorisation with `key cut ALP-SB --serial A1 --authoriser SM01` -- the copy cap and stamped serials control duplicates.
+`key issue KEY0001 --person JD01 --due DATE` puts a key in one active person's hands (never a second key to the same lock); `key verify KEY0001` records the holder presenting it, `key return` takes it back (a damaged key is destroyed, not reshelved), and `key destroy KEY0002 --witness SM01` destroys a spare under witness.
+`key lost KEY0001` flags the lock as needing a rekey and blocks cutting further copies of the compromised generation; `key rekey ALP-SB --reason TEXT` supersedes every old key, recalls open issues, records the cost, and only then can new copies be cut.
+`key due` names overdue returns, unverified holders, kit held by people who have left and locks awaiting rekey; `key report` totals the register and the rekey bill.
