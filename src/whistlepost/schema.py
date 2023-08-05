@@ -3173,6 +3173,95 @@ CREATE INDEX idx_keys_lock ON keys(lock_id, generation, status);
 """
 
 
+_MIGRATION_57 = """
+-- Yard and shunting: sidings at stations with a kind, a capacity
+-- in metres and an inspection book (a failed examination blocks
+-- the road), placements recording where each vehicle/locomotive
+-- stands and in what order, and planned shunt moves by a named
+-- shunter whose completion needs a passed brake test.
+CREATE TABLE sidings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('carriage', 'wagon', 'locomotive', 'mixed', 'headshunt')),
+    capacity_m INTEGER NOT NULL CHECK (capacity_m BETWEEN 10 AND 2000),
+    status TEXT NOT NULL CHECK (status IN ('active', 'blocked', 'closed')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE siding_inspections (
+    id INTEGER PRIMARY KEY,
+    siding_id INTEGER NOT NULL REFERENCES sidings(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE siding_blocks (
+    id INTEGER PRIMARY KEY,
+    siding_id INTEGER NOT NULL REFERENCES sidings(id),
+    blocked_on TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    cleared_on TEXT,
+    cleared_by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL,
+    CHECK (cleared_on IS NULL OR cleared_on >= blocked_on)
+);
+CREATE TABLE siding_placements (
+    id INTEGER PRIMARY KEY,
+    siding_id INTEGER NOT NULL REFERENCES sidings(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    position INTEGER NOT NULL CHECK (position <> 0),
+    status TEXT NOT NULL CHECK (status IN ('placed', 'removed')),
+    placed_on TEXT NOT NULL,
+    removed_on TEXT,
+    placed_by_id INTEGER NOT NULL REFERENCES people(id),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((vehicle_id IS NULL) <> (locomotive_id IS NULL)),
+    CHECK (status = 'placed' OR removed_on IS NOT NULL),
+    CHECK (removed_on IS NULL OR removed_on >= placed_on)
+);
+CREATE UNIQUE INDEX idx_placement_vehicle
+    ON siding_placements(vehicle_id)
+    WHERE status = 'placed' AND vehicle_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_placement_locomotive
+    ON siding_placements(locomotive_id)
+    WHERE status = 'placed' AND locomotive_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_placement_position
+    ON siding_placements(siding_id, position) WHERE status = 'placed';
+CREATE TABLE shunt_moves (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    from_siding_id INTEGER REFERENCES sidings(id),
+    to_siding_id INTEGER REFERENCES sidings(id),
+    shunter_id INTEGER NOT NULL REFERENCES people(id),
+    planned_on TEXT NOT NULL,
+    planned_min INTEGER NOT NULL CHECK (planned_min BETWEEN 0 AND 1439),
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'completed', 'cancelled', 'failed')),
+    completed_on TEXT,
+    brake_test_passed INTEGER CHECK (brake_test_passed IN (0, 1)),
+    reason TEXT NOT NULL DEFAULT '',
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((vehicle_id IS NULL) <> (locomotive_id IS NULL)),
+    CHECK (from_siding_id IS NOT NULL OR to_siding_id IS NOT NULL),
+    CHECK (from_siding_id IS NULL OR to_siding_id IS NULL
+        OR from_siding_id <> to_siding_id),
+    CHECK (status <> 'completed' OR completed_on IS NOT NULL),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE INDEX idx_shunt_moves_status ON shunt_moves(status, planned_on);
+CREATE INDEX idx_siding_inspections ON siding_inspections(siding_id, on_date);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3230,6 +3319,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (54, _MIGRATION_54),
     (55, _MIGRATION_55),
     (56, _MIGRATION_56),
+    (57, _MIGRATION_57),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3377,5 +3467,10 @@ TABLES: tuple[str, ...] = (
     "key_issues",
     "key_verifications",
     "rekey_events",
+    "sidings",
+    "siding_inspections",
+    "siding_blocks",
+    "siding_placements",
+    "shunt_moves",
     "audit_log",
 )
