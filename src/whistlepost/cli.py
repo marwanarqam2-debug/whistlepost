@@ -76,6 +76,7 @@ from . import (
     handlers_trains,
     handlers_vouchers,
     handlers_weather,
+    handlers_yard,
 )
 from .errors import WhistlepostError
 from .render import render_json, render_payload
@@ -140,6 +141,7 @@ _REGISTRARS = (
     handlers_giftaid.register,
     handlers_ppe.register,
     handlers_keys.register,
+    handlers_yard.register,
 )
 
 
