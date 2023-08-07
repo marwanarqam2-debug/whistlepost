@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.0 - 2026-12-24
+
+- Sidings belong to a station with a kind -- carriage, wagon, locomotive, mixed, headshunt -- and a capacity in metres; occupancy is the summed lengths standing there in numbered positions, never a hand-typed figure, and a road never takes more metres than it has or a vehicle its kind does not suit
+- Points and track are examined at least every 90 days: a failed inspection blocks the road until a pass clears it, a hand block is cleared only by name, and stale or uninspected roads take no stock
+- Later movements are planned shunts by a named shunter holding the competency in date, checked against projected occupancy counting other planned moves, and completed only after re-checking the road as it then stands with a passed brake test for braked stock; failed tests fail the move, stock in a ready formation is not shunted, and the due list names blocked, overdue, nearly-full and stale work plus operational stock standing nowhere
+
 ## 0.57.0 - 2026-12-24
 
 - Locks are registered by place -- signal box, shed, office, station building, cabinet, gate -- optionally at a station, each with a cap on live copies and the cost of rekeying it; cutting a copy needs a named active authoriser and a stamped serial unique within the lock's generation, so duplicates are controlled rather than discovered
