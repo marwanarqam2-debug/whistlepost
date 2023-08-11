@@ -3262,6 +3262,92 @@ CREATE INDEX idx_siding_inspections ON siding_inspections(siding_id, on_date);
 """
 
 
+_MIGRATION_58 = """
+-- Water columns and boiler-water treatment: columns at stations
+-- with water, tank levels as movements, samples with a derived
+-- verdict gating fills, treatment chemical deliveries/wastage,
+-- and dosed locomotive fills optionally tied to a steaming.
+CREATE TABLE water_columns (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    source TEXT NOT NULL CHECK (source IN
+        ('mains', 'borehole', 'stream', 'tank')),
+    flow_litres_per_min INTEGER NOT NULL
+        CHECK (flow_litres_per_min BETWEEN 50 AND 5000),
+    tank_capacity_litres INTEGER NOT NULL DEFAULT 0
+        CHECK (tank_capacity_litres BETWEEN 0 AND 500000),
+    dose_rate_ml_per_kl INTEGER NOT NULL DEFAULT 250
+        CHECK (dose_rate_ml_per_kl BETWEEN 10 AND 5000),
+    status TEXT NOT NULL CHECK (status IN
+        ('active', 'out_of_service', 'decommissioned')),
+    created_at TEXT NOT NULL,
+    CHECK ((source = 'tank') = (tank_capacity_litres > 0))
+);
+CREATE TABLE water_samples (
+    id INTEGER PRIMARY KEY,
+    column_id INTEGER NOT NULL REFERENCES water_columns(id),
+    sampled_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    hardness_mg_l INTEGER NOT NULL CHECK (hardness_mg_l BETWEEN 0 AND 2000),
+    ph_tenths INTEGER NOT NULL CHECK (ph_tenths BETWEEN 0 AND 140),
+    chloride_mg_l INTEGER NOT NULL CHECK (chloride_mg_l BETWEEN 0 AND 2000),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'warn', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE water_tank_movements (
+    id INTEGER PRIMARY KEY,
+    column_id INTEGER NOT NULL REFERENCES water_columns(id),
+    litres INTEGER NOT NULL CHECK (litres <> 0),
+    kind TEXT NOT NULL CHECK (kind IN ('refill', 'fill')),
+    on_date TEXT NOT NULL,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'refill') = (litres > 0))
+);
+CREATE TABLE chemical_deliveries (
+    id INTEGER PRIMARY KEY,
+    quantity_ml INTEGER NOT NULL CHECK (quantity_ml > 0),
+    cost_cents INTEGER NOT NULL CHECK (cost_cents >= 0),
+    supplier TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE chemical_wastage (
+    id INTEGER PRIMARY KEY,
+    quantity_ml INTEGER NOT NULL CHECK (quantity_ml > 0),
+    reason TEXT NOT NULL,
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE water_fills (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    column_id INTEGER NOT NULL REFERENCES water_columns(id),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    steaming_id INTEGER REFERENCES steamings(id),
+    litres INTEGER NOT NULL CHECK (litres BETWEEN 100 AND 30000),
+    dose_ml INTEGER NOT NULL CHECK (dose_ml > 0),
+    on_date TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE water_column_events (
+    id INTEGER PRIMARY KEY,
+    column_id INTEGER NOT NULL REFERENCES water_columns(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('active', 'out_of_service', 'decommissioned')),
+    reason TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_water_samples ON water_samples(column_id, on_date);
+CREATE INDEX idx_water_fills_loco ON water_fills(locomotive_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3320,6 +3406,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (55, _MIGRATION_55),
     (56, _MIGRATION_56),
     (57, _MIGRATION_57),
+    (58, _MIGRATION_58),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3472,5 +3559,12 @@ TABLES: tuple[str, ...] = (
     "siding_blocks",
     "siding_placements",
     "shunt_moves",
+    "water_columns",
+    "water_samples",
+    "water_tank_movements",
+    "chemical_deliveries",
+    "chemical_wastage",
+    "water_fills",
+    "water_column_events",
     "audit_log",
 )
