@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.59.0 - 2026-12-24
+
+- Water columns stand at stations with water, draw from mains, borehole, stream or a storage tank whose level is refill-minus-fill arithmetic, and carry a base treatment dose rate
+- Samples record hardness, pH and chloride with a derived verdict -- worst measure wins -- and a column never sampled, stale over 30 days or failing does not fill a boiler; returning an out-of-service column needs a fresh passing sample taken since it went out
+- Fills are steam-only, optionally tied to that locomotive's steaming that day, dosed in whole millilitres scaled by sampled hardness and drawn from a treatment-chemical stock that deliveries replenish at recorded cost and wastage writes off; no chemical, no fill, and the due list names stale and failing samples, low tanks and low chemical
+
 ## 0.58.0 - 2026-12-24
 
 - Sidings belong to a station with a kind -- carriage, wagon, locomotive, mixed, headshunt -- and a capacity in metres; occupancy is the summed lengths standing there in numbered positions, never a hand-typed figure, and a road never takes more metres than it has or a vehicle its kind does not suit
