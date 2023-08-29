@@ -75,6 +75,7 @@ from . import (
     handlers_training,
     handlers_trains,
     handlers_vouchers,
+    handlers_water,
     handlers_weather,
     handlers_yard,
 )
@@ -142,6 +143,7 @@ _REGISTRARS = (
     handlers_ppe.register,
     handlers_keys.register,
     handlers_yard.register,
+    handlers_water.register,
 )
 
 
