@@ -3348,6 +3348,57 @@ CREATE INDEX idx_water_samples ON water_samples(column_id, on_date);
 CREATE INDEX idx_water_fills_loco ON water_fills(locomotive_id, on_date);
 """
 
+_MIGRATION_59 = """
+-- Carriage cleaning and turnaround: jobs against a formation
+-- (optionally tied to a service) with a window that must fit the
+-- derived estimate, per-vehicle tasks snapshotted at scheduling,
+-- failed tasks re-cleaned before sign-off, and quality-scored
+-- inspection by somebody other than the lead.
+CREATE TABLE cleaning_jobs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    formation_id INTEGER NOT NULL REFERENCES formations(id),
+    service_id INTEGER REFERENCES services(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('turnaround', 'deep', 'interior', 'exterior')),
+    scheduled_on TEXT NOT NULL,
+    window_start_min INTEGER NOT NULL
+        CHECK (window_start_min BETWEEN 0 AND 1439),
+    window_end_min INTEGER NOT NULL
+        CHECK (window_end_min BETWEEN 0 AND 1439),
+    estimated_minutes INTEGER NOT NULL CHECK (estimated_minutes > 0),
+    team_size INTEGER NOT NULL CHECK (team_size BETWEEN 1 AND 20),
+    lead_id INTEGER NOT NULL REFERENCES people(id),
+    inspector_id INTEGER REFERENCES people(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('scheduled', 'in_progress', 'completed', 'failed', 'cancelled')),
+    quality_score INTEGER CHECK (quality_score BETWEEN 1 AND 5),
+    consumables_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (consumables_cents >= 0),
+    completed_on TEXT,
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (window_end_min > window_start_min),
+    CHECK (status NOT IN ('completed', 'failed')
+        OR (completed_on IS NOT NULL AND quality_score IS NOT NULL
+            AND inspector_id IS NOT NULL)),
+    CHECK (inspector_id IS NULL OR inspector_id <> lead_id)
+);
+CREATE TABLE cleaning_tasks (
+    id INTEGER PRIMARY KEY,
+    job_id INTEGER NOT NULL REFERENCES cleaning_jobs(id),
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+    status TEXT NOT NULL CHECK (status IN ('pending', 'done', 'failed')),
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    cleaned_by_id INTEGER REFERENCES people(id),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (job_id, vehicle_id)
+);
+CREATE INDEX idx_cleaning_jobs_formation
+    ON cleaning_jobs(formation_id, scheduled_on, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3407,6 +3458,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (56, _MIGRATION_56),
     (57, _MIGRATION_57),
     (58, _MIGRATION_58),
+    (59, _MIGRATION_59),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3566,5 +3618,7 @@ TABLES: tuple[str, ...] = (
     "chemical_wastage",
     "water_fills",
     "water_column_events",
+    "cleaning_jobs",
+    "cleaning_tasks",
     "audit_log",
 )
