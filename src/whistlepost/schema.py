@@ -3399,6 +3399,112 @@ CREATE INDEX idx_cleaning_jobs_formation
     ON cleaning_jobs(formation_id, scheduled_on, status);
 """
 
+_MIGRATION_60 = """
+-- Structures: bridges, tunnels, culverts and retaining walls on a
+-- section or at a station, with axle/speed limits, watercourse and
+-- scour risk, general/principal/scour exams (the structures
+-- examiner role joins competencies by the usual rebuild), defects
+-- whose severity derives due dates and traffic restrictions, and
+-- remedial works whose completion closes the defect planned for.
+CREATE TABLE competencies_new (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'ticket_inspector', 'station_master',
+        'fitter', 'structures_examiner')),
+    assessed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    UNIQUE (person_id, role),
+    CHECK (expires_on > assessed_on)
+);
+INSERT INTO competencies_new SELECT * FROM competencies;
+DROP TABLE competencies;
+ALTER TABLE competencies_new RENAME TO competencies;
+CREATE INDEX idx_competencies_expiry ON competencies(expires_on);
+CREATE TABLE structures (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('bridge', 'tunnel', 'culvert', 'retaining_wall', 'footbridge')),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    milepost_m INTEGER NOT NULL CHECK (milepost_m >= 0),
+    span_m INTEGER NOT NULL DEFAULT 0 CHECK (span_m >= 0),
+    max_axle_kg INTEGER NOT NULL CHECK (max_axle_kg BETWEEN 1000 AND 100000),
+    speed_cap_kmh INTEGER CHECK (speed_cap_kmh BETWEEN 5 AND 160),
+    watercourse INTEGER NOT NULL DEFAULT 0 CHECK (watercourse IN (0, 1)),
+    scour_risk TEXT NOT NULL DEFAULT 'none' CHECK (scour_risk IN
+        ('none', 'low', 'medium', 'high')),
+    built_year INTEGER CHECK (built_year BETWEEN 1700 AND 2100),
+    status TEXT NOT NULL CHECK (status IN ('active', 'closed')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((section_id IS NULL) <> (station_id IS NULL)),
+    CHECK ((watercourse = 1) = (scour_risk <> 'none')),
+    CHECK (kind <> 'culvert' OR watercourse = 1)
+);
+CREATE TABLE structure_exams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    structure_id INTEGER NOT NULL REFERENCES structures(id),
+    examiner_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN ('general', 'principal', 'scour')),
+    on_date TEXT NOT NULL,
+    condition INTEGER NOT NULL CHECK (condition BETWEEN 1 AND 5),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE structure_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    structure_id INTEGER NOT NULL REFERENCES structures(id),
+    exam_id INTEGER REFERENCES structure_exams(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    category TEXT NOT NULL CHECK (category IN
+        ('scour', 'cracking', 'corrosion', 'movement', 'drainage',
+         'parapet', 'masonry', 'other')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'closed')),
+    closed_on TEXT,
+    closed_by_id INTEGER REFERENCES people(id),
+    remedial_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (due_on > reported_on),
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
+    CHECK (closed_on IS NULL OR closed_on >= reported_on)
+);
+CREATE TABLE structure_works (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    structure_id INTEGER NOT NULL REFERENCES structures(id),
+    defect_id INTEGER REFERENCES structure_defects(id),
+    lead_id INTEGER REFERENCES people(id),
+    contractor TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    planned_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'cancelled')),
+    completed_on TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((lead_id IS NULL) <> (contractor = '')),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE UNIQUE INDEX idx_structure_work_defect
+    ON structure_works(defect_id)
+    WHERE status = 'planned' AND defect_id IS NOT NULL;
+CREATE INDEX idx_structure_exams ON structure_exams(structure_id, on_date);
+CREATE INDEX idx_structure_defects
+    ON structure_defects(structure_id, status, due_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3459,6 +3565,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (57, _MIGRATION_57),
     (58, _MIGRATION_58),
     (59, _MIGRATION_59),
+    (60, _MIGRATION_60),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3620,5 +3727,9 @@ TABLES: tuple[str, ...] = (
     "water_column_events",
     "cleaning_jobs",
     "cleaning_tasks",
+    "structures",
+    "structure_exams",
+    "structure_defects",
+    "structure_works",
     "audit_log",
 )

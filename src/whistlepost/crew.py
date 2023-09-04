@@ -43,6 +43,7 @@ ROLES = (
     "ticket_inspector",
     "station_master",
     "fitter",
+    "structures_examiner",
 )
 # Roles that must know every section the train runs over.
 ROUTE_KNOWLEDGE_ROLES = ("driver", "fireman", "guard")
@@ -64,6 +65,24 @@ def get_person(store: Store, ref: str | int) -> dict[str, Any]:
     if row is None:
         raise NotFoundError(f"no such person: {ref!r}")
     return row
+
+
+def require_competency(
+    store: Store, person: dict[str, Any], role: str, on: date
+) -> None:
+    """The person is active and holds ``role`` in date on ``on``."""
+    if person["status"] != "active":
+        raise ConflictError(f"{person['code']} is {person['status']}, not active")
+    row = store.one(
+        "SELECT expires_on FROM competencies WHERE person_id = ? AND role = ?",
+        (person["id"], role),
+    )
+    if row is None:
+        raise ConflictError(f"{person['code']} holds no {role} competency")
+    if str(row["expires_on"]) < on.isoformat():
+        raise ConflictError(
+            f"{person['code']}'s {role} competency expired {row['expires_on']}"
+        )
 
 
 def _person_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
