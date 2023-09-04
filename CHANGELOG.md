@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.0 - 2026-12-24
+
+- Cleaning jobs snapshot the vehicles then in a formation into per-vehicle tasks -- carriages and brake van for turnaround, deep and interior cleans, every vehicle for an exterior wash -- with a lead, a team size and a window that must fit the derived estimate from vehicles and seats, refused at scheduling rather than discovered with passengers waiting
+- A turnaround tied to a service must be that formation's service on that date and finish 15 minutes before departure; overlapping jobs on one rake are refused
+- Work is recorded per vehicle, a failed task with its reason blocks sign-off until re-cleaned with attempts counted, and completion is quality-scored by an inspector who is not the lead -- below 3 of 5 the job is recorded failed, not completed -- with consumables cost; cleanliness is derived and the due list names overdue jobs, rakes running tomorrow with no clean booked and carriages never cleaned
+
 ## 0.59.0 - 2026-12-24
 
 - Water columns stand at stations with water, draw from mains, borehole, stream or a storage tank whose level is refill-minus-fill arithmetic, and carry a base treatment dose rate

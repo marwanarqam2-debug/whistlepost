@@ -393,3 +393,9 @@ Sample with `water sample ALP-WC --by SM01 --hardness 200 --ph 7.8 --chloride 60
 Stock the compound with `water deliver-chemical --quantity-ml 20000 --cost 180 --supplier BoilerCare`, then `water fill ALP-WC --locomotive 7802 --litres 4000 --steaming STM0001` doses by litres and sampled hardness, draws the tank and the chemical stock down, and refuses steam-only, steaming-mismatch and short-stock fills alike.
 `water status ALP-WC out_of_service --reason TEXT` takes a column out; returning it needs a fresh passing sample taken since it went out. `water due` names stale and failing samples, low tanks and low chemical; `water report` totals litres and dose by locomotive.
 
+## Carriage cleaning and turnaround
+
+Schedule with `cleaning schedule --formation F1 --kind turnaround --date DATE --from 07:30 --to 08:30 --lead LD01 --team 2 --service SVC1`: the vehicles then in the formation are snapshotted into tasks, estimated minutes are derived from the vehicles and seats divided by the team, a window shorter than the estimate is refused, and a turnaround tied to a service must finish 15 minutes before departure.
+Work is per vehicle: `cleaning start CLN0001`, then `cleaning task CLN0001 --vehicle M123 --by CL01`, with `--fail --note TEXT` for a vehicle that cannot pass; a failed task blocks sign-off until re-cleaned, attempts counted.
+`cleaning complete CLN0001 --inspector SM01 --quality 4 --consumables 12.50` signs off by somebody other than the lead; below 3 of 5 the job is recorded failed, not completed. `cleaning cleanliness F1` derives whether a rake is clean for a date, `cleaning due` names overdue jobs, rakes running tomorrow with no clean booked and carriages never cleaned, and `cleaning report` totals quality and consumables.
+
