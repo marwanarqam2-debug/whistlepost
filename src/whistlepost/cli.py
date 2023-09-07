@@ -70,6 +70,7 @@ from . import (
     handlers_shifts,
     handlers_steamings,
     handlers_stock,
+    handlers_structures,
     handlers_tenancies,
     handlers_tickets,
     handlers_timetable,
@@ -146,6 +147,7 @@ _REGISTRARS = (
     handlers_yard.register,
     handlers_water.register,
     handlers_cleaning.register,
+    handlers_structures.register,
 )
 
 
