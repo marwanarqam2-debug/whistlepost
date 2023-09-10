@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.61.0 - 2026-12-24
+
+- Structures stand on a section between its end mileposts or at a station, with a maximum axle load, an optional speed cap and, over a watercourse, a named scour risk -- a culvert carries water by definition
+- General exams fall due yearly, principal exams every six years under a structures-examiner competency, and scour exams every three years over water; condition is scored 1-5 and the verdict derived
+- Defects carry severity-derived due dates and derive the restriction themselves -- critical closes the structure to traffic, major caps speed and axle load, minor caps speed -- remedial works planned against a defect close it on completion with the cost recorded, and section limits aggregate every structure on the section
+
 ## 0.60.0 - 2026-12-24
 
 - Cleaning jobs snapshot the vehicles then in a formation into per-vehicle tasks -- carriages and brake van for turnaround, deep and interior cleans, every vehicle for an exterior wash -- with a lead, a team size and a window that must fit the derived estimate from vehicles and seats, refused at scheduling rather than discovered with passengers waiting

@@ -399,3 +399,9 @@ Schedule with `cleaning schedule --formation F1 --kind turnaround --date DATE --
 Work is per vehicle: `cleaning start CLN0001`, then `cleaning task CLN0001 --vehicle M123 --by CL01`, with `--fail --note TEXT` for a vehicle that cannot pass; a failed task blocks sign-off until re-cleaned, attempts counted.
 `cleaning complete CLN0001 --inspector SM01 --quality 4 --consumables 12.50` signs off by somebody other than the lead; below 3 of 5 the job is recorded failed, not completed. `cleaning cleanliness F1` derives whether a rake is clean for a date, `cleaning due` names overdue jobs, rakes running tomorrow with no clean booked and carriages never cleaned, and `cleaning report` totals quality and consumables.
 
+## Structures
+
+Register with `structure add BR1 'River bridge' --kind bridge --section S1 --milepost 3200 --span 24 --max-axle 20 --watercourse --scour-risk high` (the milepost must lie on the section; a station structure uses `--station ALP`).
+Examine with `structure exam BR1 --kind principal --examiner EX01 --condition 3`: general exams are yearly, principal six-yearly and scour three-yearly over water, and principal/scour examiners must hold the structures-examiner competency in date.
+Raise defects with `structure defect BR1 --severity major --category scour --description TEXT --by EX01`; restrictions are derived from open defects, never flagged. Plan and complete remedial works with `structure plan-work` / `structure complete-work SWK0001 --by SM01 --cost 4500`, which closes the defect the work was planned for.
+**`structure limits S1`** aggregates a section's structures into the speed and axle load a train may use; `structure due` names overdue exams and defects, critical defects and restricted structures, and `structure report` totals kinds, open severities and remedial spend.
