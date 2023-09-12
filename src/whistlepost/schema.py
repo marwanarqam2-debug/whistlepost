@@ -3505,6 +3505,71 @@ CREATE INDEX idx_structure_defects
     ON structure_defects(structure_id, status, due_on);
 """
 
+_MIGRATION_61 = """
+-- Lineside vegetation: zones along a section that may not overlap
+-- on the same side, surveys whose clearance/hazard verdict is
+-- derived, and clearance works gated by nesting-season and
+-- protected-species checks; a completed work leaves the zone
+-- owing a re-survey before any infringement clears.
+CREATE TABLE vegetation_zones (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    from_m INTEGER NOT NULL CHECK (from_m >= 0),
+    to_m INTEGER NOT NULL CHECK (to_m > from_m),
+    side TEXT NOT NULL CHECK (side IN ('up', 'down', 'both')),
+    habitat TEXT NOT NULL CHECK (habitat IN
+        ('lineside', 'embankment', 'cutting', 'woodland', 'hedgerow')),
+    leaf_fall_risk TEXT NOT NULL CHECK (leaf_fall_risk IN
+        ('low', 'medium', 'high')),
+    protected_species INTEGER NOT NULL DEFAULT 0
+        CHECK (protected_species IN (0, 1)),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE vegetation_surveys (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    zone_id INTEGER NOT NULL REFERENCES vegetation_zones(id),
+    surveyor_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    clearance_mm INTEGER NOT NULL CHECK (clearance_mm BETWEEN 0 AND 100000),
+    sighting_obstructed INTEGER NOT NULL DEFAULT 0
+        CHECK (sighting_obstructed IN (0, 1)),
+    hazardous_trees INTEGER NOT NULL DEFAULT 0
+        CHECK (hazardous_trees BETWEEN 0 AND 1000),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE vegetation_works (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    zone_id INTEGER NOT NULL REFERENCES vegetation_zones(id),
+    survey_id INTEGER REFERENCES vegetation_surveys(id),
+    lead_id INTEGER REFERENCES people(id),
+    contractor TEXT NOT NULL DEFAULT '',
+    nesting_check_by_id INTEGER REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('clearance', 'flail', 'tree_fell', 'hedge_lay', 'leaf_clearance')),
+    description TEXT NOT NULL,
+    planned_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'cancelled')),
+    completed_on TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((lead_id IS NULL) <> (contractor = '')),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE INDEX idx_vegetation_surveys ON vegetation_surveys(zone_id, on_date);
+CREATE INDEX idx_vegetation_zones ON vegetation_zones(section_id, from_m);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3566,6 +3631,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (58, _MIGRATION_58),
     (59, _MIGRATION_59),
     (60, _MIGRATION_60),
+    (61, _MIGRATION_61),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3731,5 +3797,8 @@ TABLES: tuple[str, ...] = (
     "structure_exams",
     "structure_defects",
     "structure_works",
+    "vegetation_zones",
+    "vegetation_surveys",
+    "vegetation_works",
     "audit_log",
 )
