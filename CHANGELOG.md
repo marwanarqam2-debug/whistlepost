@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.62.0 - 2026-12-24
+
+- Vegetation zones divide a section by chainage and side and may not overlap on the same side, each with habitat, leaf-fall risk and protected-species flags
+- Surveys measure clearance to the rail, sighting obstruction and hazardous trees with a derived verdict; an infringement stands until a later survey clears it, and surveys fall due yearly or twice a year at high leaf-fall risk
+- Felling, hedge-laying and clearance in the nesting season or where protected species are known need a named nesting check before planning; completed work leaves the zone owing a re-survey, and leaf-fall adhesion risk with a recommended speed cap is derived per section
+
 ## 0.61.0 - 2026-12-24
 
 - Structures stand on a section between its end mileposts or at a station, with a maximum axle load, an optional speed cap and, over a watercourse, a named scour risk -- a culvert carries water by definition

@@ -405,3 +405,10 @@ Register with `structure add BR1 'River bridge' --kind bridge --section S1 --mil
 Examine with `structure exam BR1 --kind principal --examiner EX01 --condition 3`: general exams are yearly, principal six-yearly and scour three-yearly over water, and principal/scour examiners must hold the structures-examiner competency in date.
 Raise defects with `structure defect BR1 --severity major --category scour --description TEXT --by EX01`; restrictions are derived from open defects, never flagged. Plan and complete remedial works with `structure plan-work` / `structure complete-work SWK0001 --by SM01 --cost 4500`, which closes the defect the work was planned for.
 **`structure limits S1`** aggregates a section's structures into the speed and axle load a train may use; `structure due` names overdue exams and defects, critical defects and restricted structures, and `structure report` totals kinds, open severities and remedial spend.
+
+## Lineside vegetation
+
+Register zones with `vegetation add-zone VZ1 'Alport cutting' --section S1 --from 1000 --to 3000 --side up --habitat cutting --leaf-risk high`; zones on the same side of a section may not overlap.
+Survey with `vegetation survey VZ1 --by PW01 --clearance-mm 900 --hazardous-trees 2`: growth inside 1.5m of the rail or any hazardous tree fails, inside 3m or obstructed sighting is advisory, and an infringement stands until a later survey clears it.
+Plan work with `vegetation plan-work VZ1 --kind tree_fell --description TEXT --planned DATE --contractor Treeworks`; disturbing work in the nesting season (March to August) or where protected species are known needs `--nesting-check-by`. Completing work leaves the zone owing a re-survey.
+**`vegetation leaf-risk S1`** derives leaf-fall adhesion risk and a recommended speed cap for the season; `vegetation due` names overdue surveys, infringements, hazardous trees and zones awaiting re-survey, and `vegetation report` totals habitats, chainage and spend.
