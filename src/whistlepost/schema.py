@@ -3570,6 +3570,86 @@ CREATE INDEX idx_vegetation_surveys ON vegetation_surveys(zone_id, on_date);
 CREATE INDEX idx_vegetation_zones ON vegetation_zones(section_id, from_m);
 """
 
+_MIGRATION_62 = """
+-- Signalling assets: boxes, frames, signals, points and track
+-- circuits at a station or on a section, tested on a per-kind
+-- clock by a signalling technician (the role joins competencies
+-- by the usual rebuild; a signalman may test a signal).  A failed
+-- test raises a fault at once; faults may tie to the incident or
+-- disruption they caused, and reliance is derived from test
+-- currency and open major/safety faults.
+CREATE TABLE competencies_new (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'ticket_inspector', 'station_master',
+        'fitter', 'structures_examiner', 'signalling_technician')),
+    assessed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    UNIQUE (person_id, role),
+    CHECK (expires_on > assessed_on)
+);
+INSERT INTO competencies_new SELECT * FROM competencies;
+DROP TABLE competencies;
+ALTER TABLE competencies_new RENAME TO competencies;
+CREATE INDEX idx_competencies_expiry ON competencies(expires_on);
+CREATE TABLE signal_assets (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('signal_box', 'frame', 'semaphore_signal', 'colour_light',
+         'points', 'track_circuit')),
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    milepost_m INTEGER NOT NULL CHECK (milepost_m >= 0),
+    levers INTEGER NOT NULL DEFAULT 0 CHECK (levers BETWEEN 0 AND 200),
+    installed_year INTEGER CHECK (installed_year BETWEEN 1800 AND 2100),
+    status TEXT NOT NULL CHECK (status IN ('active', 'out_of_use', 'removed')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NULL) <> (section_id IS NULL)),
+    CHECK (kind <> 'signal_box' OR station_id IS NOT NULL),
+    CHECK ((kind IN ('signal_box', 'frame')) = (levers > 0))
+);
+CREATE TABLE signal_tests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    asset_id INTEGER NOT NULL REFERENCES signal_assets(id),
+    tester_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result = 'pass' OR note <> '')
+);
+CREATE TABLE signal_faults (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    asset_id INTEGER NOT NULL REFERENCES signal_assets(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    incident_id INTEGER REFERENCES incidents(id),
+    disruption_id INTEGER REFERENCES disruptions(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('lamp_failure', 'mechanical', 'electrical', 'wire_break',
+         'track_circuit_failure', 'points_failure', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'safety')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    reported_min INTEGER NOT NULL CHECK (reported_min BETWEEN 0 AND 1439),
+    status TEXT NOT NULL CHECK (status IN ('open', 'restored')),
+    restored_on TEXT,
+    restored_min INTEGER CHECK (restored_min BETWEEN 0 AND 1439),
+    restored_by_id INTEGER REFERENCES people(id),
+    restoration_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'restored') = (restored_on IS NOT NULL)),
+    CHECK (restored_on IS NULL OR restored_on >= reported_on)
+);
+CREATE INDEX idx_signal_tests ON signal_tests(asset_id, on_date);
+CREATE INDEX idx_signal_faults ON signal_faults(asset_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3632,6 +3712,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (59, _MIGRATION_59),
     (60, _MIGRATION_60),
     (61, _MIGRATION_61),
+    (62, _MIGRATION_62),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3800,5 +3881,8 @@ TABLES: tuple[str, ...] = (
     "vegetation_zones",
     "vegetation_surveys",
     "vegetation_works",
+    "signal_assets",
+    "signal_tests",
+    "signal_faults",
     "audit_log",
 )

@@ -44,6 +44,7 @@ ROLES = (
     "station_master",
     "fitter",
     "structures_examiner",
+    "signalling_technician",
 )
 # Roles that must know every section the train runs over.
 ROUTE_KNOWLEDGE_ROLES = ("driver", "fireman", "guard")
