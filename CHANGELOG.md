@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.63.0 - 2026-12-24
+
+- Signal boxes, frames, semaphore and colour-light signals, points and track circuits stand at a station or on a section; only boxes and frames carry levers and a box belongs at a station
+- Each kind is tested on its own clock -- signals and points quarterly, track circuits half-yearly, frames and boxes yearly -- by a signalling technician, except a signalman may test a signal; a failed test raises a fault on the asset at once
+- Faults carry severity, may tie to the incident or disruption they caused (checked against the asset's place), and are restored only by a technician with downtime derived; reliance is derived from test currency and open major/safety faults, and section reliance answers whether a section's signalling may be relied on
+
 ## 0.62.0 - 2026-12-24
 
 - Vegetation zones divide a section by chainage and side and may not overlap on the same side, each with habitat, leaf-fall risk and protected-species flags

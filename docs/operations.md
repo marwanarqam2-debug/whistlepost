@@ -412,3 +412,10 @@ Register zones with `vegetation add-zone VZ1 'Alport cutting' --section S1 --fro
 Survey with `vegetation survey VZ1 --by PW01 --clearance-mm 900 --hazardous-trees 2`: growth inside 1.5m of the rail or any hazardous tree fails, inside 3m or obstructed sighting is advisory, and an infringement stands until a later survey clears it.
 Plan work with `vegetation plan-work VZ1 --kind tree_fell --description TEXT --planned DATE --contractor Treeworks`; disturbing work in the nesting season (March to August) or where protected species are known needs `--nesting-check-by`. Completing work leaves the zone owing a re-survey.
 **`vegetation leaf-risk S1`** derives leaf-fall adhesion risk and a recommended speed cap for the season; `vegetation due` names overdue surveys, infringements, hazardous trees and zones awaiting re-survey, and `vegetation report` totals habitats, chainage and spend.
+
+## Signalling assets
+
+Register with `signalling add ALP-SB 'Alport signal box' --kind signal_box --station ALP --milepost 50 --levers 21` and `signalling add S1-HOME 'Home signal' --kind semaphore_signal --section S1 --milepost 800`.
+Test with `signalling test S1-HOME --by SG01`: signals and points are quarterly, track circuits half-yearly, frames and boxes yearly; a signalling technician tests everything, a signalman may test a signal, and `--fail --note TEXT` raises a fault at once.
+Report faults with `signalling fault S1-TC --kind track_circuit_failure --severity safety --description TEXT --by SG01 --incident INC0001` and restore with `signalling restore SFT0001 --by ST01 --note TEXT` (technicians only, downtime derived).
+**`signalling reliance S1`** answers whether a section's signalling may be relied on -- in use, test passed in date, no open major or safety fault; `signalling due` and `signalling report` name overdue tests, open faults, unreliable assets and downtime.
