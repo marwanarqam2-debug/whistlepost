@@ -36,6 +36,7 @@ from . import (
     handlers_cycles,
     handlers_disruption,
     handlers_documents,
+    handlers_earthworks,
     handlers_events,
     handlers_expenses,
     handlers_feedback,
@@ -152,6 +153,7 @@ _REGISTRARS = (
     handlers_structures.register,
     handlers_vegetation.register,
     handlers_signalling.register,
+    handlers_earthworks.register,
 )
 
 
