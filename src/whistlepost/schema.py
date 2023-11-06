@@ -3650,6 +3650,95 @@ CREATE INDEX idx_signal_tests ON signal_tests(asset_id, on_date);
 CREATE INDEX idx_signal_faults ON signal_faults(asset_id, status);
 """
 
+_MIGRATION_63 = """
+-- Earthworks: embankments, cuttings and rock faces on a section,
+-- one slope per stretch of ground per side.  Inspections measure
+-- movement, cracking, waterlogging and burrows and derive the
+-- verdict; a failure raises a defect at once.  Defect severity
+-- derives its due date and the section restriction, and remedial
+-- works close the defect they were planned for.
+CREATE TABLE slopes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('embankment', 'cutting', 'rock_face')),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    from_m INTEGER NOT NULL CHECK (from_m >= 0),
+    to_m INTEGER NOT NULL CHECK (to_m > from_m),
+    side TEXT NOT NULL CHECK (side IN ('up', 'down')),
+    height_cm INTEGER NOT NULL CHECK (height_cm BETWEEN 50 AND 10000),
+    angle_deg INTEGER NOT NULL CHECK (angle_deg BETWEEN 5 AND 90),
+    material TEXT NOT NULL CHECK (material IN
+        ('clay', 'sand', 'chalk', 'rock', 'ash', 'mixed')),
+    drainage TEXT NOT NULL CHECK (drainage IN ('good', 'poor', 'none')),
+    status TEXT NOT NULL CHECK (status IN ('active', 'monitored', 'closed')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'rock_face' OR (angle_deg >= 45 AND material = 'rock')),
+    CHECK (kind <> 'embankment' OR angle_deg <= 45)
+);
+CREATE TABLE slope_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    slope_id INTEGER NOT NULL REFERENCES slopes(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN ('routine', 'principal', 'post_storm')),
+    on_date TEXT NOT NULL,
+    movement_mm INTEGER NOT NULL DEFAULT 0 CHECK (movement_mm >= 0),
+    cracking INTEGER NOT NULL DEFAULT 0 CHECK (cracking IN (0, 1)),
+    waterlogged INTEGER NOT NULL DEFAULT 0 CHECK (waterlogged IN (0, 1)),
+    burrows INTEGER NOT NULL DEFAULT 0 CHECK (burrows >= 0),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (verdict <> 'fail' OR note <> '')
+);
+CREATE TABLE slope_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    slope_id INTEGER NOT NULL REFERENCES slopes(id),
+    inspection_id INTEGER REFERENCES slope_inspections(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('slip', 'crack', 'erosion', 'washout', 'burrow', 'tree_throw',
+         'rockfall', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE slope_works (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    slope_id INTEGER NOT NULL REFERENCES slopes(id),
+    defect_id INTEGER NOT NULL REFERENCES slope_defects(id),
+    lead_id INTEGER REFERENCES people(id),
+    contractor TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL CHECK (kind IN
+        ('regrade', 'drainage', 'soil_nails', 'rock_bolts', 'netting',
+         'burrow_fill', 'revegetation', 'other')),
+    description TEXT NOT NULL,
+    planned_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'cancelled')),
+    completed_on TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((lead_id IS NULL) <> (contractor = '')),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE INDEX idx_slope_inspections ON slope_inspections(slope_id, on_date);
+CREATE INDEX idx_slope_defects ON slope_defects(slope_id, status);
+CREATE INDEX idx_slopes ON slopes(section_id, side, from_m);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3713,6 +3802,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (60, _MIGRATION_60),
     (61, _MIGRATION_61),
     (62, _MIGRATION_62),
+    (63, _MIGRATION_63),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3884,5 +3974,9 @@ TABLES: tuple[str, ...] = (
     "signal_assets",
     "signal_tests",
     "signal_faults",
+    "slopes",
+    "slope_inspections",
+    "slope_defects",
+    "slope_works",
     "audit_log",
 )
