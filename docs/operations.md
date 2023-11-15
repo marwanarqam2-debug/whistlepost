@@ -419,3 +419,10 @@ Register with `signalling add ALP-SB 'Alport signal box' --kind signal_box --sta
 Test with `signalling test S1-HOME --by SG01`: signals and points are quarterly, track circuits half-yearly, frames and boxes yearly; a signalling technician tests everything, a signalman may test a signal, and `--fail --note TEXT` raises a fault at once.
 Report faults with `signalling fault S1-TC --kind track_circuit_failure --severity safety --description TEXT --by SG01 --incident INC0001` and restore with `signalling restore SFT0001 --by ST01 --note TEXT` (technicians only, downtime derived).
 **`signalling reliance S1`** answers whether a section's signalling may be relied on -- in use, test passed in date, no open major or safety fault; `signalling due` and `signalling report` name overdue tests, open faults, unreliable assets and downtime.
+
+## Earthworks
+
+Register with `earthworks add S1-EMB 'Alport embankment' --kind embankment --section S1 --from-m 500 --to-m 1800 --side up --height-cm 650 --angle 33 --material clay`; slopes on one side of a section may not overlap, a rock face stands at 45 degrees or steeper in rock, and an embankment steeper than 45 degrees is refused as a wall.
+Inspect with `earthworks inspect S1-EMB --by PW01 --movement-mm 12 --waterlogged`: the verdict is derived from movement, cracking, waterlogging and burrows, `--kind principal` needs a structures examiner, and a failure raises a defect at once and monitors the slope.
+Report defects with `earthworks defect S2-ROCK --kind rockfall --severity major --description TEXT --by PW01`, plan with `earthworks plan EWD0001 --kind netting --description TEXT --planned DATE --contractor RockCo` and `earthworks complete EWW0001 --by PW01 --cost-cents 480000 --note TEXT` closes the defect and leaves a re-inspection owing.
+**`earthworks risk S1`** answers the restriction a section's slopes derive -- critical closes it, major caps 15 km/h, minor 25; `earthworks due` and `earthworks report` name overdue inspections and defects, re-inspections owed and works cost.

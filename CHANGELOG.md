@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.64.0 - 2026-12-24
+
+- Embankments, cuttings and rock faces stand on a section between mileposts on one side and may not overlap on that side; height, angle and material set the inspection clock -- tall, steep or badly drained ground half-yearly, the rest yearly, monitored slopes half-yearly too
+- Inspections measure movement, cracking, waterlogging and burrows and derive the verdict, worst measure wins; principal inspections are a structures examiner's work and a failure raises a defect at once and puts the slope under monitoring
+- Defect severity derives its due date and the section restriction -- critical closes the section, major caps speed at 15, minor at 25 -- and remedial works planned by a lead or a contractor close the defect they were planned for, leaving the slope owing a re-inspection
+
 ## 0.63.0 - 2026-12-24
 
 - Signal boxes, frames, semaphore and colour-light signals, points and track circuits stand at a station or on a section; only boxes and frames carry levers and a box belongs at a station
