@@ -3739,6 +3739,108 @@ CREATE INDEX idx_slope_defects ON slope_defects(slope_id, status);
 CREATE INDEX idx_slopes ON slopes(section_id, side, from_m);
 """
 
+_MIGRATION_64 = """
+-- Boundary fencing: runs on a section side or around a station,
+-- walked on a clock set by what lies beyond them.  Inspections
+-- count gaps and broken posts and derive the verdict, a failure
+-- raising a breach at once; breaches close in two stages,
+-- temporary then permanent, and renewal is planned by the metre.
+CREATE TABLE boundary_runs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('post_and_wire', 'stock_fence', 'palisade', 'chain_link',
+         'hedge', 'wall')),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    from_m INTEGER CHECK (from_m >= 0),
+    to_m INTEGER CHECK (to_m > from_m),
+    side TEXT CHECK (side IN ('up', 'down')),
+    length_m INTEGER NOT NULL CHECK (length_m > 0),
+    height_cm INTEGER NOT NULL CHECK (height_cm BETWEEN 30 AND 400),
+    has_gate INTEGER NOT NULL DEFAULT 0 CHECK (has_gate IN (0, 1)),
+    livestock_adjacent INTEGER NOT NULL DEFAULT 0
+        CHECK (livestock_adjacent IN (0, 1)),
+    public_footpath INTEGER NOT NULL DEFAULT 0
+        CHECK (public_footpath IN (0, 1)),
+    status TEXT NOT NULL CHECK (status IN ('active', 'removed')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((section_id IS NULL) <> (station_id IS NULL)),
+    CHECK (section_id IS NULL OR (from_m IS NOT NULL AND side IS NOT NULL)),
+    CHECK (station_id IS NULL OR from_m IS NULL),
+    CHECK (kind <> 'stock_fence' OR livestock_adjacent = 1)
+);
+CREATE TABLE boundary_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    run_id INTEGER NOT NULL REFERENCES boundary_runs(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    gaps INTEGER NOT NULL DEFAULT 0 CHECK (gaps >= 0),
+    broken_posts INTEGER NOT NULL DEFAULT 0 CHECK (broken_posts >= 0),
+    gate_secure INTEGER NOT NULL DEFAULT 1 CHECK (gate_secure IN (0, 1)),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (verdict <> 'fail' OR note <> '')
+);
+CREATE TABLE boundary_breaches (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    run_id INTEGER NOT NULL REFERENCES boundary_runs(id),
+    incident_id INTEGER REFERENCES incidents(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('gap', 'gate_open', 'fallen_tree', 'vandalism',
+         'livestock_escape', 'trespass_damage', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('open', 'temporarily_repaired', 'repaired')),
+    temporary_repair_on TEXT,
+    temporary_repair_by_id INTEGER REFERENCES people(id),
+    temporary_repair_note TEXT NOT NULL DEFAULT '',
+    repaired_on TEXT,
+    repaired_by_id INTEGER REFERENCES people(id),
+    repair_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (repair_cost_cents >= 0),
+    repair_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'repaired') = (repaired_on IS NOT NULL)),
+    CHECK (status = 'open' OR temporary_repair_on IS NOT NULL
+           OR status = 'repaired')
+);
+CREATE TABLE boundary_renewals (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    run_id INTEGER NOT NULL REFERENCES boundary_runs(id),
+    lead_id INTEGER REFERENCES people(id),
+    contractor TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL CHECK (kind IN
+        ('renewal', 'repair', 'gate_replacement', 'hedge_laying', 'other')),
+    metres INTEGER NOT NULL CHECK (metres > 0),
+    description TEXT NOT NULL,
+    planned_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'cancelled')),
+    completed_on TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((lead_id IS NULL) <> (contractor = '')),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE INDEX idx_boundary_inspections ON boundary_inspections(run_id, on_date);
+CREATE INDEX idx_boundary_breaches ON boundary_breaches(run_id, status);
+CREATE INDEX idx_boundary_runs ON boundary_runs(section_id, side, from_m);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3803,6 +3905,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (61, _MIGRATION_61),
     (62, _MIGRATION_62),
     (63, _MIGRATION_63),
+    (64, _MIGRATION_64),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -3978,5 +4081,9 @@ TABLES: tuple[str, ...] = (
     "slope_inspections",
     "slope_defects",
     "slope_works",
+    "boundary_runs",
+    "boundary_inspections",
+    "boundary_breaches",
+    "boundary_renewals",
     "audit_log",
 )
