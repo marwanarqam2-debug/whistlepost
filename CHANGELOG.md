@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.65.0 - 2026-12-24
+
+- Boundary runs stand on one side of a section between mileposts or around a station, never overlapping on a side; what lies beyond sets the inspection clock -- livestock or a public footpath quarterly, ordinary runs half-yearly, hedges yearly
+- Inspections count gaps, broken posts and gate security and derive the verdict: the same gap is an advisory beside an empty field and a failure beside livestock, and a failure raises a breach at once
+- Breaches carry severity-derived due dates, may tie to the incident they caused, and close in two honest stages -- a temporary repair that makes the boundary safe, then a permanent repair with its cost; renewal is planned by the metre, never more than the run has, with cost per metre derived
+
 ## 0.64.0 - 2026-12-24
 
 - Embankments, cuttings and rock faces stand on a section between mileposts on one side and may not overlap on that side; height, angle and material set the inspection clock -- tall, steep or badly drained ground half-yearly, the rest yearly, monitored slopes half-yearly too

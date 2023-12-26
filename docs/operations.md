@@ -426,3 +426,10 @@ Register with `earthworks add S1-EMB 'Alport embankment' --kind embankment --sec
 Inspect with `earthworks inspect S1-EMB --by PW01 --movement-mm 12 --waterlogged`: the verdict is derived from movement, cracking, waterlogging and burrows, `--kind principal` needs a structures examiner, and a failure raises a defect at once and monitors the slope.
 Report defects with `earthworks defect S2-ROCK --kind rockfall --severity major --description TEXT --by PW01`, plan with `earthworks plan EWD0001 --kind netting --description TEXT --planned DATE --contractor RockCo` and `earthworks complete EWW0001 --by PW01 --cost-cents 480000 --note TEXT` closes the defect and leaves a re-inspection owing.
 **`earthworks risk S1`** answers the restriction a section's slopes derive -- critical closes it, major caps 15 km/h, minor 25; `earthworks due` and `earthworks report` name overdue inspections and defects, re-inspections owed and works cost.
+
+## Boundary fencing
+
+Register with `fencing add S1-UP 'Meadow boundary' --kind stock_fence --section S1 --from-m 0 --to-m 3200 --side up --gate --livestock`; a stock fence without livestock beyond it is refused, and station runs take `--station ALP --length-m 180` instead.
+Inspect with `fencing inspect S1-UP --by PW01 --gaps 1 --note TEXT`: the verdict is derived from gaps, broken posts and gate security against what lies beyond, and a failure raises a breach at once.
+Report with `fencing breach S1-UP --kind livestock_escape --severity critical --description TEXT --by PW01`, make safe with `fencing temporary FBR0001 --by PW01 --note TEXT` and close with `fencing repair FBR0001 --by PW01 --cost-cents 36000 --note TEXT`; a temporary fix never closes a breach.
+Plan renewal with `fencing plan S1-UP --kind renewal --metres 800 --description TEXT --planned DATE --contractor FenceCo` and `fencing complete FRN0001 --by PW01 --cost-cents 960000 --note TEXT`; **`fencing integrity S1`** answers whether a section's boundary is secure, and `fencing due`/`fencing report` name overdue inspections, breaches awaiting permanent repair and cost per metre.
