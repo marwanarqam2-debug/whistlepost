@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import infrastructure as infra
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -20,7 +20,7 @@ def _inspection_record(store: Store, args: argparse.Namespace) -> dict[str, Any]
             result=args.result,
             section=args.section,
             station=args.station,
-            inspected_on=_on(args),
+            inspected_on=optional_on(args),
             next_due=parse_date(args.next_due) if args.next_due else None,
             notes=args.notes or "",
         )
@@ -38,7 +38,7 @@ def _inspection_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _inspection_due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"due": infra.due_inspections(store, on=_on(args))}
+    return {"due": infra.due_inspections(store, on=optional_on(args))}
 
 
 def _finding_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -68,7 +68,7 @@ def _finding_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _finding_close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "finding": infra.close_finding(
-            store, args.actor, args.id, closure=args.closure, on=_on(args)
+            store, args.actor, args.id, closure=args.closure, on=optional_on(args)
         )
     }
 
@@ -89,7 +89,9 @@ def _possession_plan(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _possession_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "possessions": infra.list_possessions(store, on=_on(args), status=args.status)
+        "possessions": infra.list_possessions(
+            store, on=optional_on(args), status=args.status
+        )
     }
 
 
@@ -102,7 +104,7 @@ def _possession_status(store: Store, args: argparse.Namespace) -> dict[str, Any]
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"infrastructure": infra.infrastructure_report(store, on=_on(args))}
+    return {"infrastructure": infra.infrastructure_report(store, on=optional_on(args))}
 
 
 def register(subparsers: argparse._SubParsersAction[Any]) -> None:

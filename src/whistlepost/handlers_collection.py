@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import collection
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -32,13 +32,13 @@ def _accession(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = collection.list_artefacts(
-        store, status=args.status, kind=args.kind, on=_on(args)
+        store, status=args.status, kind=args.kind, on=optional_on(args)
     )
     return {"artefacts": rows, "count": len(rows)}
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return collection.show_artefact(store, args.artefact, on=_on(args))
+    return collection.show_artefact(store, args.artefact, on=optional_on(args))
 
 
 def _move(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -98,12 +98,12 @@ def _loan_cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _loans(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = collection.list_loans(store, on=_on(args), overdue_only=args.overdue)
+    rows = collection.list_loans(store, on=optional_on(args), overdue_only=args.overdue)
     return {"loans": rows, "count": len(rows)}
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return collection.collection_due(store, on=_on(args))
+    return collection.collection_due(store, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

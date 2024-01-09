@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import vouchers
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -20,7 +21,7 @@ def _issue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             face_cents=parse_money_cents(args.amount),
             contact=args.contact or "",
             months=args.months,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -30,17 +31,13 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         "vouchers": vouchers.list_vouchers(
             store,
             status=args.status,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {
-        "voucher": vouchers.show_voucher(
-            store, args.ref, on=parse_date(args.on) if args.on else None
-        )
-    }
+    return {"voucher": vouchers.show_voucher(store, args.ref, on=optional_on(args))}
 
 
 def _redeem(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -53,7 +50,7 @@ def _redeem(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             booking_ref=args.booking,
             invoice_ref=args.invoice,
             notes=args.notes or "",
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -65,7 +62,7 @@ def _transfer(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             recipient_name=args.recipient,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -76,22 +73,20 @@ def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _sweep(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return vouchers.sweep_vouchers(
-        store, args.actor, on=parse_date(args.on) if args.on else None
-    )
+    return vouchers.sweep_vouchers(store, args.actor, on=optional_on(args))
 
 
 def _expiring(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return vouchers.expiring_vouchers(
         store,
         within_days=args.within,
-        on=parse_date(args.on) if args.on else None,
+        on=optional_on(args),
     )
 
 

@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import overhauls
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -31,7 +31,7 @@ def _status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         args.project,
         args.status,
-        on=_on(args),
+        on=optional_on(args),
         reason=args.reason or "",
     )
 
@@ -53,7 +53,7 @@ def _milestone_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         args.milestone_id,
         args.status,
-        on=_on(args),
+        on=optional_on(args),
         notes=args.notes or "",
     )
 
@@ -66,7 +66,7 @@ def _cost(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         category=args.category,
         description=args.description,
         amount_cents=parse_money_cents(args.amount),
-        spent_on=_on(args),
+        spent_on=optional_on(args),
     )
 
 
@@ -80,7 +80,7 @@ def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return overhauls.overhauls_report(store, on=_on(args))
+    return overhauls.overhauls_report(store, on=optional_on(args))
 
 
 def register(subparsers: argparse._SubParsersAction[Any]) -> None:

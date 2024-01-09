@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import trains
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -41,18 +41,20 @@ def _formation_remove(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _formation_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "formations": trains.list_formations(store, status=args.status, on=_on(args))
+        "formations": trains.list_formations(
+            store, status=args.status, on=optional_on(args)
+        )
     }
 
 
 def _formation_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"formation": trains.show_formation(store, args.ref, on=_on(args))}
+    return {"formation": trains.show_formation(store, args.ref, on=optional_on(args))}
 
 
 def _formation_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "formation": trains.set_formation_status(
-            store, args.actor, args.ref, args.status, on=_on(args)
+            store, args.actor, args.ref, args.status, on=optional_on(args)
         )
     }
 
@@ -85,13 +87,13 @@ def _service_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _service_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"service": trains.show_service(store, args.ref, on=_on(args))}
+    return {"service": trains.show_service(store, args.ref, on=optional_on(args))}
 
 
 def _service_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "service": trains.set_service_status(
-            store, args.actor, args.ref, args.status, on=_on(args)
+            store, args.actor, args.ref, args.status, on=optional_on(args)
         )
     }
 

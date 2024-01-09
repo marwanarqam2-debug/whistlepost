@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import notices
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date
 
@@ -29,7 +29,9 @@ def _create(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _issue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return notices.issue_notice(store, args.actor, notice_ref=args.notice, on=_on(args))
+    return notices.issue_notice(
+        store, args.actor, notice_ref=args.notice, on=optional_on(args)
+    )
 
 
 def _withdraw(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -38,7 +40,7 @@ def _withdraw(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         notice_ref=args.notice,
         reason=args.reason,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -48,12 +50,12 @@ def _ack(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         notice_ref=args.notice,
         person_ref=args.person,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return notices.show_notice(store, args.notice, on=_on(args))
+    return notices.show_notice(store, args.notice, on=optional_on(args))
 
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -61,21 +63,21 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         store,
         status=args.status,
         live_on=parse_date(args.live_on) if args.live_on else None,
-        on=_on(args),
+        on=optional_on(args),
     )
     return {"notices": rows, "count": len(rows)}
 
 
 def _outstanding(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return notices.outstanding_for_person(store, args.person, on=_on(args))
+    return notices.outstanding_for_person(store, args.person, on=optional_on(args))
 
 
 def _readiness(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return notices.service_readiness(store, args.service, on=_on(args))
+    return notices.service_readiness(store, args.service, on=optional_on(args))
 
 
 def _expire(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return notices.expire_notices(store, args.actor, on=_on(args))
+    return notices.expire_notices(store, args.actor, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

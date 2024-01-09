@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import tenancies
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -29,7 +29,7 @@ def _unit_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _units(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = tenancies.list_units(store, station_ref=args.station, on=_on(args))
+    rows = tenancies.list_units(store, station_ref=args.station, on=optional_on(args))
     return {"units": rows, "count": len(rows)}
 
 
@@ -55,12 +55,12 @@ def _activate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.tenancy,
         deposit_paid_cents=parse_money_cents(args.deposit_paid),
         method=args.method,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _charge(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return tenancies.charge_rent(store, args.actor, args.tenancy, on=_on(args))
+    return tenancies.charge_rent(store, args.actor, args.tenancy, on=optional_on(args))
 
 
 def _review(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -82,24 +82,26 @@ def _end(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         dilapidations_cents=(
             parse_money_cents(args.dilapidations) if args.dilapidations else 0
         ),
-        on=_on(args),
+        on=optional_on(args),
         early=args.early,
     )
 
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = tenancies.list_tenancies(
-        store, status=args.status, unit_ref=args.unit, on=_on(args)
+        store, status=args.status, unit_ref=args.unit, on=optional_on(args)
     )
     return {"tenancies": rows, "count": len(rows)}
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return tenancies.show_tenancy(store, args.tenancy, on=_on(args))
+    return tenancies.show_tenancy(store, args.tenancy, on=optional_on(args))
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return tenancies.tenancies_due(store, on=_on(args), within_days=args.within_days)
+    return tenancies.tenancies_due(
+        store, on=optional_on(args), within_days=args.within_days
+    )
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

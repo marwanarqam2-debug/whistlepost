@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import appeals
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -27,7 +27,9 @@ def _create(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _open(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return appeals.open_appeal(store, args.actor, appeal_ref=args.appeal, on=_on(args))
+    return appeals.open_appeal(
+        store, args.actor, appeal_ref=args.appeal, on=optional_on(args)
+    )
 
 
 def _extend(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -49,7 +51,7 @@ def _pledge(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         member_ref=args.member,
         amount_cents=parse_money_cents(args.amount),
         gift_aid=True if args.gift_aid else None,
-        pledged_on=_on(args),
+        pledged_on=optional_on(args),
     )
 
 
@@ -60,7 +62,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         pledge_ref=args.pledge,
         amount_cents=parse_money_cents(args.amount),
         method=args.method,
-        paid_on=_on(args),
+        paid_on=optional_on(args),
     )
 
 
@@ -75,7 +77,7 @@ def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         store,
         args.actor,
         appeal_ref=args.appeal,
-        on=_on(args),
+        on=optional_on(args),
         force=args.force,
     )
 
@@ -86,13 +88,13 @@ def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         appeal_ref=args.appeal,
         reason=args.reason,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _refund(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return appeals.refund_pledge(
-        store, args.actor, pledge_ref=args.pledge, refunded_on=_on(args)
+        store, args.actor, pledge_ref=args.pledge, refunded_on=optional_on(args)
     )
 
 
@@ -106,7 +108,7 @@ def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _chase(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return appeals.chase_list(store, on=_on(args))
+    return appeals.chase_list(store, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import fuel
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -35,7 +35,7 @@ def _delivery(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             commodity=args.commodity,
             quantity=args.quantity,
             unit_cost_cents=parse_money_cents(args.unit_cost) if args.unit_cost else 0,
-            on=_on(args),
+            on=optional_on(args),
             note=args.note or "",
         )
     }
@@ -51,7 +51,7 @@ def _issue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             quantity=args.quantity,
             locomotive=args.locomotive,
             service=args.service,
-            on=_on(args),
+            on=optional_on(args),
             note=args.note or "",
         )
     }
@@ -66,7 +66,7 @@ def _adjust(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             commodity=args.commodity,
             delta=args.delta,
             reason=args.reason,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 

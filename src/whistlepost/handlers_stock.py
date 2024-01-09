@@ -8,7 +8,7 @@ from typing import Any
 
 from . import stock
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_tonnes_kg
 
@@ -46,18 +46,20 @@ def _loco_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _loco_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "locomotives": stock.list_locomotives(store, status=args.status, on=_on(args))
+        "locomotives": stock.list_locomotives(
+            store, status=args.status, on=optional_on(args)
+        )
     }
 
 
 def _loco_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"locomotive": stock.show_locomotive(store, args.ref, on=_on(args))}
+    return {"locomotive": stock.show_locomotive(store, args.ref, on=optional_on(args))}
 
 
 def _loco_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "locomotive": stock.set_locomotive_status(
-            store, args.actor, args.ref, args.status, on=_on(args)
+            store, args.actor, args.ref, args.status, on=optional_on(args)
         )
     }
 
@@ -94,17 +96,19 @@ def _vehicle_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _vehicle_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"vehicles": stock.list_vehicles(store, status=args.status, on=_on(args))}
+    return {
+        "vehicles": stock.list_vehicles(store, status=args.status, on=optional_on(args))
+    }
 
 
 def _vehicle_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"vehicle": stock.show_vehicle(store, args.ref, on=_on(args))}
+    return {"vehicle": stock.show_vehicle(store, args.ref, on=optional_on(args))}
 
 
 def _vehicle_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "vehicle": stock.set_vehicle_status(
-            store, args.actor, args.ref, args.status, on=_on(args)
+            store, args.actor, args.ref, args.status, on=optional_on(args)
         )
     }
 
@@ -118,7 +122,9 @@ def _vehicle_exam(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _expiring(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return stock.expiring_papers(store, within_days=args.within_days, on=_on(args))
+    return stock.expiring_papers(
+        store, within_days=args.within_days, on=optional_on(args)
+    )
 
 
 def register(subparsers: argparse._SubParsersAction[Any]) -> None:

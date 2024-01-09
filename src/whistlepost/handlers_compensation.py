@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import compensation
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date
 
@@ -13,7 +14,7 @@ from .values import parse_date
 def _check(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "assessment": compensation.check_booking(
-            store, args.booking, on=parse_date(args.on) if args.on else None
+            store, args.booking, on=optional_on(args)
         )
     }
 
@@ -26,7 +27,7 @@ def _claim(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.booking,
             claimant_name=args.claimant,
             contact=args.contact or "",
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -45,7 +46,7 @@ def _approve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -57,7 +58,7 @@ def _reject(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             reason=args.reason,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -69,13 +70,13 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             method=args.method,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return compensation.decision_due(store, on=parse_date(args.on) if args.on else None)
+    return compensation.decision_due(store, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

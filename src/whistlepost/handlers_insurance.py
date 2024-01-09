@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import insurance
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -34,13 +34,13 @@ def _activate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.policy,
         paid_cents=parse_money_cents(args.paid),
         method=args.method,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return insurance.cancel_policy(
-        store, args.actor, args.policy, reason=args.reason, on=_on(args)
+        store, args.actor, args.policy, reason=args.reason, on=optional_on(args)
     )
 
 
@@ -60,13 +60,13 @@ def _renew(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = insurance.list_policies(
-        store, status=args.status, kind=args.kind, on=_on(args)
+        store, status=args.status, kind=args.kind, on=optional_on(args)
     )
     return {"policies": rows, "count": len(rows)}
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return insurance.show_policy(store, args.policy, on=_on(args))
+    return insurance.show_policy(store, args.policy, on=optional_on(args))
 
 
 def _claim(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -88,19 +88,19 @@ def _approve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         args.claim,
         approved_cents=parse_money_cents(args.amount),
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _reject(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return insurance.reject_claim(
-        store, args.actor, args.claim, reason=args.reason, on=_on(args)
+        store, args.actor, args.claim, reason=args.reason, on=optional_on(args)
     )
 
 
 def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return insurance.pay_claim(
-        store, args.actor, args.claim, method=args.method, on=_on(args)
+        store, args.actor, args.claim, method=args.method, on=optional_on(args)
     )
 
 
@@ -120,7 +120,9 @@ def _check(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return insurance.insurance_due(store, on=_on(args), within_days=args.within_days)
+    return insurance.insurance_due(
+        store, on=optional_on(args), within_days=args.within_days
+    )
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

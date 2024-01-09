@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import charters
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents, parse_time_minutes
 
@@ -28,7 +28,7 @@ def _create(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             from_station=args.from_station,
             to_station=args.to_station,
             notes=args.notes or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -47,20 +47,24 @@ def _quote(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _confirm(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "charter": charters.confirm_charter(store, args.actor, args.ref, on=_on(args))
+        "charter": charters.confirm_charter(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
     }
 
 
 def _complete(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "charter": charters.complete_charter(store, args.actor, args.ref, on=_on(args))
+        "charter": charters.complete_charter(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
     }
 
 
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "charter": charters.cancel_charter(
-            store, args.actor, args.ref, on=_on(args), reason=args.reason or ""
+            store, args.actor, args.ref, on=optional_on(args), reason=args.reason or ""
         )
     }
 

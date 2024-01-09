@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import feedback
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -28,7 +28,7 @@ def _add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             service_ref=args.service,
             station_ref=args.station,
             incident_ref=args.incident,
-            received_on=_on(args),
+            received_on=optional_on(args),
         )
     }
 
@@ -55,13 +55,17 @@ def _assign(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _acknowledge(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "case": feedback.acknowledge_case(store, args.actor, args.ref, on=_on(args))
+        "case": feedback.acknowledge_case(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
     }
 
 
 def _investigate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "case": feedback.investigate_case(store, args.actor, args.ref, on=_on(args))
+        "case": feedback.investigate_case(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
     }
 
 
@@ -74,7 +78,7 @@ def _resolve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             resolution=args.resolution,
             goodwill_cents=parse_money_cents(args.goodwill) if args.goodwill else 0,
             goodwill_method=args.method or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -82,7 +86,11 @@ def _resolve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "case": feedback.close_case(
-            store, args.actor, args.ref, satisfaction=args.satisfaction, on=_on(args)
+            store,
+            args.actor,
+            args.ref,
+            satisfaction=args.satisfaction,
+            on=optional_on(args),
         )
     }
 
@@ -90,7 +98,7 @@ def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _reopen(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "case": feedback.reopen_case(
-            store, args.actor, args.ref, reason=args.reason, on=_on(args)
+            store, args.actor, args.ref, reason=args.reason, on=optional_on(args)
         )
     }
 
@@ -98,7 +106,7 @@ def _reopen(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _escalate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "case": feedback.escalate_case(
-            store, args.actor, args.ref, severity=args.severity, on=_on(args)
+            store, args.actor, args.ref, severity=args.severity, on=optional_on(args)
         )
     }
 

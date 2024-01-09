@@ -7,7 +7,7 @@ from typing import Any
 
 from . import parcels
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .line import get_station, sections_between
 from .store import Store
 from .values import parse_date, parse_money_cents
@@ -60,7 +60,7 @@ def _accept(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         declared_value_cents=parse_money_cents(args.declared_value)
         if args.declared_value
         else 0,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -70,13 +70,13 @@ def _load(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         parcel_ref=args.parcel,
         service_ref=args.service,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _arrive(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return parcels.arrive_parcel(
-        store, args.actor, parcel_ref=args.parcel, on=_on(args)
+        store, args.actor, parcel_ref=args.parcel, on=optional_on(args)
     )
 
 
@@ -87,7 +87,7 @@ def _collect(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         parcel_ref=args.parcel,
         collected_by=args.by,
         amount_cents=parse_money_cents(args.amount) if args.amount else 0,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -102,23 +102,23 @@ def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         parcel_ref=args.parcel,
         reason=args.reason,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return parcels.show_parcel(store, args.parcel, on=_on(args))
+    return parcels.show_parcel(store, args.parcel, on=optional_on(args))
 
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = parcels.list_parcels(
-        store, status=args.status, station=args.station, on=_on(args)
+        store, status=args.status, station=args.station, on=optional_on(args)
     )
     return {"parcels": rows, "count": len(rows)}
 
 
 def _overdue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = parcels.overdue_parcels(store, on=_on(args))
+    rows = parcels.overdue_parcels(store, on=optional_on(args))
     return {"overdue": rows, "count": len(rows)}
 
 

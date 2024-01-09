@@ -8,6 +8,7 @@ from typing import Any
 
 from . import weather
 from .errors import ValidationError
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -49,7 +50,7 @@ def _observations(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         "observations": weather.list_observations(
             store,
             condition=args.condition,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -79,7 +80,7 @@ def _restrictions(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             status=args.status,
             section=args.section,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -128,9 +129,7 @@ def _sweep(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _service_check(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "service": args.service,
-        "warnings": weather.service_warnings(
-            store, args.service, on=parse_date(args.on) if args.on else None
-        ),
+        "warnings": weather.service_warnings(store, args.service, on=optional_on(args)),
     }
 
 

@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import parking
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents, parse_time_minutes
 
@@ -34,7 +34,7 @@ def _park_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _parks(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = parking.list_parks(store, on=_on(args))
+    rows = parking.list_parks(store, on=optional_on(args))
     return {"car_parks": rows, "count": len(rows)}
 
 

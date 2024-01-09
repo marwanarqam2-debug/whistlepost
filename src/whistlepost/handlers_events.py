@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import events
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -40,7 +40,9 @@ def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _publish(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"event": events.publish_event(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "event": events.publish_event(store, args.actor, args.ref, on=optional_on(args))
+    }
 
 
 def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -48,13 +50,17 @@ def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _complete(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"event": events.complete_event(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "event": events.complete_event(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
+    }
 
 
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "event": events.cancel_event(
-            store, args.actor, args.ref, on=_on(args), reason=args.reason or ""
+            store, args.actor, args.ref, on=optional_on(args), reason=args.reason or ""
         )
     }
 
@@ -69,7 +75,7 @@ def _book(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             party_size=args.party,
             contact=args.contact or "",
             notes=args.notes or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -81,7 +87,7 @@ def _bookings(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _booking_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "booking": events.set_event_booking_status(
-            store, args.actor, args.ref, args.status, on=_on(args)
+            store, args.actor, args.ref, args.status, on=optional_on(args)
         )
     }
 

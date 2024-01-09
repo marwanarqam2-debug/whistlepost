@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import passes
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -60,7 +61,7 @@ def _issue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             member_ref=args.member,
             customer_ref=args.customer,
             valid_from=parse_date(args.from_date) if args.from_date else None,
-            issued_on=parse_date(args.on) if args.on else None,
+            issued_on=optional_on(args),
         )
     }
 
@@ -72,17 +73,13 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             status=args.status,
             member_ref=args.member,
             type_ref=args.type,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {
-        "pass": passes.show_pass(
-            store, args.ref, on=parse_date(args.on) if args.on else None
-        )
-    }
+    return {"pass": passes.show_pass(store, args.ref, on=optional_on(args))}
 
 
 def _use(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -92,7 +89,7 @@ def _use(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             args.service,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
             board_ref=args.board,
             alight_ref=args.alight,
         )
@@ -110,7 +107,7 @@ def _block(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             reason=args.reason,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -121,7 +118,7 @@ def _reinstate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -132,7 +129,7 @@ def _replace(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
             fee_cents=parse_money_cents(args.fee) if args.fee else None,
         )
     }
@@ -144,21 +141,19 @@ def _surrender(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _sweep(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return passes.expiry_sweep(
-        store, args.actor, on=parse_date(args.on) if args.on else None
-    )
+    return passes.expiry_sweep(store, args.actor, on=optional_on(args))
 
 
 def _expiring(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return passes.expiring(
         store,
-        on=parse_date(args.on) if args.on else None,
+        on=optional_on(args),
         within_days=args.within,
     )
 

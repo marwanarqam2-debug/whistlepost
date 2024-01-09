@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import tickets
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -52,7 +52,7 @@ def _booking_create(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             customer_name=args.customer,
             party_size=args.party,
             contact=args.contact or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -60,7 +60,7 @@ def _booking_create(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _booking_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "bookings": tickets.list_bookings(
-            store, service_ref=args.service, status=args.status, on=_on(args)
+            store, service_ref=args.service, status=args.status, on=optional_on(args)
         )
     }
 
@@ -72,7 +72,7 @@ def _booking_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _booking_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "booking": tickets.set_booking_status(
-            store, args.actor, args.ref, args.status, on=_on(args)
+            store, args.actor, args.ref, args.status, on=optional_on(args)
         )
     }
 
@@ -86,7 +86,9 @@ def _booking_amend(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _availability(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"availability": tickets.availability(store, args.service, on=_on(args))}
+    return {
+        "availability": tickets.availability(store, args.service, on=optional_on(args))
+    }
 
 
 def _revenue(store: Store, args: argparse.Namespace) -> dict[str, Any]:

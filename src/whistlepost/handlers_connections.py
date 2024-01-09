@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import connections
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date
 
@@ -45,7 +46,7 @@ def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = connections.list_protections(
         store,
-        on=parse_date(args.on) if args.on else None,
+        on=optional_on(args),
         status=args.status,
     )
     return {"connections": rows, "count": len(rows)}

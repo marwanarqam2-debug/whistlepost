@@ -7,6 +7,7 @@ from typing import Any
 
 from . import catering
 from .errors import ValidationError
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -31,7 +32,7 @@ def _place(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             lines=_parse_lines(args.line),
             allergy=args.allergy,
             dietary_notes=args.dietary or "",
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -41,7 +42,7 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         "orders": catering.list_orders(
             store,
             status=args.status,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -58,7 +59,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             amount_cents=parse_money_cents(args.amount),
             method=args.method,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -69,7 +70,7 @@ def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -82,7 +83,7 @@ def _status(status: str) -> Any:
                 args.actor,
                 args.ref,
                 status=status,
-                on=parse_date(args.on) if args.on else None,
+                on=optional_on(args),
             )
         }
 

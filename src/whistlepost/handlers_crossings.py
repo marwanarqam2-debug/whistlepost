@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import crossings
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_km_metres
 
@@ -23,19 +23,19 @@ def _add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         road_name=args.road or "",
         keeper_ref=args.keeper,
         inspection_interval_days=args.interval_days,
-        commissioned_on=_on(args),
+        commissioned_on=optional_on(args),
     )
 
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = crossings.list_crossings(
-        store, section_ref=args.section, status=args.status, on=_on(args)
+        store, section_ref=args.section, status=args.status, on=optional_on(args)
     )
     return {"crossings": rows, "count": len(rows)}
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return crossings.show_crossing(store, args.crossing, on=_on(args))
+    return crossings.show_crossing(store, args.crossing, on=optional_on(args))
 
 
 def _fault(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -46,7 +46,7 @@ def _fault(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         category=args.category,
         severity=args.severity,
         description=args.description,
-        reported_on=_on(args),
+        reported_on=optional_on(args),
     )
 
 
@@ -57,7 +57,7 @@ def _clear(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         fault_ref=args.fault,
         cleared_by_ref=args.by,
         remedy=args.remedy,
-        cleared_on=_on(args),
+        cleared_on=optional_on(args),
     )
 
 
@@ -69,7 +69,7 @@ def _inspect(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         inspector_ref=args.inspector,
         result=args.result,
         notes=args.notes or "",
-        inspected_on=_on(args),
+        inspected_on=optional_on(args),
     )
 
 
@@ -81,19 +81,19 @@ def _status(status: str) -> Any:
             crossing_ref=args.crossing,
             status=status,
             reason=getattr(args, "reason", "") or "",
-            on=_on(args),
+            on=optional_on(args),
         )
 
     return handler
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = crossings.due_inspections(store, on=_on(args))
+    rows = crossings.due_inspections(store, on=optional_on(args))
     return {"due": rows, "count": len(rows)}
 
 
 def _check(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return crossings.section_check(store, args.section, on=_on(args))
+    return crossings.section_check(store, args.section, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import assistance
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -61,7 +62,7 @@ def _request(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             companions=args.companions,
             meet_minutes_before=args.meet_minutes,
             assigned_ref=args.assigned,
-            requested_on=parse_date(args.on) if args.on else None,
+            requested_on=optional_on(args),
             notes=args.notes or "",
         )
     }
@@ -72,7 +73,7 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         "requests": assistance.list_requests(
             store,
             status=args.status,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -94,7 +95,7 @@ def _confirm(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             confirm=True,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -107,7 +108,7 @@ def _decline(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             confirm=False,
             reason=args.reason,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -120,7 +121,7 @@ def _close(outcome: str) -> Any:
                 args.actor,
                 args.ref,
                 outcome=outcome,
-                on=parse_date(args.on) if args.on else None,
+                on=optional_on(args),
             )
         }
 

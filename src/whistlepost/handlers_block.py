@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import block
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -19,7 +19,7 @@ def _accept(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         service_ref=args.service,
         signalman_ref=args.signalman,
         accepted_min=parse_time_minutes(args.at),
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -53,7 +53,7 @@ def _state(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = block.list_movements(
-        store, on=_on(args), section_ref=args.section, status=args.status
+        store, on=optional_on(args), section_ref=args.section, status=args.status
     )
     return {"movements": rows, "count": len(rows)}
 

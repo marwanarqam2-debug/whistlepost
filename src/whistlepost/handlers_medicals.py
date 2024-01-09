@@ -7,7 +7,7 @@ from typing import Any
 
 from . import medicals
 from .crew import ROLES
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date
 
@@ -28,22 +28,26 @@ def _record(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return medicals.medical_status(store, args.person, on=_on(args), role=args.role)
+    return medicals.medical_status(
+        store, args.person, on=optional_on(args), role=args.role
+    )
 
 
 def _check_service(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return medicals.service_medical_check(store, args.service, on=_on(args))
+    return medicals.service_medical_check(store, args.service, on=optional_on(args))
 
 
 def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = medicals.list_exams(
-        store, person_ref=args.person, result=args.result, on=_on(args)
+        store, person_ref=args.person, result=args.result, on=optional_on(args)
     )
     return {"exams": rows, "count": len(rows)}
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return medicals.medicals_due(store, on=_on(args), within_days=args.within_days)
+    return medicals.medicals_due(
+        store, on=optional_on(args), within_days=args.within_days
+    )
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

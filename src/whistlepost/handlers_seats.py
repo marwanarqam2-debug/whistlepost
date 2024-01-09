@@ -7,7 +7,7 @@ from typing import Any
 
 from . import seats
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -31,7 +31,7 @@ def _reserve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             booking_ref=args.booking,
             count=args.count,
-            on=_on(args),
+            on=optional_on(args),
         )
     if not args.vehicle or not args.seats:
         raise ValidationError("name --vehicle and --seats, or use --auto")
@@ -41,7 +41,7 @@ def _reserve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         booking_ref=args.booking,
         vehicle_ref=args.vehicle,
         seat_numbers=_seat_numbers(args.seats),
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -51,7 +51,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         booking_ref=args.booking,
         amount_cents=parse_money_cents(args.amount),
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -62,7 +62,7 @@ def _release(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         booking_ref=args.booking,
         codes=args.codes.split(",") if args.codes else None,
         reason=args.reason or "released by holder",
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -71,7 +71,7 @@ def _booking(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _map(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return seats.seat_map(store, args.service, on=_on(args))
+    return seats.seat_map(store, args.service, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

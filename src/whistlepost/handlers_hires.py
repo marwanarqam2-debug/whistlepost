@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import hires
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -27,16 +27,16 @@ def _book(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _arrive(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return hires.arrive_hire(store, args.actor, args.hire, on=_on(args))
+    return hires.arrive_hire(store, args.actor, args.hire, on=optional_on(args))
 
 
 def _return(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return hires.return_hire(store, args.actor, args.hire, on=_on(args))
+    return hires.return_hire(store, args.actor, args.hire, on=optional_on(args))
 
 
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return hires.cancel_hire(
-        store, args.actor, args.hire, reason=args.reason, on=_on(args)
+        store, args.actor, args.hire, reason=args.reason, on=optional_on(args)
     )
 
 

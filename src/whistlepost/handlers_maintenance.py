@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import maintenance
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -20,7 +20,7 @@ def _defect_report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             severity=args.severity,
             locomotive=args.locomotive,
             vehicle=args.vehicle,
-            reported_on=_on(args),
+            reported_on=optional_on(args),
         )
     }
 
@@ -45,7 +45,7 @@ def _defect_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.id,
             args.status,
             resolution=args.resolution or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -87,7 +87,7 @@ def _job_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.id,
             args.status,
-            on=_on(args),
+            on=optional_on(args),
             cost_cents=parse_money_cents(args.cost) if args.cost else None,
             next_exam_due=parse_date(args.next_exam_due)
             if args.next_exam_due
@@ -103,7 +103,7 @@ def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             from_date=parse_date(args.from_date),
             to_date=parse_date(args.to_date),
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 

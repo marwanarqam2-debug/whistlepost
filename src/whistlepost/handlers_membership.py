@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import membership
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -47,7 +47,7 @@ def _join(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             email=args.email or "",
             people=args.people,
             gift_aid=args.gift_aid,
-            on=_on(args),
+            on=optional_on(args),
             code=args.code,
         )
     }
@@ -59,27 +59,33 @@ def _member_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             status=args.status,
             expiring_within_days=args.expiring_days,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
 
 def _member_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"member": membership.show_member(store, args.ref, on=_on(args))}
+    return {"member": membership.show_member(store, args.ref, on=optional_on(args))}
 
 
 def _renew(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"member": membership.renew(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "member": membership.renew(store, args.actor, args.ref, on=optional_on(args))
+    }
 
 
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "member": membership.cancel_member(store, args.actor, args.ref, on=_on(args))
+        "member": membership.cancel_member(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
     }
 
 
 def _lapse(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"lapse_sweep": membership.lapse_sweep(store, args.actor, on=_on(args))}
+    return {
+        "lapse_sweep": membership.lapse_sweep(store, args.actor, on=optional_on(args))
+    }
 
 
 def _donate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -92,7 +98,7 @@ def _donate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             member=args.member,
             purpose=args.purpose,
             gift_aid=True if args.gift_aid else None,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -103,7 +109,7 @@ def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             from_date=parse_date(args.from_date),
             to_date=parse_date(args.to_date),
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 

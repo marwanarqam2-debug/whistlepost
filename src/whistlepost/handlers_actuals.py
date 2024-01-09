@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import actuals
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -17,7 +17,7 @@ def _record(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.service,
-            on=_on(args),
+            on=optional_on(args),
             outcome=args.outcome,
             actual_depart_min=(
                 parse_time_minutes(args.depart) if args.depart else None
@@ -32,7 +32,7 @@ def _record(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"actual": actuals.show_actual(store, args.service, on=_on(args))}
+    return {"actual": actuals.show_actual(store, args.service, on=optional_on(args))}
 
 
 def _amend(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -41,7 +41,7 @@ def _amend(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.service,
-            on=_on(args),
+            on=optional_on(args),
             actual_depart_min=(
                 parse_time_minutes(args.depart) if args.depart else None
             ),
@@ -59,7 +59,7 @@ def _delay_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.service,
-            on=_on(args),
+            on=optional_on(args),
             minutes=args.minutes,
             cause_code=args.cause,
             station_ref=args.station,
@@ -69,7 +69,7 @@ def _delay_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _delays(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"delays": actuals.list_delays(store, args.service, on=_on(args))}
+    return {"delays": actuals.list_delays(store, args.service, on=optional_on(args))}
 
 
 def _missing(store: Store, args: argparse.Namespace) -> dict[str, Any]:

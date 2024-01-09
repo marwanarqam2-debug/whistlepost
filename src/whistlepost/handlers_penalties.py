@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import penalties
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -18,7 +19,7 @@ def _inspect(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             service_ref=args.service,
             inspector_ref=args.inspector,
             passengers_checked=args.checked,
-            service_on=parse_date(args.on) if args.on else None,
+            service_on=optional_on(args),
             notes=args.notes or "",
         )
     }
@@ -38,7 +39,7 @@ def _issue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             reason=args.reason,
             fare_ref=args.fare,
             contact=args.contact or "",
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -48,17 +49,13 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         "notices": penalties.list_notices(
             store,
             status=args.status,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {
-        "notice": penalties.show_notice(
-            store, args.ref, on=parse_date(args.on) if args.on else None
-        )
-    }
+    return {"notice": penalties.show_notice(store, args.ref, on=optional_on(args))}
 
 
 def _appeal(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -68,7 +65,7 @@ def _appeal(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             reason=args.reason,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -81,7 +78,7 @@ def _decide(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             upheld=args.upheld,
             reason=args.reason,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -94,7 +91,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             amount_cents=parse_money_cents(args.amount),
             method=args.method,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -105,7 +102,7 @@ def _escalate(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -117,13 +114,13 @@ def _write_off(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             reason=args.reason,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _overdue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return penalties.overdue_notices(store, on=parse_date(args.on) if args.on else None)
+    return penalties.overdue_notices(store, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

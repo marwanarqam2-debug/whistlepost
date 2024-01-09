@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import crew
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date
 
@@ -29,13 +29,13 @@ def _person_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _person_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "people": crew.list_people(
-            store, status=args.status, kind=args.kind, on=_on(args)
+            store, status=args.status, kind=args.kind, on=optional_on(args)
         )
     }
 
 
 def _person_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"person": crew.show_person(store, args.ref, on=_on(args))}
+    return {"person": crew.show_person(store, args.ref, on=optional_on(args))}
 
 
 def _person_status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -88,7 +88,7 @@ def _roster_assign(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             service_ref=args.service,
             person_ref=args.person,
             role=args.role,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -100,13 +100,15 @@ def _roster_withdraw(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             service_ref=args.service,
             person_ref=args.person,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
 
 def _roster_service(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"roster": crew.roster_for_service(store, args.service, on=_on(args))}
+    return {
+        "roster": crew.roster_for_service(store, args.service, on=optional_on(args))
+    }
 
 
 def _roster_person(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -123,7 +125,7 @@ def _roster_person(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _expiring(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "expiring": crew.expiring_competencies(
-            store, within_days=args.within_days, on=_on(args)
+            store, within_days=args.within_days, on=optional_on(args)
         )
     }
 

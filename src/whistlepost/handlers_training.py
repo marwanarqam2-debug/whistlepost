@@ -7,7 +7,7 @@ from typing import Any
 
 from . import training
 from .crew import ROLES
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -63,7 +63,7 @@ def _session_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _enrol(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "session": training.enrol(
-            store, args.actor, args.ref, person_ref=args.person, on=_on(args)
+            store, args.actor, args.ref, person_ref=args.person, on=optional_on(args)
         )
     }
 
@@ -85,14 +85,16 @@ def _assess(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             person_ref=args.person,
             result=args.result,
             score=args.score,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
 
 def _complete(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
-        "session": training.complete_session(store, args.actor, args.ref, on=_on(args))
+        "session": training.complete_session(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
     }
 
 

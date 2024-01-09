@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import incidents
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -30,7 +30,7 @@ def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             reported_by=args.reported_by,
             description=args.description or "",
             immediate_action=args.immediate_action or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -62,7 +62,7 @@ def _status(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _notify(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "incident": incidents.notify_regulator(
-            store, args.actor, args.ref, on=_on(args)
+            store, args.actor, args.ref, on=optional_on(args)
         )
     }
 
@@ -74,7 +74,7 @@ def _close(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             root_cause=args.root_cause or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -108,7 +108,7 @@ def _action_add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _actions(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "actions": incidents.list_actions(
-            store, overdue_only=args.overdue, on=_on(args)
+            store, overdue_only=args.overdue, on=optional_on(args)
         )
     }
 
@@ -120,14 +120,14 @@ def _action_done(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.action_id,
             completion=args.completion or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
 
 def _defect(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return incidents.raise_defect(
-        store, args.actor, args.ref, title=args.title, on=_on(args)
+        store, args.actor, args.ref, title=args.title, on=optional_on(args)
     )
 
 
@@ -137,7 +137,7 @@ def _summary(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             from_date=parse_date(args.from_date),
             to_date=parse_date(args.to_date),
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 

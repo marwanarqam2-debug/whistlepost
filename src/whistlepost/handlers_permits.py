@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import permits
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -20,7 +20,7 @@ def _briefing_record(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             instructor_ref=args.instructor,
             briefed_on=parse_date(args.date),
             contact=args.contact or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -60,7 +60,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             amount_cents=parse_money_cents(args.amount),
             method=args.method,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -68,7 +68,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "permit": permits.cancel_permit(
-            store, args.actor, args.ref, reason=args.reason, on=_on(args)
+            store, args.actor, args.ref, reason=args.reason, on=optional_on(args)
         )
     }
 

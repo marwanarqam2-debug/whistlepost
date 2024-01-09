@@ -8,7 +8,7 @@ from typing import Any
 
 from . import expenses
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -35,7 +35,7 @@ def _submit(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             category=args.category,
             description=args.description,
             incurred_on=parse_date(args.incurred),
-            submitted_on=_on(args),
+            submitted_on=optional_on(args),
             amount_cents=(
                 parse_money_cents(args.amount) if args.amount is not None else None
             ),
@@ -69,7 +69,7 @@ def _approve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
                 parse_money_cents(args.amount) if args.amount is not None else None
             ),
             reason=args.reason or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -77,7 +77,7 @@ def _approve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _reject(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "claim": expenses.reject_claim(
-            store, args.actor, args.ref, reason=args.reason, on=_on(args)
+            store, args.actor, args.ref, reason=args.reason, on=optional_on(args)
         )
     }
 
@@ -85,7 +85,7 @@ def _reject(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "claim": expenses.pay_claim(
-            store, args.actor, args.ref, method=args.method, on=_on(args)
+            store, args.actor, args.ref, method=args.method, on=optional_on(args)
         )
     }
 

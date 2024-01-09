@@ -6,14 +6,13 @@ import argparse
 from typing import Any
 
 from . import cycles
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
 
 def _availability(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return cycles.availability(
-        store, args.service, on=parse_date(args.on) if args.on else None
-    )
+    return cycles.availability(store, args.service, on=optional_on(args))
 
 
 def _reserve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -26,7 +25,7 @@ def _reserve(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             alight_station=args.alight,
             item_kind=args.kind,
             quantity=args.quantity,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
             notes=args.notes or "",
         )
     }
@@ -37,7 +36,7 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         "reservations": cycles.list_reservations(
             store,
             status=args.status,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -54,7 +53,7 @@ def _pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             amount_cents=parse_money_cents(args.amount),
             method=args.method,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -65,7 +64,7 @@ def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -78,7 +77,7 @@ def _status(status: str) -> Any:
                 args.actor,
                 args.ref,
                 status=status,
-                on=parse_date(args.on) if args.on else None,
+                on=optional_on(args),
             )
         }
 

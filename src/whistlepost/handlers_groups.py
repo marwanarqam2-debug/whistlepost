@@ -7,7 +7,7 @@ from typing import Any
 
 from . import groups
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date
 
@@ -34,7 +34,7 @@ def _create(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             reserved_vehicle=args.vehicle,
             notes=args.notes or "",
             service_date=parse_date(args.service_date) if args.service_date else None,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -63,27 +63,37 @@ def _amend(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _deposit(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"group": groups.request_deposit(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "group": groups.request_deposit(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
+    }
 
 
 def _confirm(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"group": groups.confirm_group(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "group": groups.confirm_group(store, args.actor, args.ref, on=optional_on(args))
+    }
 
 
 def _complete(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"group": groups.complete_group(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "group": groups.complete_group(
+            store, args.actor, args.ref, on=optional_on(args)
+        )
+    }
 
 
 def _cancel(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "group": groups.cancel_group(
-            store, args.actor, args.ref, on=_on(args), reason=args.reason or ""
+            store, args.actor, args.ref, on=optional_on(args), reason=args.reason or ""
         )
     }
 
 
 def _sweep(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"expired": groups.expire_holds(store, args.actor, on=_on(args))}
+    return {"expired": groups.expire_holds(store, args.actor, on=optional_on(args))}
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

@@ -7,7 +7,7 @@ from typing import Any
 
 from . import ftr
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -44,7 +44,7 @@ def _exam(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         vehicle_ref=args.vehicle,
         exam_type=args.type,
         exam_min=parse_time_minutes(args.at) if args.at else 6 * 60,
-        on=_on(args),
+        on=optional_on(args),
         notes=args.notes or "",
     )
 
@@ -63,12 +63,12 @@ def _check(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         store,
         locomotive_ref=args.locomotive,
         vehicle_ref=args.vehicle,
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = ftr.ftr_due(store, on=_on(args))
+    rows = ftr.ftr_due(store, on=optional_on(args))
     return {"due": rows, "count": len(rows)}
 
 
@@ -77,7 +77,7 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         store,
         locomotive_ref=args.locomotive,
         vehicle_ref=args.vehicle,
-        on=_on(args),
+        on=optional_on(args),
         result=args.result,
     )
     return {"exams": rows, "count": len(rows)}

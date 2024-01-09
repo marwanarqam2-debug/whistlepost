@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import billing
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -63,7 +63,7 @@ def _invoice_line(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _invoice_issue(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return {
         "invoice": billing.issue_invoice(
-            store, args.actor, args.ref, on=_on(args), due_days=args.due_days
+            store, args.actor, args.ref, on=optional_on(args), due_days=args.due_days
         )
     }
 
@@ -77,7 +77,7 @@ def _invoice_pay(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             amount_cents=parse_money_cents(args.amount),
             method=args.method,
             reference=args.reference or "",
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -97,13 +97,13 @@ def _invoice_list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             status=args.status,
             customer=args.customer,
             overdue_only=args.overdue,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
 
 def _invoice_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"invoice": billing.show_invoice(store, args.ref, on=_on(args))}
+    return {"invoice": billing.show_invoice(store, args.ref, on=optional_on(args))}
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -112,7 +112,7 @@ def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             from_date=parse_date(args.from_date),
             to_date=parse_date(args.to_date),
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 

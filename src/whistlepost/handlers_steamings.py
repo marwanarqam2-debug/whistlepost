@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from . import steamings
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_km_metres, parse_time_minutes
 
@@ -20,7 +20,7 @@ def _light_up(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         fireman_ref=args.fireman,
         purpose=args.purpose,
         lit_up_min=parse_time_minutes(args.at),
-        on=_on(args),
+        on=optional_on(args),
     )
 
 
@@ -49,17 +49,17 @@ def _washout(store: Store, args: argparse.Namespace) -> dict[str, Any]:
         args.actor,
         locomotive_ref=args.locomotive,
         washed_by_ref=args.by,
-        washed_on=_on(args),
+        washed_on=optional_on(args),
         notes=args.notes or "",
     )
 
 
 def _check(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return steamings.check_steaming(store, args.locomotive, on=_on(args))
+    return steamings.check_steaming(store, args.locomotive, on=optional_on(args))
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    rows = steamings.washouts_due(store, on=_on(args))
+    rows = steamings.washouts_due(store, on=optional_on(args))
     return {"due": rows, "count": len(rows)}
 
 
@@ -67,7 +67,7 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     rows = steamings.list_steamings(
         store,
         locomotive_ref=args.locomotive,
-        on=_on(args),
+        on=optional_on(args),
         status=args.status,
     )
     return {"steamings": rows, "count": len(rows)}

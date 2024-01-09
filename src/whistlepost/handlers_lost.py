@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import lost
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -19,7 +20,7 @@ def _add(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             description=args.description,
             found_by=args.found_by,
             storage_station_ref=args.stored_at,
-            found_on=parse_date(args.on) if args.on else None,
+            found_on=optional_on(args),
             found_where=args.where,
             service_ref=args.service,
             service_on=parse_date(args.service_on) if args.service_on else None,
@@ -36,17 +37,13 @@ def _list(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             status=args.status,
             category=args.category,
             storage_station_ref=args.stored_at,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
 
 def _show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {
-        "item": lost.show_item(
-            store, args.ref, on=parse_date(args.on) if args.on else None
-        )
-    }
+    return {"item": lost.show_item(store, args.ref, on=optional_on(args))}
 
 
 def _transfer(store: Store, args: argparse.Namespace) -> dict[str, Any]:
@@ -56,7 +53,7 @@ def _transfer(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             args.station,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 
@@ -103,7 +100,7 @@ def _claim(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.ref,
             claimant_name=args.claimant,
             id_type=args.id_type,
-            claimed_on=parse_date(args.on) if args.on else None,
+            claimed_on=optional_on(args),
             customer_ref=args.customer,
             enquiry_ref=args.enquiry,
         )
@@ -117,7 +114,7 @@ def _dispose(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             args.actor,
             args.ref,
             method=args.method,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
             proceeds_cents=parse_money_cents(args.proceeds or "0"),
             notes=args.notes or "",
         )
@@ -125,7 +122,7 @@ def _dispose(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _due(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return lost.disposal_due(store, on=parse_date(args.on) if args.on else None)
+    return lost.disposal_due(store, on=optional_on(args))
 
 
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:

@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from . import shifts, timetable
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_time_minutes
 
@@ -65,7 +66,7 @@ def _complete(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             store,
             args.actor,
             args.ref,
-            on=parse_date(args.on) if args.on else None,
+            on=optional_on(args),
         )
     }
 

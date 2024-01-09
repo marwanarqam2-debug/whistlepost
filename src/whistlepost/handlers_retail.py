@@ -7,7 +7,7 @@ from typing import Any
 
 from . import retail
 from .errors import ValidationError
-from .handler_helpers import optional_on as _on
+from .handler_helpers import optional_on
 from .store import Store
 from .values import parse_date, parse_money_cents
 
@@ -79,7 +79,7 @@ def _receive(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             unit_cost_cents=(
                 parse_money_cents(args.unit_cost) if args.unit_cost else None
             ),
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -93,7 +93,7 @@ def _adjust(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             delta=args.delta,
             reason=args.reason,
             wastage=args.wastage,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
@@ -107,13 +107,15 @@ def _sale(store: Store, args: argparse.Namespace) -> dict[str, Any]:
             lines=_parse_lines(args.lines),
             member=args.member,
             payment_method=args.method,
-            on=_on(args),
+            on=optional_on(args),
         )
     }
 
 
 def _refund(store: Store, args: argparse.Namespace) -> dict[str, Any]:
-    return {"sale": retail.refund_sale(store, args.actor, args.ref, on=_on(args))}
+    return {
+        "sale": retail.refund_sale(store, args.actor, args.ref, on=optional_on(args))
+    }
 
 
 def _sales(store: Store, args: argparse.Namespace) -> dict[str, Any]:
