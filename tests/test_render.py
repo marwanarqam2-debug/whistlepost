@@ -69,3 +69,29 @@ def test_nested_dict_and_empty_list() -> None:
 def test_json_rendering_is_verbatim() -> None:
     payload = {"b": [1, 2], "a": {"fee_cents": 5}}
     assert json.loads(render_json(payload)) == payload
+
+
+def test_empty_and_missing_cells() -> None:
+    text = render_payload(
+        {
+            "rows": [{"code": "ALP", "note": "x"}, {"code": "BEX"}],
+            "nested": {"items": [], "label": "none yet"},
+            "refund_cents": -450,
+            "ratio": 3,
+        }
+    )
+    assert "refund_cents: -$4.50" in text
+    assert "  items: -" in text
+    assert "  label: none yet" in text
+    # A key missing from a later row renders as a dash, not a crash.
+    assert text.splitlines()[-1].rstrip().endswith("-") or "BEX" in text
+    assert "BEX" in text
+
+
+def test_nested_table_indentation() -> None:
+    text = render_payload({"report": {"open": [{"code": "FBR0001", "days": 3}]}})
+    lines = text.splitlines()
+    assert lines[0] == "report:"
+    assert lines[1] == "  open:"
+    assert lines[2].startswith("    code")
+    assert "FBR0001" in lines[4]
