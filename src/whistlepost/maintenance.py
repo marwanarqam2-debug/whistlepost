@@ -21,9 +21,11 @@ from typing import Any
 
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import check_transition, require_actor
-from .stock import get_locomotive, get_vehicle
+from .stock import get_locomotive, get_vehicle, open_blocking_defects
 from .store import Store, now_iso
 from .values import format_money, require_int_range, require_text
+
+__all__ = ["open_blocking_defects"]
 
 SEVERITIES = ("minor", "major", "safety")
 DEFECT_STATUSES: dict[str, tuple[str, ...]] = {
@@ -54,19 +56,6 @@ def _asset(
 
 def _asset_columns(kind: str, asset_id: int) -> tuple[int | None, int | None]:
     return (asset_id, None) if kind == "locomotive" else (None, asset_id)
-
-
-def open_blocking_defects(
-    store: Store, kind: str, asset_id: int
-) -> list[dict[str, Any]]:
-    """Open major/safety defects that stop this asset running."""
-    column = "locomotive_id" if kind == "locomotive" else "vehicle_id"
-    return store.all(
-        f"SELECT * FROM defects WHERE {column} = ?"  # noqa: S608
-        " AND status IN ('open', 'in_progress')"
-        " AND severity IN ('major', 'safety') ORDER BY id",
-        (asset_id,),
-    )
 
 
 def get_defect(store: Store, defect_id: int) -> dict[str, Any]:

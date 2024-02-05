@@ -224,15 +224,30 @@ def show_locomotive(
     return _loco_view(store, get_locomotive(store, ref), on or date.today())
 
 
-def _blocking_defect_reasons(store: Store, column: str, asset_id: int) -> list[str]:
-    """Open major/safety defects (schema v6) bar entering service."""
-    rows = store.all(
-        f"SELECT title, severity FROM defects WHERE {column} = ?"  # noqa: S608
+def open_blocking_defects(
+    store: Store, kind: str, asset_id: int
+) -> list[dict[str, Any]]:
+    """Open major/safety defects that stop this asset running.
+
+    The one definition of "blocking": stock status changes, formation
+    fitness and steamings all ask here, so the rule cannot drift.
+    ``kind`` is ``locomotive`` or ``vehicle``; the column name is a
+    closed literal chosen from those two, never caller text.
+    """
+    column = "locomotive_id" if kind == "locomotive" else "vehicle_id"
+    return store.all(
+        f"SELECT * FROM defects WHERE {column} = ?"  # noqa: S608
         " AND status IN ('open', 'in_progress')"
         " AND severity IN ('major', 'safety') ORDER BY id",
         (asset_id,),
     )
-    return [f"open {r['severity']} defect: {r['title']}" for r in rows]
+
+
+def _blocking_defect_reasons(store: Store, kind: str, asset_id: int) -> list[str]:
+    return [
+        f"open {r['severity']} defect: {r['title']}"
+        for r in open_blocking_defects(store, kind, asset_id)
+    ]
 
 
 def set_locomotive_status(
@@ -251,7 +266,7 @@ def set_locomotive_status(
         if status == "operational":
             probe = {**row, "status": "operational"}
             reasons = locomotive_fitness(probe, on)
-            reasons += _blocking_defect_reasons(store, "locomotive_id", row["id"])
+            reasons += _blocking_defect_reasons(store, "locomotive", int(row["id"]))
             if reasons:
                 raise FitnessError(
                     f"locomotive {row['number']} cannot enter service: "
@@ -414,7 +429,7 @@ def set_vehicle_status(
         check_transition("vehicle", row["status"], status, STOCK_STATUSES)
         if status == "operational":
             reasons = vehicle_fitness({**row, "status": "operational"}, on)
-            reasons += _blocking_defect_reasons(store, "vehicle_id", row["id"])
+            reasons += _blocking_defect_reasons(store, "vehicle", int(row["id"]))
             if reasons:
                 raise FitnessError(
                     f"vehicle {row['number']} cannot enter service: "
