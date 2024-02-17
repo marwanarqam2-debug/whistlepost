@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.66.0 - 2026-12-24
+
+- Quality round from the 0.46.0 grade findings, verified against the
+  current tree: pip-audit in CI, Dependabot, `.env.example`,
+  `WHISTLEPOST_DB` and the architecture section in the README, the
+  expanded SECURITY.md and direct render tests were already in place
+  and are unchanged
+- What remained is now done: every handler parses `--on` through the
+  one `optional_on` helper -- the `_on` alias in 34 modules and the
+  inline `parse_date(args.on) if args.on else None` variant in 12
+  more are gone -- and "blocking defect" has a single definition in
+  `stock.open_blocking_defects`, shared by stock status changes,
+  formation fitness and steamings instead of two copies of the query
+- Direct tests for `handler_helpers.optional_on` and for render edge
+  cases (missing cells, nested tables, negative money)
+
 ## 0.65.0 - 2026-12-24
 
 - Boundary runs stand on one side of a section between mileposts or around a station, never overlapping on a side; what lies beyond sets the inspection clock -- livestock or a public footpath quarterly, ordinary runs half-yearly, hedges yearly
