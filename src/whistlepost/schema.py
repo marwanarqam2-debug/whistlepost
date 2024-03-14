@@ -3841,6 +3841,101 @@ CREATE INDEX idx_boundary_breaches ON boundary_breaches(run_id, status);
 CREATE INDEX idx_boundary_runs ON boundary_runs(section_id, side, from_m);
 """
 
+_MIGRATION_65 = """
+-- The permanent way book: track lengths on a section between
+-- mileposts, walked on a clock set by rail, sleepers and age.
+-- Inspections measure gauge, twist, broken sleepers and head wear
+-- and derive the verdict, a failure raising a defect at once;
+-- defect severity derives the section restriction, and works
+-- counted in metres or sleepers close the defect they were
+-- planned for and leave the length owing a re-inspection.
+CREATE TABLE track_lengths (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    from_m INTEGER NOT NULL CHECK (from_m >= 0),
+    to_m INTEGER NOT NULL CHECK (to_m > from_m),
+    rail_profile TEXT NOT NULL CHECK (rail_profile IN
+        ('bs75r', 'bs80a', 'bs95r', 'bs113a', 'uic54', 'uic60')),
+    joints TEXT NOT NULL CHECK (joints IN ('jointed', 'welded')),
+    sleepers TEXT NOT NULL CHECK (sleepers IN
+        ('timber', 'concrete', 'steel', 'composite')),
+    ballast TEXT NOT NULL CHECK (ballast IN
+        ('clean', 'fouled', 'ash', 'earth')),
+    installed_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('active', 'lifted')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (installed_on <= registered_on)
+);
+CREATE TABLE track_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    length_id INTEGER NOT NULL REFERENCES track_lengths(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    gauge_mm INTEGER NOT NULL CHECK (gauge_mm BETWEEN 1400 AND 1500),
+    twist_mm INTEGER NOT NULL DEFAULT 0 CHECK (twist_mm >= 0),
+    broken_sleepers INTEGER NOT NULL DEFAULT 0
+        CHECK (broken_sleepers >= 0),
+    head_wear_mm INTEGER NOT NULL DEFAULT 0 CHECK (head_wear_mm >= 0),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (verdict <> 'fail' OR note <> '')
+);
+CREATE TABLE track_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    length_id INTEGER NOT NULL REFERENCES track_lengths(id),
+    inspection_id INTEGER REFERENCES track_inspections(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('broken_rail', 'rail_crack', 'gauge_wide', 'gauge_tight',
+         'twist', 'dipped_joint', 'sleeper_rot', 'ballast_fouling',
+         'other')),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK (kind <> 'broken_rail' OR severity = 'critical'),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE track_works (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    length_id INTEGER NOT NULL REFERENCES track_lengths(id),
+    defect_id INTEGER REFERENCES track_defects(id),
+    lead_id INTEGER REFERENCES people(id),
+    contractor TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL CHECK (kind IN
+        ('rerail', 'resleeper', 'tamp', 'ballast_clean', 'joint_weld',
+         'gauge_correct', 'other')),
+    metres INTEGER NOT NULL DEFAULT 0 CHECK (metres >= 0),
+    sleepers INTEGER NOT NULL DEFAULT 0 CHECK (sleepers >= 0),
+    description TEXT NOT NULL,
+    planned_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'cancelled')),
+    completed_on TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    outcome_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((lead_id IS NULL) <> (contractor = '')),
+    CHECK ((kind = 'resleeper') = (sleepers > 0)),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE INDEX idx_track_inspections ON track_inspections(length_id, on_date);
+CREATE INDEX idx_track_defects ON track_defects(length_id, status);
+CREATE INDEX idx_track_lengths ON track_lengths(section_id, from_m);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -3906,6 +4001,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (62, _MIGRATION_62),
     (63, _MIGRATION_63),
     (64, _MIGRATION_64),
+    (65, _MIGRATION_65),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4085,5 +4181,9 @@ TABLES: tuple[str, ...] = (
     "boundary_inspections",
     "boundary_breaches",
     "boundary_renewals",
+    "track_lengths",
+    "track_inspections",
+    "track_defects",
+    "track_works",
     "audit_log",
 )
