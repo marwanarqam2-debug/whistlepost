@@ -77,6 +77,7 @@ from . import (
     handlers_tenancies,
     handlers_tickets,
     handlers_timetable,
+    handlers_track,
     handlers_training,
     handlers_trains,
     handlers_vegetation,
@@ -156,6 +157,7 @@ _REGISTRARS = (
     handlers_signalling.register,
     handlers_earthworks.register,
     handlers_fencing.register,
+    handlers_track.register,
 )
 
 
