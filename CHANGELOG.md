@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.67.0 - 2026-12-24
+
+- Track lengths stand on one section between mileposts with a rail profile, joint and sleeper kind and ballast state, never overlapping; what they are made of and how old they are set the walking clock -- jointed timber monthly, welded concrete quarterly, anything over forty years monthly again
+- Inspections measure gauge against the 1435 standard, twist, broken sleepers and head wear and derive the verdict from the worst measure; a failure raises a defect of the kind the worst measure names, critical when two measures fail
+- Defect severity derives its due date and the section restriction -- critical closes the section, major caps speed at 10 km/h, minor at 20, tightest open defect wins; a broken rail is critical by definition and welded rail has no joint to dip
+- Works are counted in metres, or in sleepers for re-sleepering, never more than the length holds; completing the work planned for a defect closes it, ballast cleaning and joint welding change the length itself, and the length then owes a re-inspection
+
 ## 0.66.0 - 2026-12-24
 
 - Quality round from the 0.46.0 grade findings, verified against the
