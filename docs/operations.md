@@ -433,3 +433,10 @@ Register with `fencing add S1-UP 'Meadow boundary' --kind stock_fence --section 
 Inspect with `fencing inspect S1-UP --by PW01 --gaps 1 --note TEXT`: the verdict is derived from gaps, broken posts and gate security against what lies beyond, and a failure raises a breach at once.
 Report with `fencing breach S1-UP --kind livestock_escape --severity critical --description TEXT --by PW01`, make safe with `fencing temporary FBR0001 --by PW01 --note TEXT` and close with `fencing repair FBR0001 --by PW01 --cost-cents 36000 --note TEXT`; a temporary fix never closes a breach.
 Plan renewal with `fencing plan S1-UP --kind renewal --metres 800 --description TEXT --planned DATE --contractor FenceCo` and `fencing complete FRN0001 --by PW01 --cost-cents 960000 --note TEXT`; **`fencing integrity S1`** answers whether a section's boundary is secure, and `fencing due`/`fencing report` name overdue inspections, breaches awaiting permanent repair and cost per metre.
+
+## Permanent way
+
+Register with `track add S1-A 'Alport straight' --section S1 --from-m 0 --to-m 3200 --rail bs95r --ballast fouled --installed 1980-05-01`; lengths may not overlap on a section.
+Inspect with `track inspect S1-A --by PW01 --gauge-mm 1455 --twist-mm 20 --note TEXT`: gauge, twist, broken sleepers and head wear derive the verdict, and a failure raises a defect at once.
+Report with `track defect S1-A --kind dipped_joint --severity minor --description TEXT --by PW01`; severity derives the due date and the section restriction.
+Plan with `track plan S1-A --kind resleeper --sleepers 240 --defect TDF0001 --lead PW01 --planned DATE --description TEXT` and `track complete TWK0001 --by PW01 --cost-cents 1200000 --note TEXT`; **`track restriction S1`** answers what the track allows, and `track due`/`track report` name overdue walks, lengths owing re-inspection and cost per metre.
