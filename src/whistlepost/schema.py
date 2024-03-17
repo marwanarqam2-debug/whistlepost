@@ -3936,6 +3936,102 @@ CREATE INDEX idx_track_defects ON track_defects(length_id, status);
 CREATE INDEX idx_track_lengths ON track_lengths(section_id, from_m);
 """
 
+_MIGRATION_66 = """
+-- Fire safety: equipment standing at a station, on a locomotive
+-- or in a vehicle, each kind on its own routine and service
+-- clocks.  A failed check raises a defect at once, a discharge
+-- takes an extinguisher out of use until a service check passes
+-- it back, and station drills derive their verdict from who got
+-- out and how long it took.
+CREATE TABLE fire_equipment (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('extinguisher_water', 'extinguisher_foam', 'extinguisher_co2',
+         'extinguisher_dry_powder', 'extinguisher_wet_chemical',
+         'alarm_point', 'emergency_light', 'hose_reel', 'fire_blanket',
+         'sand_bucket')),
+    station_id INTEGER REFERENCES stations(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    location_note TEXT NOT NULL DEFAULT '',
+    capacity TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('active', 'discharged', 'withdrawn')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NOT NULL) + (locomotive_id IS NOT NULL)
+        + (vehicle_id IS NOT NULL) = 1),
+    CHECK (locomotive_id IS NULL OR kind NOT IN
+        ('extinguisher_water', 'extinguisher_foam',
+         'extinguisher_wet_chemical')),
+    CHECK (kind <> 'hose_reel' OR station_id IS NOT NULL)
+);
+CREATE TABLE fire_checks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    equipment_id INTEGER NOT NULL REFERENCES fire_equipment(id),
+    kind TEXT NOT NULL CHECK (kind IN ('routine', 'service')),
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    checked_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result <> 'fail' OR note <> '')
+);
+CREATE TABLE fire_discharges (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    equipment_id INTEGER NOT NULL REFERENCES fire_equipment(id),
+    reason TEXT NOT NULL CHECK (reason IN
+        ('fire', 'training', 'accidental', 'fault')),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    note TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE fire_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    equipment_id INTEGER NOT NULL REFERENCES fire_equipment(id),
+    check_id INTEGER REFERENCES fire_checks(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    remedied_by_id INTEGER REFERENCES people(id),
+    remedy_note TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE fire_drills (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    scenario TEXT NOT NULL CHECK (scenario IN
+        ('station_building', 'train_at_platform', 'loco_shed',
+         'cafe_kitchen', 'workshop', 'other')),
+    led_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    people_present INTEGER NOT NULL CHECK (people_present > 0),
+    people_evacuated INTEGER NOT NULL
+        CHECK (people_evacuated BETWEEN 0 AND people_present),
+    evacuation_minutes INTEGER NOT NULL CHECK (evacuation_minutes >= 0),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (verdict <> 'fail' OR note <> '')
+);
+CREATE INDEX idx_fire_checks ON fire_checks(equipment_id, kind, on_date);
+CREATE INDEX idx_fire_defects ON fire_defects(equipment_id, status);
+CREATE INDEX idx_fire_drills ON fire_drills(station_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4002,6 +4098,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (63, _MIGRATION_63),
     (64, _MIGRATION_64),
     (65, _MIGRATION_65),
+    (66, _MIGRATION_66),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4185,5 +4282,10 @@ TABLES: tuple[str, ...] = (
     "track_inspections",
     "track_defects",
     "track_works",
+    "fire_equipment",
+    "fire_checks",
+    "fire_discharges",
+    "fire_defects",
+    "fire_drills",
     "audit_log",
 )
