@@ -41,6 +41,7 @@ from . import (
     handlers_expenses,
     handlers_feedback,
     handlers_fencing,
+    handlers_fire,
     handlers_ftr,
     handlers_fuel,
     handlers_giftaid,
@@ -158,6 +159,7 @@ _REGISTRARS = (
     handlers_earthworks.register,
     handlers_fencing.register,
     handlers_track.register,
+    handlers_fire.register,
 )
 
 
