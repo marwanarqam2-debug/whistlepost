@@ -440,3 +440,10 @@ Register with `track add S1-A 'Alport straight' --section S1 --from-m 0 --to-m 3
 Inspect with `track inspect S1-A --by PW01 --gauge-mm 1455 --twist-mm 20 --note TEXT`: gauge, twist, broken sleepers and head wear derive the verdict, and a failure raises a defect at once.
 Report with `track defect S1-A --kind dipped_joint --severity minor --description TEXT --by PW01`; severity derives the due date and the section restriction.
 Plan with `track plan S1-A --kind resleeper --sleepers 240 --defect TDF0001 --lead PW01 --planned DATE --description TEXT` and `track complete TWK0001 --by PW01 --cost-cents 1200000 --note TEXT`; **`track restriction S1`** answers what the track allows, and `track due`/`track report` name overdue walks, lengths owing re-inspection and cost per metre.
+
+## Fire safety
+
+Register with `fire add EXT-ALP-1 --kind extinguisher_foam --station ALP --location 'booking hall' --capacity 9l`, or `--locomotive 7802` / `--vehicle NUMBER` for stock.
+Check with `fire check EXT-ALP-1 --kind routine --result pass --by FS01` and `--kind service`; a failed check needs `--note TEXT` and raises a defect at once.
+Record use with `fire discharge EXT-7802 --reason fire --by FS01 --note TEXT`; only a passed service check returns it to use. Close defects with `fire remedy FDF0001 --by FS01 --note TEXT --cost-cents 4500`.
+Drill with `fire drill ALP --scenario station_building --by FS01 --present 42 --evacuated 42 --minutes 4`; **`fire readiness ALP`** answers whether a station could deal with a fire today, and `fire due`/`fire report` name overdue checks, discharged extinguishers and stations not ready.
