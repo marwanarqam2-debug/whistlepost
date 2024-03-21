@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.68.0 - 2026-12-24
+
+- Fire equipment stands at a station, on a locomotive or in a vehicle, and the kind must suit the place -- water, foam and wet-chemical extinguishers are not carried on a locomotive, and a hose reel is plumbed in at a station
+- Each kind keeps its own clocks: extinguishers looked at monthly and serviced yearly, alarm points tested weekly, emergency lights monthly and yearly; a failed check raises a defect at once, major when a service fails
+- An extinguisher discharged on a fire, in training or by accident is out of use until a service check passes it back; defects carry severity-derived due dates and close only with a named remedy and its cost
+- Station drills derive their verdict from who got out and how long it took -- everyone out in six minutes passes, ten is an advisory, anyone left inside fails and owes a written follow-up; a station is ready when its equipment is in date, its defects closed and its last drill passed in time
+
 ## 0.67.0 - 2026-12-24
 
 - Track lengths stand on one section between mileposts with a rail profile, joint and sleeper kind and ballast state, never overlapping; what they are made of and how old they are set the walking clock -- jointed timber monthly, welded concrete quarterly, anything over forty years monthly again
