@@ -83,6 +83,7 @@ from . import (
     handlers_trains,
     handlers_vegetation,
     handlers_vouchers,
+    handlers_waste,
     handlers_water,
     handlers_weather,
     handlers_yard,
@@ -160,6 +161,7 @@ _REGISTRARS = (
     handlers_fencing.register,
     handlers_track.register,
     handlers_fire.register,
+    handlers_waste.register,
 )
 
 
