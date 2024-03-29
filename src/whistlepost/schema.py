@@ -4032,6 +4032,67 @@ CREATE INDEX idx_fire_defects ON fire_defects(equipment_id, status);
 CREATE INDEX idx_fire_drills ON fire_drills(station_id, on_date);
 """
 
+_MIGRATION_67 = """
+CREATE TABLE waste_streams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('general', 'recycling', 'glass', 'metal', 'wood', 'green',
+         'food', 'ash', 'oil', 'batteries', 'electrical', 'hazardous')),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    container TEXT NOT NULL CHECK (container IN
+        ('skip', 'bin', 'drum', 'tank', 'cage', 'bay')),
+    capacity_kg INTEGER NOT NULL CHECK (capacity_kg > 0),
+    max_storage_days INTEGER NOT NULL CHECK (max_storage_days > 0),
+    status TEXT NOT NULL CHECK (status IN ('active', 'closed')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (category NOT IN ('oil', 'batteries', 'hazardous')
+        OR container IN ('drum', 'tank', 'cage'))
+);
+CREATE TABLE waste_carriers (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    licence_no TEXT NOT NULL,
+    licence_expires TEXT NOT NULL,
+    hazardous_licensed INTEGER NOT NULL DEFAULT 0
+        CHECK (hazardous_licensed IN (0, 1)),
+    status TEXT NOT NULL CHECK (status IN ('active', 'suspended', 'closed')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE waste_deposits (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    stream_id INTEGER NOT NULL REFERENCES waste_streams(id),
+    kg INTEGER NOT NULL CHECK (kg > 0),
+    deposited_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    source_note TEXT NOT NULL DEFAULT '',
+    contaminated INTEGER NOT NULL DEFAULT 0 CHECK (contaminated IN (0, 1)),
+    created_at TEXT NOT NULL,
+    CHECK (contaminated = 0 OR source_note <> '')
+);
+CREATE TABLE waste_collections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    stream_id INTEGER NOT NULL REFERENCES waste_streams(id),
+    carrier_id INTEGER NOT NULL REFERENCES waste_carriers(id),
+    kg INTEGER NOT NULL CHECK (kg > 0),
+    on_date TEXT NOT NULL,
+    consignment_note TEXT NOT NULL DEFAULT '',
+    destination TEXT NOT NULL,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    ticket_ref TEXT NOT NULL DEFAULT '',
+    contaminated INTEGER NOT NULL DEFAULT 0 CHECK (contaminated IN (0, 1)),
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_waste_deposits ON waste_deposits(stream_id, on_date);
+CREATE INDEX idx_waste_collections ON waste_collections(stream_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4099,6 +4160,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (64, _MIGRATION_64),
     (65, _MIGRATION_65),
     (66, _MIGRATION_66),
+    (67, _MIGRATION_67),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4287,5 +4349,9 @@ TABLES: tuple[str, ...] = (
     "fire_discharges",
     "fire_defects",
     "fire_drills",
+    "waste_streams",
+    "waste_carriers",
+    "waste_deposits",
+    "waste_collections",
     "audit_log",
 )
