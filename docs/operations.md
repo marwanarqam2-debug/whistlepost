@@ -447,3 +447,20 @@ Register with `fire add EXT-ALP-1 --kind extinguisher_foam --station ALP --locat
 Check with `fire check EXT-ALP-1 --kind routine --result pass --by FS01` and `--kind service`; a failed check needs `--note TEXT` and raises a defect at once.
 Record use with `fire discharge EXT-7802 --reason fire --by FS01 --note TEXT`; only a passed service check returns it to use. Close defects with `fire remedy FDF0001 --by FS01 --note TEXT --cost-cents 4500`.
 Drill with `fire drill ALP --scenario station_building --by FS01 --present 42 --evacuated 42 --minutes 4`; **`fire readiness ALP`** answers whether a station could deal with a fire today, and `fire due`/`fire report` name overdue checks, discharged extinguishers and stations not ready.
+
+## Waste
+
+Commands: `waste add
+status
+carrier-add
+carrier-status
+carrier-renew
+deposit
+collect
+list
+carriers
+show
+due
+report`.
+A stream closes only when empty; a carrier licence renewal must extend the expiry.
+Hazardous categories are oil, batteries and hazardous; recyclable categories are recycling, glass, metal, wood and green, counted only when the collected load was clean.
