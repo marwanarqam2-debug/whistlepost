@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.69.0 - 2026-12-24
+
+- Waste streams stand at a station in a container suited to the category -- oil, batteries and hazardous waste sealed in a drum, tank or cage, food waste lidded -- each with a capacity deposits may not exceed and a storage clock by kind, from fourteen days for food to a quarter for oil
+- Carriers are registered with their licence number and expiry; a collection by a suspended carrier or one whose licence has lapsed is refused, and hazardous waste moves only with a hazardous-licensed carrier and a consignment note number
+- Deposits record who put what in and from where; a contaminated deposit in a recycling stream flags the whole load, so the collection is recorded as contaminated and the recycling rate derived in the report tells the truth
+- The due list names containers near full or past their storage limit and carrier licences expiring within sixty days; the report totals deposited and collected kilograms and cost by category
+
 ## 0.68.0 - 2026-12-24
 
 - Fire equipment stands at a station, on a locomotive or in a vehicle, and the kind must suit the place -- water, foam and wet-chemical extinguishers are not carried on a locomotive, and a hose reel is plumbed in at a station
