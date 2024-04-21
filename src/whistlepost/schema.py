@@ -4093,6 +4093,86 @@ CREATE INDEX idx_waste_deposits ON waste_deposits(stream_id, on_date);
 CREATE INDEX idx_waste_collections ON waste_collections(stream_id, on_date);
 """
 
+_MIGRATION_68 = """
+CREATE TABLE radio_sets (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('handset', 'base', 'mobile', 'repeater')),
+    station_id INTEGER REFERENCES stations(id),
+    channel INTEGER NOT NULL DEFAULT 1 CHECK (channel BETWEEN 1 AND 16),
+    serial TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('in_service', 'faulty', 'withdrawn')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (kind NOT IN ('base', 'repeater') OR station_id IS NOT NULL)
+);
+CREATE TABLE radio_checks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    set_id INTEGER NOT NULL REFERENCES radio_sets(id),
+    checked_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    signal_bars INTEGER CHECK (signal_bars BETWEEN 0 AND 5),
+    battery_percent INTEGER CHECK (battery_percent BETWEEN 0 AND 100),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result = 'pass' OR note <> ''),
+    CHECK (result <> 'pass' OR signal_bars IS NULL OR signal_bars > 0)
+);
+CREATE TABLE radio_faults (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    set_id INTEGER NOT NULL REFERENCES radio_sets(id),
+    check_id INTEGER REFERENCES radio_checks(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    remedied_by_id INTEGER REFERENCES people(id),
+    remedy_note TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE radio_issues (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    set_id INTEGER NOT NULL REFERENCES radio_sets(id),
+    holder_id INTEGER NOT NULL REFERENCES people(id),
+    out_on TEXT NOT NULL,
+    returned_on TEXT,
+    condition_in TEXT CHECK (condition_in IN
+        ('good', 'damaged', 'flat_battery')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (returned_on IS NULL OR returned_on >= out_on),
+    CHECK ((returned_on IS NULL) = (condition_in IS NULL))
+);
+CREATE TABLE radio_coverage (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    set_id INTEGER REFERENCES radio_sets(id),
+    tested_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    signal_bars INTEGER NOT NULL CHECK (signal_bars BETWEEN 0 AND 5),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (signal_bars > 1 OR note <> '')
+);
+CREATE INDEX idx_radio_checks ON radio_checks(set_id, on_date);
+CREATE INDEX idx_radio_faults ON radio_faults(set_id, status);
+CREATE INDEX idx_radio_issues ON radio_issues(set_id, returned_on);
+CREATE INDEX idx_radio_coverage ON radio_coverage(section_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4161,6 +4241,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (65, _MIGRATION_65),
     (66, _MIGRATION_66),
     (67, _MIGRATION_67),
+    (68, _MIGRATION_68),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4353,5 +4434,10 @@ TABLES: tuple[str, ...] = (
     "waste_carriers",
     "waste_deposits",
     "waste_collections",
+    "radio_sets",
+    "radio_checks",
+    "radio_faults",
+    "radio_issues",
+    "radio_coverage",
     "audit_log",
 )
