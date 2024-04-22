@@ -66,6 +66,7 @@ from . import (
     handlers_penalties,
     handlers_permits,
     handlers_ppe,
+    handlers_radio,
     handlers_readiness,
     handlers_reconciliation,
     handlers_retail,
@@ -162,6 +163,7 @@ _REGISTRARS = (
     handlers_track.register,
     handlers_fire.register,
     handlers_waste.register,
+    handlers_radio.register,
 )
 
 
