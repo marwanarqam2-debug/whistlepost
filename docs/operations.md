@@ -464,3 +464,21 @@ due
 report`.
 A stream closes only when empty; a carrier licence renewal must extend the expiry.
 Hazardous categories are oil, batteries and hazardous; recyclable categories are recycling, glass, metal, wood and green, counted only when the collected load was clean.
+
+## Radios
+
+Commands: `radio add
+status
+check
+fault
+remedy
+issue
+return
+coverage
+list
+show
+coverage-report
+due
+report`.
+A set withdraws only when it is not issued out and carries no open fault.
+Checks run weekly; coverage tests half-yearly per section.
