@@ -482,3 +482,13 @@ due
 report`.
 A set withdraws only when it is not issued out and carries no open fault.
 Checks run weekly; coverage tests half-yearly per section.
+
+## Turntables
+
+Turntables and traversers are registered at a station with kind, drive, deck length and capacity; fitness is derived from inspection age, open defects and lockouts.
+turntable add
+turntable inspect
+turntable defect / remedy
+turntable lockout / release
+turntable turn --loco CODE --operator CODE
+turntable list / show / due / report
