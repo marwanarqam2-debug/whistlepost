@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.70.0 - 2026-12-24
+
+- Radio sets are registered by kind -- handset, base, mobile, repeater -- with channel and home station; base and repeater sets are fixed at a station, and two base sets may not work one channel at one station
+- Fitness is derived: in service, a passed check within the week, no open fault, and a handset battery worth starting a shift with; only fit handsets are issued, to one named person at a time
+- A failed check or a set returned damaged raises a fault at once with a severity-derived due date; remedying the fault is not enough -- the set returns to service only when a check proves the repair
+- Coverage is tested section by section; one bar or none is a dead spot recorded with where the signal died, the latest test is the verdict, and a section untested for half a year owes a retest
+
 ## 0.69.0 - 2026-12-24
 
 - Waste streams stand at a station in a container suited to the category -- oil, batteries and hazardous waste sealed in a drum, tank or cage, food waste lidded -- each with a capacity deposits may not exceed and a storage clock by kind, from fourteen days for food to a quarter for oil
