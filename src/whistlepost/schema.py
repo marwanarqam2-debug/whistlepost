@@ -4173,6 +4173,98 @@ CREATE INDEX idx_radio_issues ON radio_issues(set_id, returned_on);
 CREATE INDEX idx_radio_coverage ON radio_coverage(section_id, on_date);
 """
 
+_MIGRATION_69 = """
+CREATE TABLE turntables (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN ('turntable', 'traverser')),
+    drive TEXT NOT NULL CHECK (drive IN ('manual', 'vacuum', 'electric')),
+    deck_length_mm INTEGER NOT NULL
+        CHECK (deck_length_mm BETWEEN 3000 AND 40000),
+    capacity_kg INTEGER NOT NULL
+        CHECK (capacity_kg BETWEEN 5000 AND 300000),
+    built_year INTEGER CHECK (built_year BETWEEN 1800 AND 2100),
+    status TEXT NOT NULL CHECK (status IN
+        ('in_service', 'out_of_service', 'withdrawn')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE turntable_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    table_id INTEGER NOT NULL REFERENCES turntables(id),
+    inspected_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    verdict TEXT NOT NULL
+        CHECK (verdict IN ('pass', 'pass_with_defects', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (verdict = 'pass' OR note <> '')
+);
+CREATE TABLE turntable_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    table_id INTEGER NOT NULL REFERENCES turntables(id),
+    inspection_id INTEGER REFERENCES turntable_inspections(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    remedied_by_id INTEGER REFERENCES people(id),
+    remedy_note TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE turntable_lockouts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    table_id INTEGER NOT NULL REFERENCES turntables(id),
+    locked_by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL,
+    starts_on TEXT NOT NULL,
+    ends_on TEXT,
+    released_on TEXT,
+    released_by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL,
+    CHECK (ends_on IS NULL OR ends_on >= starts_on),
+    CHECK (released_on IS NULL OR released_on >= starts_on),
+    CHECK ((released_on IS NULL) = (released_by_id IS NULL))
+);
+CREATE TABLE turntable_movements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    table_id INTEGER NOT NULL REFERENCES turntables(id),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    operator_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    loco_length_mm INTEGER NOT NULL
+        CHECK (loco_length_mm BETWEEN 2000 AND 40000),
+    loco_weight_kg INTEGER NOT NULL CHECK (loco_weight_kg > 0),
+    clearance_mm INTEGER NOT NULL CHECK (clearance_mm >= 0),
+    turned_degrees INTEGER NOT NULL
+        CHECK (turned_degrees BETWEEN 1 AND 360),
+    wind_kmh INTEGER CHECK (wind_kmh BETWEEN 0 AND 200),
+    from_road TEXT NOT NULL DEFAULT '',
+    to_road TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (clearance_mm >= 300 OR note <> '')
+);
+CREATE INDEX idx_turntable_inspections
+    ON turntable_inspections(table_id, on_date);
+CREATE INDEX idx_turntable_defects ON turntable_defects(table_id, status);
+CREATE INDEX idx_turntable_lockouts
+    ON turntable_lockouts(table_id, starts_on);
+CREATE INDEX idx_turntable_movements
+    ON turntable_movements(table_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4242,6 +4334,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (66, _MIGRATION_66),
     (67, _MIGRATION_67),
     (68, _MIGRATION_68),
+    (69, _MIGRATION_69),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4439,5 +4532,10 @@ TABLES: tuple[str, ...] = (
     "radio_faults",
     "radio_issues",
     "radio_coverage",
+    "turntables",
+    "turntable_inspections",
+    "turntable_defects",
+    "turntable_lockouts",
+    "turntable_movements",
     "audit_log",
 )
