@@ -4265,6 +4265,95 @@ CREATE INDEX idx_turntable_movements
     ON turntable_movements(table_id, on_date);
 """
 
+_MIGRATION_70 = """
+CREATE TABLE lifting_equipment (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('mobile_crane', 'gantry', 'jib_crane', 'chain_block',
+         'sling', 'shackle')),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    swl_kg INTEGER NOT NULL CHECK (swl_kg BETWEEN 10 AND 200000),
+    rated_radius_m INTEGER CHECK (rated_radius_m BETWEEN 1 AND 100),
+    max_radius_m INTEGER CHECK (max_radius_m BETWEEN 1 AND 100),
+    serial TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('in_service', 'faulty', 'withdrawn')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((kind IN ('mobile_crane', 'jib_crane'))
+        = (rated_radius_m IS NOT NULL AND max_radius_m IS NOT NULL)),
+    CHECK (max_radius_m IS NULL OR rated_radius_m IS NULL
+        OR max_radius_m >= rated_radius_m)
+);
+CREATE TABLE lifting_exams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    equipment_id INTEGER NOT NULL REFERENCES lifting_equipment(id),
+    examined_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result = 'pass' OR note <> '')
+);
+CREATE TABLE lifting_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    equipment_id INTEGER NOT NULL REFERENCES lifting_equipment(id),
+    exam_id INTEGER REFERENCES lifting_exams(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    remedied_by_id INTEGER REFERENCES people(id),
+    remedy_note TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE lifting_lifts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    equipment_id INTEGER NOT NULL REFERENCES lifting_equipment(id),
+    second_equipment_id INTEGER REFERENCES lifting_equipment(id),
+    load_description TEXT NOT NULL,
+    load_kg INTEGER NOT NULL CHECK (load_kg BETWEEN 1 AND 200000),
+    radius_m INTEGER CHECK (radius_m BETWEEN 1 AND 100),
+    derated_swl_kg INTEGER NOT NULL CHECK (derated_swl_kg > 0),
+    second_derated_swl_kg INTEGER CHECK (second_derated_swl_kg > 0),
+    plan_ref TEXT NOT NULL DEFAULT '',
+    appointed_person_id INTEGER NOT NULL REFERENCES people(id),
+    operator_id INTEGER NOT NULL REFERENCES people(id),
+    planned_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'completed', 'aborted', 'cancelled')),
+    outcome_on TEXT,
+    outcome_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (appointed_person_id <> operator_id),
+    CHECK (second_equipment_id IS NULL
+        OR second_equipment_id <> equipment_id),
+    CHECK ((second_equipment_id IS NULL)
+        = (second_derated_swl_kg IS NULL)),
+    CHECK (second_equipment_id IS NULL OR plan_ref <> ''),
+    CHECK (load_kg <= 5000 OR plan_ref <> ''),
+    CHECK ((status IN ('completed', 'aborted', 'cancelled'))
+        = (outcome_on IS NOT NULL)),
+    CHECK (status NOT IN ('aborted', 'cancelled')
+        OR outcome_reason <> ''),
+    CHECK (outcome_on IS NULL OR outcome_on >= planned_on)
+);
+CREATE INDEX idx_lifting_exams ON lifting_exams(equipment_id, on_date);
+CREATE INDEX idx_lifting_defects ON lifting_defects(equipment_id, status);
+CREATE INDEX idx_lifting_lifts ON lifting_lifts(equipment_id, planned_on);
+CREATE INDEX idx_lifting_lifts_status ON lifting_lifts(status, planned_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4335,6 +4424,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (67, _MIGRATION_67),
     (68, _MIGRATION_68),
     (69, _MIGRATION_69),
+    (70, _MIGRATION_70),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4537,5 +4627,9 @@ TABLES: tuple[str, ...] = (
     "turntable_defects",
     "turntable_lockouts",
     "turntable_movements",
+    "lifting_equipment",
+    "lifting_exams",
+    "lifting_defects",
+    "lifting_lifts",
     "audit_log",
 )
