@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.71.0 - 2026-12-24
+
+- Turntables and traversers stand at a station by kind and drive -- manual, vacuum or electric -- with a deck length and a capacity in tonnes; one live table of a kind per station
+- Fitness is derived: in service, inspected within half a year and not failed, no open major or critical defect, and no lockout in force; a failed inspection raises a defect and takes the table out, and only a passed inspection proves it back
+- Turning checks the locomotive as presented against the deck and its registered weight against capacity, tight clearance needs a named banksman, the operator holds shunter competency in date, and wind limits bind manual and vacuum drives
+- Lockouts block turning and withdrawal and may be open-ended; the due list names unfit tables, inspections falling due and overdue defects, and the report counts movements and the busiest table
+
 ## 0.70.0 - 2026-12-24
 
 - Radio sets are registered by kind -- handset, base, mobile, repeater -- with channel and home station; base and repeater sets are fixed at a station, and two base sets may not work one channel at one station
