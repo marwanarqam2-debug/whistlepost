@@ -52,6 +52,7 @@ from . import (
     handlers_infrastructure,
     handlers_insurance,
     handlers_keys,
+    handlers_lifting,
     handlers_line,
     handlers_lost,
     handlers_maintenance,
@@ -166,6 +167,7 @@ _REGISTRARS = (
     handlers_waste.register,
     handlers_radio.register,
     handlers_turntables.register,
+    handlers_lifting.register,
 )
 
 
