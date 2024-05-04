@@ -492,3 +492,13 @@ turntable defect / remedy
 turntable lockout / release
 turntable turn --loco CODE --operator CODE
 turntable list / show / due / report
+
+## Lifting equipment
+
+Lifting equipment is registered with SWL and, for cranes, radius limits; exams, defects and planned lifts follow the load chart.
+lifting add
+lifting exam
+lifting defect / remedy
+lifting plan --load TEXT --load-kg N --appointed CODE --operator CODE
+lifting complete / abort / cancel
+lifting list / show / lifts / due / report
