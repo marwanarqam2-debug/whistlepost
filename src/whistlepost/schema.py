@@ -4354,6 +4354,92 @@ CREATE INDEX idx_lifting_lifts ON lifting_lifts(equipment_id, planned_on);
 CREATE INDEX idx_lifting_lifts_status ON lifting_lifts(status, planned_on);
 """
 
+_MIGRATION_71 = """
+CREATE TABLE lamps (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('tail', 'head', 'signal', 'hand', 'platform')),
+    power TEXT NOT NULL CHECK (power IN ('oil', 'electric')),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('in_service', 'out_of_service', 'withdrawn')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE lamp_services (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lamp_id INTEGER NOT NULL REFERENCES lamps(id),
+    serviced_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    fuel_level_ml INTEGER CHECK (fuel_level_ml BETWEEN 0 AND 1500),
+    battery_percent INTEGER CHECK (battery_percent BETWEEN 0 AND 100),
+    wick_trimmed INTEGER NOT NULL DEFAULT 0 CHECK (wick_trimmed IN (0, 1)),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result = 'pass' OR note <> ''),
+    CHECK (fuel_level_ml IS NULL OR battery_percent IS NULL)
+);
+CREATE TABLE lamp_defects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lamp_id INTEGER NOT NULL REFERENCES lamps(id),
+    service_id INTEGER REFERENCES lamp_services(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    severity TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'remedied')),
+    remedied_on TEXT,
+    remedied_by_id INTEGER REFERENCES people(id),
+    remedy_note TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK ((status = 'remedied') = (remedied_on IS NOT NULL))
+);
+CREATE TABLE lamp_issues (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lamp_id INTEGER NOT NULL REFERENCES lamps(id),
+    holder_id INTEGER NOT NULL REFERENCES people(id),
+    service_id INTEGER REFERENCES services(id),
+    fuel_ml INTEGER NOT NULL DEFAULT 0 CHECK (fuel_ml >= 0),
+    out_on TEXT NOT NULL,
+    returned_on TEXT,
+    condition_in TEXT CHECK (condition_in IN
+        ('good', 'damaged', 'empty', 'flat_battery')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (returned_on IS NULL OR returned_on >= out_on),
+    CHECK ((returned_on IS NULL) = (condition_in IS NULL))
+);
+CREATE TABLE lamp_fuel_ledger (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN ('delivery', 'issue')),
+    delta_ml INTEGER NOT NULL CHECK (delta_ml <> 0),
+    lamp_issue_id INTEGER REFERENCES lamp_issues(id),
+    recorded_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'delivery' OR delta_ml > 0),
+    CHECK (kind <> 'issue' OR delta_ml < 0),
+    CHECK ((kind = 'issue') = (lamp_issue_id IS NOT NULL))
+);
+CREATE INDEX idx_lamp_services ON lamp_services(lamp_id, on_date);
+CREATE INDEX idx_lamp_defects ON lamp_defects(lamp_id, status);
+CREATE INDEX idx_lamp_issues ON lamp_issues(lamp_id, returned_on);
+CREATE INDEX idx_lamp_issues_service ON lamp_issues(service_id, returned_on);
+CREATE INDEX idx_lamp_fuel_ledger ON lamp_fuel_ledger(station_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4425,6 +4511,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (68, _MIGRATION_68),
     (69, _MIGRATION_69),
     (70, _MIGRATION_70),
+    (71, _MIGRATION_71),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4631,5 +4718,10 @@ TABLES: tuple[str, ...] = (
     "lifting_exams",
     "lifting_defects",
     "lifting_lifts",
+    "lamps",
+    "lamp_services",
+    "lamp_defects",
+    "lamp_issues",
+    "lamp_fuel_ledger",
     "audit_log",
 )
