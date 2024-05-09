@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.72.0 - 2026-12-25
+
+- Lifting kit is registered at a station by kind -- mobile and jib cranes, gantry, chain block, slings and shackles -- each with its safe working load, and cranes with rated and maximum radius
+- Thorough examinations run on kind clocks, accessories half-yearly and cranes yearly; fitness is derived from an in-date passed exam and no open major or critical defect, and a remedy alone does not restore kit until an exam proves it
+- A crane derates with radius by its load chart and is refused beyond maximum radius; a planned lift names an appointed person who is not the operator, needs a written plan over five tonnes, tandem or near the limit, and tandem lifts share the load between two fit cranes at one station
+- Completing a lift re-checks fitness on the day; the due list names unfit kit, exams falling due and stale planned lifts, and the report totals kilograms lifted
+
 ## 0.71.0 - 2026-12-24
 
 - Turntables and traversers stand at a station by kind and drive -- manual, vacuum or electric -- with a deck length and a capacity in tonnes; one live table of a kind per station
