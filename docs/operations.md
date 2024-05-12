@@ -502,3 +502,14 @@ lifting defect / remedy
 lifting plan --load TEXT --load-kg N --appointed CODE --operator CODE
 lifting complete / abort / cancel
 lifting list / show / lifts / due / report
+
+## Lamp room
+
+The lamp room registers lamps by kind and power; services, defects, issues and the paraffin ledger keep every lamp accounted for.
+lamp add
+lamp service
+lamp defect / remedy
+lamp issue --to CODE [--service CODE]
+lamp return
+lamp fuel-deliver / fuel
+lamp list / show / due / report
