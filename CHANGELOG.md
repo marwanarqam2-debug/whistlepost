@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.73.0 - 2026-12-25
+
+- Lamps stand in the lamp room by kind -- tail, head, signal, hand and platform -- oil or electric, each at its home station with a service clock by kind
+- Fitness is derived: in service, a passed service in date with wick trimmed and fuel or battery worth the trip, and no open defect; a failed service raises a defect and only a passed service proves the lamp back
+- Only fit lamps are issued, to one named holder and optionally to a train, one tail and one head lamp per service, and platform lamps never leave; issuing an oil lamp draws its top-up from the home station paraffin ledger, and short stock blocks the issue
+- Returns record condition -- damaged raises a defect, empty or flat takes the lamp out until serviced; deliveries credit the ledger with cost, and the due list names unfit lamps and low paraffin
+
 ## 0.72.0 - 2026-12-25
 
 - Lifting kit is registered at a station by kind -- mobile and jib cranes, gantry, chain block, slings and shackles -- each with its safe working load, and cranes with rated and maximum radius
