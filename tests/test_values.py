@@ -14,6 +14,7 @@ from whistlepost.values import (
     parse_money_cents,
     parse_time_minutes,
     parse_tonnes_kg,
+    require_choice,
     require_int_range,
     require_text,
 )
@@ -84,3 +85,9 @@ def test_int_range_and_gradient() -> None:
     assert format_gradient(75) == "1 in 75"
     assert gradient_percent(0) == 0.0
     assert gradient_percent(50) == 2.0
+
+
+def test_require_choice() -> None:
+    assert require_choice("oil", ("oil", "electric"), "power") == "oil"
+    with pytest.raises(ValidationError, match="power must be one of oil, electric"):
+        require_choice("steam", ("oil", "electric"), "power")

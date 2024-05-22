@@ -114,6 +114,17 @@ def require_text(text: str, *, what: str, max_len: int = 200) -> str:
     return value
 
 
+def require_choice(value: str, choices: tuple[str, ...], what: str) -> str:
+    """Return ``value`` if it is one of ``choices``, else refuse it.
+
+    The one shared spelling of the enum check every domain needs, so
+    the error wording cannot drift between modules.
+    """
+    if value not in choices:
+        raise ValidationError(f"{what} must be one of {', '.join(choices)}")
+    return value
+
+
 def require_int_range(value: int, *, what: str, low: int, high: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValidationError(f"{what} must be an integer")

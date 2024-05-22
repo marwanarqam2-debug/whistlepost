@@ -32,13 +32,12 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section, get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
-from .values import normalize_code, require_int_range, require_text
+from .store import Store, lookup_code_or_id, next_code, now_iso
+from .values import normalize_code, require_choice, require_int_range, require_text
 
 KINDS = ("handset", "base", "mobile", "repeater")
 STATUSES: dict[str, tuple[str, ...]] = {
@@ -52,12 +51,6 @@ CHECK_INTERVAL_DAYS = 7
 COVERAGE_INTERVAL_DAYS = 182
 MIN_BATTERY_PERCENT = 20
 DEAD_SPOT_MAX_BARS = 1
-
-
-def _require_choice(value: str, choices: tuple[str, ...], what: str) -> str:
-    if value not in choices:
-        raise ValidationError(f"{what} must be one of {', '.join(choices)}")
-    return value
 
 
 def get_set(store: Store, ref: str | int) -> dict[str, Any]:
@@ -189,7 +182,7 @@ def add_set(
 ) -> dict[str, Any]:
     actor = require_actor(actor)
     code = normalize_code(code, what="radio set code")
-    _require_choice(kind, KINDS, "kind")
+    require_choice(kind, KINDS, "kind")
     channel = require_int_range(channel, what="channel", low=1, high=16)
     if kind in ("base", "repeater") and station_ref is None:
         raise ValidationError(f"a {kind} set is fixed at a station; name it")
@@ -332,7 +325,7 @@ def record_check(
     note: str = "",
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(result, ("pass", "fail"), "check result")
+    require_choice(result, ("pass", "fail"), "check result")
     if signal_bars is not None:
         signal_bars = require_int_range(signal_bars, what="signal_bars", low=0, high=5)
     if battery_percent is not None:
@@ -406,7 +399,7 @@ def report_fault(
     on: date | None = None,
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(severity, SEVERITIES, "severity")
+    require_choice(severity, SEVERITIES, "severity")
     description = require_text(description, what="fault description", max_len=500)
     on = on or date.today()
     with store.write():
@@ -533,7 +526,7 @@ def return_set(
     note: str = "",
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(condition_in, ("good", "damaged", "flat_battery"), "condition")
+    require_choice(condition_in, ("good", "damaged", "flat_battery"), "condition")
     on = on or date.today()
     if condition_in == "damaged" and not note.strip():
         raise ValidationError("a set returned damaged says what is damaged")
@@ -662,11 +655,11 @@ def list_sets(
     clauses: list[str] = []
     params: list[Any] = []
     if status is not None:
-        _require_choice(status, tuple(STATUSES), "status")
+        require_choice(status, tuple(STATUSES), "status")
         clauses.append("status = ?")
         params.append(status)
     if kind is not None:
-        _require_choice(kind, KINDS, "kind")
+        require_choice(kind, KINDS, "kind")
         clauses.append("kind = ?")
         params.append(kind)
     if station_ref is not None:

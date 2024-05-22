@@ -25,11 +25,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import check_transition, require_actor
 from .stock import locomotive_fitness, vehicle_fitness
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import require_text
 
 STATUSES: dict[str, tuple[str, ...]] = {

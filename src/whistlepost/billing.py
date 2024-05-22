@@ -19,7 +19,7 @@ from typing import Any
 from .errors import ConflictError, NotFoundError, TransitionError, ValidationError
 from .mutations import check_transition, require_actor
 from .schema import INVOICE_SOURCE_TYPES
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import format_money, normalize_code, require_int_range, require_text
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -34,17 +34,6 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "void": (),
 }
 DEFAULT_DUE_DAYS = 14
-
-
-def next_code(store: Store, table: str, prefix: str) -> str:
-    row = store.one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
-    n = int(row["n"]) + 1 if row else 1
-    while store.one(
-        f"SELECT id FROM {table} WHERE code = ?",  # noqa: S608
-        (f"{prefix}{n:04d}",),
-    ):
-        n += 1
-    return f"{prefix}{n:04d}"
 
 
 def get_customer(store: Store, ref: str | int) -> dict[str, Any]:

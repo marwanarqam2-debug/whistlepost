@@ -23,13 +23,12 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section
 from .membership import add_months, get_member
 from .mutations import require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import require_text
 
 PERMIT_KINDS = ("day", "season")

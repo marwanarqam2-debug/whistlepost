@@ -25,11 +25,10 @@ from datetime import date
 from typing import Any
 
 from .appeals import get_appeal
-from .billing import next_code
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import format_money, require_int_range, require_text
 
 KINDS = ("boiler", "general", "intermediate", "cosmetic")

@@ -26,7 +26,6 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import (
     ConflictError,
@@ -36,7 +35,7 @@ from .errors import (
     conflict_or_validation,
 )
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .tickets import get_fare
 from .trains import get_service
 from .values import format_money, normalize_code, require_int_range, require_text

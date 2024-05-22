@@ -33,13 +33,12 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
-from .values import normalize_code, require_int_range, require_text
+from .store import Store, lookup_code_or_id, next_code, now_iso
+from .values import normalize_code, require_choice, require_int_range, require_text
 
 CATEGORIES = (
     "general",
@@ -83,12 +82,6 @@ CARRIER_STATUSES: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 FULL_THRESHOLD_PERCENT = 85
-
-
-def _require_choice(value: str, choices: tuple[str, ...], what: str) -> str:
-    if value not in choices:
-        raise ValidationError(f"{what} must be one of {', '.join(choices)}")
-    return value
 
 
 def get_stream(store: Store, ref: str | int) -> dict[str, Any]:
@@ -193,8 +186,8 @@ def add_stream(
     actor = require_actor(actor)
     code = normalize_code(code, what="waste stream code")
     name = require_text(name, what="name", max_len=200)
-    _require_choice(category, CATEGORIES, "category")
-    _require_choice(container, CONTAINERS, "container")
+    require_choice(category, CATEGORIES, "category")
+    require_choice(container, CONTAINERS, "container")
     capacity_kg = require_int_range(
         capacity_kg, what="capacity_kg", low=1, high=100_000
     )
@@ -584,11 +577,11 @@ def list_streams(
     clauses: list[str] = []
     params: list[Any] = []
     if status is not None:
-        _require_choice(status, tuple(STREAM_STATUSES), "status")
+        require_choice(status, tuple(STREAM_STATUSES), "status")
         clauses.append("status = ?")
         params.append(status)
     if category is not None:
-        _require_choice(category, CATEGORIES, "category")
+        require_choice(category, CATEGORIES, "category")
         clauses.append("category = ?")
         params.append(category)
     if station_ref is not None:
@@ -607,7 +600,7 @@ def list_carriers(
 ) -> list[dict[str, Any]]:
     on = on or date.today()
     if status is not None:
-        _require_choice(status, tuple(CARRIER_STATUSES), "status")
+        require_choice(status, tuple(CARRIER_STATUSES), "status")
         rows = store.all(
             "SELECT * FROM waste_carriers WHERE status = ? ORDER BY code", (status,)
         )

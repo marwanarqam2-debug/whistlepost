@@ -24,7 +24,7 @@ from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .line import get_station, sections_between
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import (
     formation_problems,
     formation_vehicles,
@@ -175,7 +175,7 @@ def create_charter(
                     f" not {party_size}"
                 )
             station_id = get_station(store, station)["id"]
-        code = billing.next_code(store, "charters", "CH")
+        code = next_code(store, "charters", "CH")
         charter_id = store.execute(
             "INSERT INTO charters (code, customer_id, kind, formation_id,"
             " locomotive_id, station_id, from_station_id, to_station_id,"

@@ -26,7 +26,7 @@ from . import billing, tickets
 from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .mutations import check_transition, require_actor
 from .stock import get_vehicle
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import formation_vehicles, get_formation, get_service
 from .values import format_money, format_time, normalize_code, require_int_range
 
@@ -291,7 +291,7 @@ def create_group(
             on + timedelta(days=1),
             min(on + timedelta(days=HOLD_DAYS), travel - timedelta(days=7)),
         )
-        code = billing.next_code(store, "group_bookings", "GRP")
+        code = next_code(store, "group_bookings", "GRP")
         group_id = store.execute(
             "INSERT INTO group_bookings (code, customer_id, service_id,"
             " organiser, paying_passengers, free_places, party_size,"

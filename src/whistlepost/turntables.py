@@ -34,14 +34,19 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person, require_competency
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive
-from .store import Store, lookup_code_or_id, now_iso
-from .values import format_tonnes, normalize_code, require_int_range, require_text
+from .store import Store, lookup_code_or_id, next_code, now_iso
+from .values import (
+    format_tonnes,
+    normalize_code,
+    require_choice,
+    require_int_range,
+    require_text,
+)
 
 KINDS = ("turntable", "traverser")
 DRIVES = ("manual", "vacuum", "electric")
@@ -58,12 +63,6 @@ INSPECTION_INTERVAL_DAYS = 182
 INSPECTION_DUE_SOON_DAYS = 30
 WIND_LIMIT_KMH: dict[str, int | None] = {"manual": 40, "vacuum": 65, "electric": None}
 TIGHT_CLEARANCE_MM = 300
-
-
-def _require_choice(value: str, choices: tuple[str, ...], what: str) -> str:
-    if value not in choices:
-        raise ValidationError(f"{what} must be one of {', '.join(choices)}")
-    return value
 
 
 def get_table(store: Store, ref: str | int) -> dict[str, Any]:
@@ -206,8 +205,8 @@ def add_table(
 ) -> dict[str, Any]:
     actor = require_actor(actor)
     code = normalize_code(code, what="turntable code")
-    _require_choice(kind, KINDS, "kind")
-    _require_choice(drive, DRIVES, "drive")
+    require_choice(kind, KINDS, "kind")
+    require_choice(drive, DRIVES, "drive")
     deck_length_mm = require_int_range(
         deck_length_mm, what="deck_length_mm", low=3_000, high=40_000
     )
@@ -364,7 +363,7 @@ def record_inspection(
     note: str = "",
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(verdict, VERDICTS, "inspection verdict")
+    require_choice(verdict, VERDICTS, "inspection verdict")
     on = on or date.today()
     if verdict == "fail" and not note.strip():
         raise ValidationError("a failed inspection says what failed")
@@ -430,7 +429,7 @@ def report_defect(
     on: date | None = None,
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(severity, SEVERITIES, "severity")
+    require_choice(severity, SEVERITIES, "severity")
     description = require_text(description, what="defect description", max_len=500)
     on = on or date.today()
     with store.write():
@@ -733,11 +732,11 @@ def list_tables(
     clauses: list[str] = []
     params: list[Any] = []
     if status is not None:
-        _require_choice(status, tuple(STATUSES), "status")
+        require_choice(status, tuple(STATUSES), "status")
         clauses.append("status = ?")
         params.append(status)
     if kind is not None:
-        _require_choice(kind, KINDS, "kind")
+        require_choice(kind, KINDS, "kind")
         clauses.append("kind = ?")
         params.append(kind)
     if station_ref is not None:

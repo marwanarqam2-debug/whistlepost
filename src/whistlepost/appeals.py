@@ -23,11 +23,10 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .errors import ConflictError, NotFoundError, ValidationError
 from .membership import GIFT_AID_PERCENT, get_member
 from .mutations import require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import (
     format_money,
     normalize_code,

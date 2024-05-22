@@ -26,14 +26,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import get_service
-from .values import normalize_code, require_int_range, require_text
+from .values import normalize_code, require_choice, require_int_range, require_text
 
 Ref = str | int
 KINDS = ("tail", "head", "signal", "hand", "platform")
@@ -52,12 +51,6 @@ ISSUE_FUEL_ML = {"tail": 250, "head": 250, "signal": 200, "hand": 150, "platform
 MIN_BATTERY_PERCENT = 20
 LOW_STOCK_ML = 2000
 CONDITIONS = ("good", "damaged", "empty", "flat_battery")
-
-
-def _require_choice(value: str, choices: tuple[str, ...], what: str) -> str:
-    if value not in choices:
-        raise ValidationError(f"{what} must be one of {', '.join(choices)}")
-    return value
 
 
 def get_lamp(store: Store, ref: Ref) -> dict[str, Any]:
@@ -197,8 +190,8 @@ def add_lamp(
 ) -> dict[str, Any]:
     actor = require_actor(actor)
     code = normalize_code(code, what="lamp code")
-    _require_choice(kind, KINDS, "kind")
-    _require_choice(power, POWERS, "power")
+    require_choice(kind, KINDS, "kind")
+    require_choice(power, POWERS, "power")
     registered_on = registered_on or date.today()
     with store.write():
         station_id = int(get_station(store, station_ref)["id"])
@@ -323,7 +316,7 @@ def record_service(
     note: str = "",
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(result, ("pass", "fail"), "service result")
+    require_choice(result, ("pass", "fail"), "service result")
     if fuel_level_ml is not None:
         fuel_level_ml = require_int_range(
             fuel_level_ml, what="fuel_level_ml", low=0, high=100_000
@@ -422,7 +415,7 @@ def report_defect(
     on: date | None = None,
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(severity, SEVERITIES, "severity")
+    require_choice(severity, SEVERITIES, "severity")
     description = require_text(description, what="defect description", max_len=500)
     on = on or date.today()
     with store.write():
@@ -733,7 +726,7 @@ def return_lamp(
     note: str = "",
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(condition_in, CONDITIONS, "condition")
+    require_choice(condition_in, CONDITIONS, "condition")
     on = on or date.today()
     if condition_in == "damaged" and not note.strip():
         raise ValidationError("a lamp returned damaged says what is damaged")
@@ -796,7 +789,7 @@ def list_lamps(
         (power, "power", POWERS),
     ):
         if value is not None:
-            _require_choice(value, choices, column)
+            require_choice(value, choices, column)
             clauses.append(f"{column} = ?")
             params.append(value)
     if station_ref is not None:

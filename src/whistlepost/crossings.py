@@ -23,12 +23,11 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section, get_station
 from .mutations import require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import normalize_code, require_int_range, require_text
 
 KINDS = ("manned", "automatic", "footpath", "accommodation")

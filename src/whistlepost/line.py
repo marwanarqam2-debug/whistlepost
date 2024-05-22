@@ -65,14 +65,24 @@ def _station_view(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _section_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
-    ends = {
-        r["id"]: r["code"]
-        for r in store.all(
-            "SELECT id, code FROM stations WHERE id IN (?, ?)",
-            (row["from_station_id"], row["to_station_id"]),
-        )
+def _station_codes(store: Store) -> dict[int, str]:
+    """Every station id -> code in one query, for list views."""
+    return {
+        int(r["id"]): str(r["code"]) for r in store.all("SELECT id, code FROM stations")
     }
+
+
+def _section_view(
+    store: Store, row: dict[str, Any], ends: dict[int, str] | None = None
+) -> dict[str, Any]:
+    if ends is None:
+        ends = {
+            r["id"]: r["code"]
+            for r in store.all(
+                "SELECT id, code FROM stations WHERE id IN (?, ?)",
+                (row["from_station_id"], row["to_station_id"]),
+            )
+        }
     minutes = row["length_m"] / 1000 / row["speed_limit_kmh"] * 60
     return {
         "id": row["id"],
@@ -310,7 +320,8 @@ def list_sections(store: Store, *, status: str | None = None) -> list[dict[str, 
         sql += " WHERE status = ?"
         params = (status,)
     sql += " ORDER BY code"
-    return [_section_view(store, row) for row in store.all(sql, params)]
+    ends = _station_codes(store)
+    return [_section_view(store, row, ends) for row in store.all(sql, params)]
 
 
 def show_section(store: Store, ref: str | int) -> dict[str, Any]:

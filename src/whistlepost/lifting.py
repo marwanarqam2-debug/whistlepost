@@ -27,14 +27,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
 from .membership import add_months
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
-from .values import normalize_code, require_int_range, require_text
+from .store import Store, lookup_code_or_id, next_code, now_iso
+from .values import normalize_code, require_choice, require_int_range, require_text
 
 KINDS = (
     "mobile_crane",
@@ -64,12 +63,6 @@ LIFT_STATUSES: dict[str, tuple[str, ...]] = {
 PLAN_LOAD_THRESHOLD_KG = 5000
 PLAN_UTILISATION_PERCENT = 90
 DUE_SOON_DAYS = 30
-
-
-def _require_choice(value: str, choices: tuple[str, ...], what: str) -> str:
-    if value not in choices:
-        raise ValidationError(f"{what} must be one of {', '.join(choices)}")
-    return value
 
 
 def get_equipment(store: Store, ref: str | int) -> dict[str, Any]:
@@ -217,7 +210,7 @@ def add_equipment(
 ) -> dict[str, Any]:
     actor = require_actor(actor)
     code = normalize_code(code, what="lifting equipment code")
-    _require_choice(kind, KINDS, "kind")
+    require_choice(kind, KINDS, "kind")
     swl_kg = require_int_range(swl_kg, what="swl_kg", low=10, high=200_000)
     if kind in CRANE_KINDS:
         if rated_radius_m is None or max_radius_m is None:
@@ -374,7 +367,7 @@ def record_exam(
     note: str = "",
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(result, ("pass", "fail"), "examination result")
+    require_choice(result, ("pass", "fail"), "examination result")
     on = on or date.today()
     if result == "fail" and not note.strip():
         raise ValidationError("a failed thorough examination says what failed")
@@ -438,7 +431,7 @@ def report_defect(
     on: date | None = None,
 ) -> dict[str, Any]:
     actor = require_actor(actor)
-    _require_choice(severity, SEVERITIES, "severity")
+    require_choice(severity, SEVERITIES, "severity")
     description = require_text(description, what="defect description", max_len=500)
     on = on or date.today()
     with store.write():
@@ -705,7 +698,7 @@ def finish_lift(
     always go through with a reason, whatever the equipment's state.
     """
     actor = require_actor(actor)
-    _require_choice(outcome, ("completed", "aborted", "cancelled"), "lift outcome")
+    require_choice(outcome, ("completed", "aborted", "cancelled"), "lift outcome")
     on = on or date.today()
     reason = reason.strip()[:300]
     if outcome in ("aborted", "cancelled") and not reason:
@@ -748,11 +741,11 @@ def list_equipment(
     clauses: list[str] = []
     params: list[Any] = []
     if status is not None:
-        _require_choice(status, tuple(STATUSES), "status")
+        require_choice(status, tuple(STATUSES), "status")
         clauses.append("status = ?")
         params.append(status)
     if kind is not None:
-        _require_choice(kind, KINDS, "kind")
+        require_choice(kind, KINDS, "kind")
         clauses.append("kind = ?")
         params.append(kind)
     if station_ref is not None:
@@ -825,7 +818,7 @@ def list_lifts(
     clauses: list[str] = []
     params: list[Any] = []
     if status is not None:
-        _require_choice(status, tuple(LIFT_STATUSES), "status")
+        require_choice(status, tuple(LIFT_STATUSES), "status")
         clauses.append("status = ?")
         params.append(status)
     if equipment_ref is not None:

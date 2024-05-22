@@ -25,7 +25,7 @@ from typing import Any
 from . import billing, crew, tickets, weather
 from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import formation_problems, get_formation, get_service
 from .values import (
     format_money,
@@ -266,7 +266,7 @@ def create_event(
                     f"customer {customer['code']} is {customer['status']}"
                 )
             organiser_id = customer["id"]
-        code = billing.next_code(store, "event_trains", "EVT")
+        code = next_code(store, "event_trains", "EVT")
         event_id = store.execute(
             "INSERT INTO event_trains (code, service_id, theme, title,"
             " organiser_customer_id, capacity, ticket_price_cents,"

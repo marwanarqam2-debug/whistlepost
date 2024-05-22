@@ -25,7 +25,6 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import ROLES, get_person, grant_competency
 from .errors import (
     ConflictError,
@@ -36,7 +35,7 @@ from .errors import (
 from .line import get_station
 from .membership import add_months
 from .mutations import require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import (
     format_time,
     normalize_code,

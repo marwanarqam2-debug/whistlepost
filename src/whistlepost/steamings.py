@@ -25,13 +25,12 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .maintenance import open_blocking_defects
 from .mutations import require_actor
 from .stock import get_locomotive, locomotive_fitness
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import format_time, require_int_range, require_text
 
 PURPOSES = ("service", "charter", "test", "light_engine", "footplate")

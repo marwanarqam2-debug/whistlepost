@@ -21,11 +21,11 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import get_customer, issue_charge_invoice, next_code
+from .billing import get_customer, issue_charge_invoice
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import format_money, require_int_range, require_text
 
 KINDS = (

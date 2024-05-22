@@ -23,11 +23,11 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import find_charge_invoice, get_customer, issue_charge_invoice, next_code
+from .billing import find_charge_invoice, get_customer, issue_charge_invoice
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import require_actor
 from .stock import get_locomotive
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import format_money, require_int_range, require_text
 
 DIRECTIONS = ("in", "out")

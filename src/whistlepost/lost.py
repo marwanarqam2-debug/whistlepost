@@ -30,7 +30,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import get_customer, next_code
+from .billing import get_customer
 from .errors import (
     ConflictError,
     FitnessError,
@@ -41,7 +41,7 @@ from .errors import (
 from .line import get_station
 from .mutations import require_actor
 from .stock import get_vehicle
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import get_service
 from .values import format_money, normalize_code, require_int_range, require_text
 

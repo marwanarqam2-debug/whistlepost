@@ -25,7 +25,6 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import (
     ConflictError,
@@ -36,7 +35,7 @@ from .errors import (
 )
 from .line import check_journey_stations, get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .tickets import get_booking
 from .trains import formation_vehicles, get_service
 from .values import format_time, require_int_range, require_text

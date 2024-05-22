@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import threading
 from collections.abc import Iterator
@@ -29,7 +30,14 @@ from . import identifiers
 from .errors import ValidationError
 from .schema import MIGRATIONS, SCHEMA_VERSION, TABLES
 
-__all__ = ["SCHEMA_VERSION", "TABLES", "Store", "lookup_code_or_id", "now_iso"]
+__all__ = [
+    "SCHEMA_VERSION",
+    "TABLES",
+    "Store",
+    "lookup_code_or_id",
+    "next_code",
+    "now_iso",
+]
 
 
 def now_iso() -> str:
@@ -65,6 +73,34 @@ def lookup_code_or_id(
             (int(ref),),
         )
     return row
+
+
+_PREFIX_RE = re.compile(r"^[A-Z][A-Z0-9-]{0,9}$")
+
+
+def next_code(store: Store, table: str, prefix: str) -> str:
+    """Next sequential code for ``table``: ``prefix`` + zero-padded number.
+
+    Derived from the highest numeric suffix already present, not from
+    a row count, so deleting a row can never make the generator hand
+    out a code that a surviving row still carries.  ``table`` is
+    validated against the identifier allowlist and ``prefix`` against
+    a closed pattern; callers pass literals for both.  Run it inside
+    ``Store.write`` (every mutation does) so two writers cannot race
+    for the same number.
+    """
+    table = identifiers.table(table)
+    if not _PREFIX_RE.match(prefix):
+        raise ValidationError(f"invalid code prefix: {prefix!r}")
+    highest = 0
+    for row in store.all(
+        f"SELECT code FROM {table} WHERE code LIKE ?",  # noqa: S608
+        (f"{prefix}%",),
+    ):
+        suffix = str(row["code"])[len(prefix) :]
+        if suffix.isdigit():
+            highest = max(highest, int(suffix))
+    return f"{prefix}{highest + 1:04d}"
 
 
 class Store:

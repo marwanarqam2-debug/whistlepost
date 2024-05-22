@@ -9,7 +9,7 @@ import pytest
 from whistlepost import cli
 from whistlepost.errors import ValidationError
 from whistlepost.schema import MIGRATIONS, SCHEMA_VERSION, TABLES
-from whistlepost.store import Store
+from whistlepost.store import Store, next_code
 
 
 def run(db: Path, *args: str) -> int:
@@ -147,3 +147,23 @@ def test_upgrade_from_every_earlier_version(tmp_path: Path):
         with Store(db) as store:
             assert store.schema_version == SCHEMA_VERSION
             assert set(store.counts()) == set(TABLES)
+
+
+def test_next_code_never_reuses_a_surviving_code(store: Store) -> None:
+    assert next_code(store, "customers", "C") == "C0001"
+    with store.write():
+        for code in ("C0001", "C0002", "C0007", "WALK-IN"):
+            store.execute(
+                "INSERT INTO customers (code, name, kind, status, created_at)"
+                " VALUES (?, ?, 'individual', 'active', '2026-01-01T00:00:00+00:00')",
+                (code, code),
+            )
+    # Highest suffix wins, not the row count: C0008, never a collision.
+    assert next_code(store, "customers", "C") == "C0008"
+    with store.write():
+        store.execute("DELETE FROM customers WHERE code = 'C0001'")
+    assert next_code(store, "customers", "C") == "C0008"
+    with pytest.raises(ValidationError):
+        next_code(store, "customers; DROP TABLE customers", "C")
+    with pytest.raises(ValidationError):
+        next_code(store, "customers", "c;")

@@ -22,11 +22,10 @@ import calendar
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import ROLES, get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import require_actor
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import get_service
 from .values import require_int_range, require_text
 

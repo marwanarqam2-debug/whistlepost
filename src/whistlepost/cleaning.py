@@ -33,12 +33,11 @@ import math
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import next_code
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import check_transition, require_actor
 from .stock import get_vehicle
-from .store import Store, lookup_code_or_id, now_iso
+from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import formation_vehicles, get_formation, get_service
 from .values import format_money, format_time, require_int_range, require_text
 
