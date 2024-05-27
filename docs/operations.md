@@ -154,24 +154,18 @@ lost add --category bag --description "canvas satchel" --found-by "Guard Price" 
  --where carriage --vehicle SET-A-1] logs a find with category retention (perishable 2 days, jewellery 270). lost transfer LOST0001 ALP moves it between stations.
 lost enquire --name NAME --category bag --description "..." --lost-on DATE [--station CIN] [--service 2A01] then lost matches ENQ0001 ranks stored items (category, same service, station/route, date proximity, shared words); items found before the loss are excluded.
 lost claim LOST0001 --claimant NAME --id-type passport [--enquiry ENQ0001] [--customer C0001] records the ID type checked (never the number) and closes the enquiry as matched.
-lost dispose LOST0001 --method charity
-destroyed
-returned_to_finder
-auction only after retention, with category rules (documents/perishables destroyed, valuables not to charity, finder return needs a contact). lost due lists overdue disposal; lost report totals claimed rate and proceeds.
+lost dispose LOST0001 --method charity|destroyed|returned_to_finder|auction, only after retention, with category rules (documents/perishables destroyed, valuables not to charity, finder return needs a contact). lost due lists overdue disposal; lost report totals claimed rate and proceeds.
 
 ## Delay compensation
 
-Delay compensation
 Claims are submitted against a booking reference once actual running is recorded; compensation check previews the tier and amount. Decisions are due within 14 days (compensation due), approval re-derives from the current actual, and payment is by cash, card, bank or voucher.
 
 ## Gift vouchers
 
-Gift vouchers
 Issue with voucher issue, spend with voucher redeem against --booking or --invoice. Run voucher sweep after expiry dates pass; voucher expiring lists live balances about to lapse and voucher report states the outstanding liability.
 
 ## Penalty fares
 
-Penalty fares
 Record checks with penalty inspect, issue notices against the inspection, and chase with penalty overdue. Appeals freeze the early-payment clock; escalate only after 42 unpaid days.
 
 ## Passenger assistance
