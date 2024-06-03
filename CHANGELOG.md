@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.74.0 - 2026-12-25
+
+- Shared require_choice in values, replacing five verbatim copies
+- next_code moved from billing to store, derived from the highest existing suffix so deletions cannot cause a collision, with identifier and prefix validation
+- Section listing batches station codes in one query instead of one per section
+- README feature list grouped into bullets; mangled operations sections repaired
+
 ## 0.73.0 - 2026-12-25
 
 - Lamps stand in the lamp room by kind -- tail, head, signal, hand and platform -- oil or electric, each at its home station with a service clock by kind

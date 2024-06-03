@@ -507,3 +507,7 @@ lamp issue --to CODE [--service CODE]
 lamp return
 lamp fuel-deliver / fuel
 lamp list / show / due / report
+
+## Quality fixes
+
+Quality fixes from the 0.73.0 grade: one shared enum check, code generation in the store layer, and no per-section station query in listings.
