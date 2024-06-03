@@ -4440,6 +4440,104 @@ CREATE INDEX idx_lamp_issues_service ON lamp_issues(service_id, returned_on);
 CREATE INDEX idx_lamp_fuel_ledger ON lamp_fuel_ledger(station_id, on_date);
 """
 
+_MIGRATION_72 = """
+CREATE TABLE film_shoots (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    company TEXT NOT NULL,
+    customer_id INTEGER REFERENCES customers(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('feature', 'drama', 'commercial', 'documentary', 'stills',
+         'music_video')),
+    status TEXT NOT NULL CHECK (status IN
+        ('enquiry', 'recce', 'quoted', 'confirmed', 'shooting',
+         'wrapped', 'invoiced', 'closed', 'cancelled')),
+    enquiry_on TEXT NOT NULL,
+    quote_cents INTEGER CHECK (quote_cents > 0),
+    agreed_cents INTEGER CHECK (agreed_cents > 0),
+    deposit_percent INTEGER NOT NULL DEFAULT 25
+        CHECK (deposit_percent BETWEEN 0 AND 100),
+    insurance_ref TEXT NOT NULL DEFAULT '',
+    risk_assessment_approved INTEGER NOT NULL DEFAULT 0
+        CHECK (risk_assessment_approved IN (0, 1)),
+    cancelled_on TEXT,
+    cancellation_fee_cents INTEGER
+        CHECK (cancellation_fee_cents >= 0),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status NOT IN ('quoted', 'confirmed', 'shooting', 'wrapped',
+        'invoiced') OR quote_cents IS NOT NULL),
+    CHECK (status NOT IN ('confirmed', 'shooting', 'wrapped',
+        'invoiced') OR agreed_cents IS NOT NULL),
+    CHECK (status <> 'cancelled' OR cancelled_on IS NOT NULL),
+    CHECK (cancelled_on IS NULL OR cancellation_fee_cents IS NOT NULL)
+);
+CREATE TABLE film_locations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    shoot_id INTEGER NOT NULL REFERENCES film_shoots(id),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    on_date TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 1 AND 1440),
+    exclusive INTEGER NOT NULL DEFAULT 0 CHECK (exclusive IN (0, 1)),
+    note TEXT NOT NULL DEFAULT '',
+    actual_start_min INTEGER CHECK (actual_start_min BETWEEN 0 AND 1439),
+    actual_end_min INTEGER CHECK (actual_end_min BETWEEN 1 AND 1440),
+    wrap_note TEXT NOT NULL DEFAULT '',
+    reported_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min),
+    CHECK ((reported_on IS NULL) = (actual_start_min IS NULL)),
+    CHECK ((reported_on IS NULL) = (actual_end_min IS NULL)),
+    CHECK (actual_end_min IS NULL OR actual_end_min > actual_start_min)
+);
+CREATE TABLE film_requirements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    shoot_id INTEGER NOT NULL REFERENCES film_shoots(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('locomotive', 'carriages', 'station_dressing', 'catering',
+         'parking', 'night_shoot')),
+    detail TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('requested', 'agreed', 'declined')),
+    created_at TEXT NOT NULL,
+    UNIQUE (shoot_id, kind)
+);
+CREATE TABLE film_recces (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    shoot_id INTEGER NOT NULL REFERENCES film_shoots(id),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK (outcome IN
+        ('suitable', 'unsuitable', 'conditional')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (outcome <> 'conditional' OR note <> '')
+);
+CREATE TABLE film_payments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    shoot_id INTEGER NOT NULL REFERENCES film_shoots(id),
+    kind TEXT NOT NULL CHECK (kind IN ('deposit', 'balance', 'refund')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    on_date TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_film_shoots_status ON film_shoots(status, enquiry_on);
+CREATE INDEX idx_film_locations_shoot ON film_locations(shoot_id, on_date);
+CREATE INDEX idx_film_locations_station
+    ON film_locations(station_id, on_date);
+CREATE INDEX idx_film_requirements ON film_requirements(shoot_id, status);
+CREATE INDEX idx_film_recces ON film_recces(shoot_id, on_date);
+CREATE INDEX idx_film_payments ON film_payments(shoot_id, on_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4512,6 +4610,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (69, _MIGRATION_69),
     (70, _MIGRATION_70),
     (71, _MIGRATION_71),
+    (72, _MIGRATION_72),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4723,5 +4822,10 @@ TABLES: tuple[str, ...] = (
     "lamp_defects",
     "lamp_issues",
     "lamp_fuel_ledger",
+    "film_shoots",
+    "film_locations",
+    "film_requirements",
+    "film_recces",
+    "film_payments",
     "audit_log",
 )
