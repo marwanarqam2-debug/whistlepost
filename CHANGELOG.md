@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.75.0 - 2026-12-25
+
+- Filming book: shoots from enquiry through recce, quote, confirmation, shooting and wrap to a settled final account
+- Exclusive location days cannot clash at a station; requirements, insurance and risk assessment gate confirmation
+- Deposit, balance and refund ledger that never overpays, with cancellation tiers by notice
+
 ## 0.74.0 - 2026-12-25
 
 - Shared require_choice in values, replacing five verbatim copies

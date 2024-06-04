@@ -511,3 +511,8 @@ lamp list / show / due / report
 ## Quality fixes
 
 Quality fixes from the 0.73.0 grade: one shared enum check, code generation in the store layer, and no per-section station query in listings.
+
+## Filming and location shoots
+
+film add/recce/location/requirement/compliance/quote/pay/confirm run a location shoot; confirmation needs a suitable recce, decided requirements, insurance, an approved risk assessment and the deposit held.
+film start/wrap-day/wrap/invoice/close finish the shoot and settle the account; film report shows the pipeline, deposits held and station utilisation.
