@@ -4538,6 +4538,119 @@ CREATE INDEX idx_film_recces ON film_recces(shoot_id, on_date);
 CREATE INDEX idx_film_payments ON film_payments(shoot_id, on_date);
 """
 
+_MIGRATION_73 = """
+CREATE TABLE education_programmes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    band TEXT NOT NULL CHECK (band IN
+        ('early_years', 'primary', 'secondary', 'post16',
+         'adult_learning')),
+    capacity_pupils INTEGER NOT NULL
+        CHECK (capacity_pupils BETWEEN 1 AND 500),
+    duration_minutes INTEGER NOT NULL
+        CHECK (duration_minutes BETWEEN 30 AND 600),
+    price_per_pupil_cents INTEGER NOT NULL
+        CHECK (price_per_pupil_cents BETWEEN 0 AND 100000),
+    extra_adult_cents INTEGER NOT NULL DEFAULT 500
+        CHECK (extra_adult_cents BETWEEN 0 AND 100000),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    requires_train INTEGER NOT NULL DEFAULT 0
+        CHECK (requires_train IN (0, 1)),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE education_visits (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    programme_id INTEGER NOT NULL REFERENCES education_programmes(id),
+    customer_id INTEGER REFERENCES customers(id),
+    school_name TEXT NOT NULL,
+    visit_on TEXT NOT NULL,
+    pupils INTEGER NOT NULL CHECK (pupils BETWEEN 1 AND 1000),
+    adults INTEGER NOT NULL CHECK (adults BETWEEN 0 AND 200),
+    lead_teacher TEXT NOT NULL DEFAULT '',
+    safeguarding_lead_id INTEGER REFERENCES people(id),
+    risk_sent_on TEXT,
+    risk_ack_on TEXT,
+    deposit_waived INTEGER NOT NULL DEFAULT 0
+        CHECK (deposit_waived IN (0, 1)),
+    waiver_reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('enquiry', 'provisional', 'confirmed', 'completed',
+         'cancelled', 'no_show')),
+    retained_cents INTEGER CHECK (retained_cents >= 0),
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (risk_ack_on IS NULL OR risk_sent_on IS NOT NULL),
+    CHECK (risk_ack_on IS NULL OR risk_ack_on >= risk_sent_on),
+    CHECK (risk_sent_on IS NULL OR risk_sent_on <= visit_on),
+    CHECK (risk_ack_on IS NULL OR risk_ack_on <= visit_on),
+    CHECK ((deposit_waived = 1) = (waiver_reason <> '')),
+    CHECK ((status IN ('cancelled', 'no_show'))
+        = (retained_cents IS NOT NULL)),
+    CHECK ((status IN ('cancelled', 'no_show'))
+        = (cancelled_on IS NOT NULL))
+);
+CREATE TABLE education_payments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    visit_id INTEGER NOT NULL REFERENCES education_visits(id),
+    kind TEXT NOT NULL CHECK (kind IN ('deposit', 'balance', 'refund')),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 10000000),
+    method TEXT NOT NULL CHECK (method IN
+        ('cash', 'card', 'bank', 'cheque')),
+    reference TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'refund' OR reason <> '')
+);
+CREATE TABLE education_sessions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    visit_id INTEGER NOT NULL REFERENCES education_visits(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('arrival', 'station_tour', 'train_ride', 'workshop',
+         'lunch', 'talk')),
+    title TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    duration_minutes INTEGER NOT NULL
+        CHECK (duration_minutes BETWEEN 5 AND 480),
+    station_id INTEGER REFERENCES stations(id),
+    facilitator_id INTEGER REFERENCES people(id),
+    room_name TEXT NOT NULL DEFAULT '',
+    room_capacity INTEGER CHECK (room_capacity BETWEEN 1 AND 1000),
+    status TEXT NOT NULL CHECK (status IN ('active', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (start_min + duration_minutes <= 1440),
+    CHECK (kind <> 'lunch' OR room_capacity IS NOT NULL)
+);
+CREATE TABLE education_feedback (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    visit_id INTEGER NOT NULL UNIQUE REFERENCES education_visits(id),
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    would_return INTEGER NOT NULL CHECK (would_return IN (0, 1)),
+    teacher_name TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_education_visits_programme
+    ON education_visits(programme_id, visit_on);
+CREATE INDEX idx_education_visits_status
+    ON education_visits(status, visit_on);
+CREATE INDEX idx_education_payments_visit
+    ON education_payments(visit_id, on_date);
+CREATE INDEX idx_education_sessions_visit
+    ON education_sessions(visit_id, start_min);
+CREATE INDEX idx_education_sessions_facilitator
+    ON education_sessions(facilitator_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4611,6 +4724,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (70, _MIGRATION_70),
     (71, _MIGRATION_71),
     (72, _MIGRATION_72),
+    (73, _MIGRATION_73),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4827,5 +4941,10 @@ TABLES: tuple[str, ...] = (
     "film_requirements",
     "film_recces",
     "film_payments",
+    "education_programmes",
+    "education_visits",
+    "education_payments",
+    "education_sessions",
+    "education_feedback",
     "audit_log",
 )
