@@ -4651,6 +4651,188 @@ CREATE INDEX idx_education_sessions_facilitator
     ON education_sessions(facilitator_id, status);
 """
 
+_MIGRATION_74 = """
+CREATE TABLE energy_meters (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    utility TEXT NOT NULL CHECK (utility IN
+        ('electricity', 'gas', 'water')),
+    serial TEXT NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('kwh', 'm3')),
+    tariff_cents_per_unit INTEGER NOT NULL
+        CHECK (tariff_cents_per_unit BETWEEN 0 AND 100000),
+    standing_charge_cents_per_day INTEGER NOT NULL
+        CHECK (standing_charge_cents_per_day BETWEEN 0 AND 100000),
+    dial_digits INTEGER CHECK (dial_digits BETWEEN 3 AND 8),
+    is_submeter INTEGER NOT NULL DEFAULT 0
+        CHECK (is_submeter IN (0, 1)),
+    parent_meter_id INTEGER REFERENCES energy_meters(id),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    installed_on TEXT NOT NULL,
+    retired_on TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (utility, serial),
+    CHECK ((utility = 'water') = (unit = 'm3')),
+    CHECK (is_submeter = 1 OR parent_meter_id IS NULL),
+    CHECK (parent_meter_id IS NULL OR parent_meter_id <> id),
+    CHECK ((status = 'retired') = (retired_on IS NOT NULL)),
+    CHECK (retired_on IS NULL OR retired_on >= installed_on)
+);
+CREATE TABLE energy_readings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    meter_id INTEGER NOT NULL REFERENCES energy_meters(id),
+    read_on TEXT NOT NULL,
+    value_units INTEGER NOT NULL
+        CHECK (value_units BETWEEN 0 AND 99999999),
+    estimated INTEGER NOT NULL DEFAULT 0
+        CHECK (estimated IN (0, 1)),
+    consumption_units INTEGER CHECK (consumption_units >= 0),
+    days INTEGER CHECK (days >= 1),
+    cost_cents INTEGER CHECK (cost_cents >= 0),
+    rollover INTEGER NOT NULL DEFAULT 0
+        CHECK (rollover IN (0, 1)),
+    created_at TEXT NOT NULL,
+    UNIQUE (meter_id, read_on),
+    CHECK ((consumption_units IS NULL) = (days IS NULL)),
+    CHECK ((consumption_units IS NULL) = (cost_cents IS NULL)),
+    CHECK (rollover = 0 OR consumption_units IS NOT NULL)
+);
+CREATE TABLE energy_bills (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    meter_id INTEGER NOT NULL REFERENCES energy_meters(id),
+    period_from TEXT NOT NULL,
+    period_to TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    units_billed INTEGER NOT NULL
+        CHECK (units_billed BETWEEN 0 AND 10000000),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 0 AND 100000000),
+    status TEXT NOT NULL CHECK (status IN
+        ('issued', 'queried', 'paid')),
+    variance_explanation TEXT NOT NULL DEFAULT '',
+    paid_on TEXT,
+    paid_amount_cents INTEGER
+        CHECK (paid_amount_cents BETWEEN 0 AND 100000000),
+    created_at TEXT NOT NULL,
+    CHECK (period_from < period_to),
+    CHECK (due_on >= period_from),
+    CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+    CHECK ((status = 'paid') = (paid_amount_cents IS NOT NULL))
+);
+CREATE TABLE energy_arrays (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    name TEXT NOT NULL,
+    capacity_watts INTEGER NOT NULL
+        CHECK (capacity_watts BETWEEN 100 AND 1000000),
+    installed_on TEXT NOT NULL,
+    export_percent INTEGER NOT NULL
+        CHECK (export_percent BETWEEN 0 AND 100),
+    export_rate_cents_per_kwh INTEGER NOT NULL
+        CHECK (export_rate_cents_per_kwh BETWEEN 0 AND 100000),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    retired_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'retired') = (retired_on IS NOT NULL)),
+    CHECK (retired_on IS NULL OR retired_on >= installed_on)
+);
+CREATE TABLE energy_generation (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    array_id INTEGER NOT NULL REFERENCES energy_arrays(id),
+    read_on TEXT NOT NULL,
+    cumulative_kwh INTEGER NOT NULL
+        CHECK (cumulative_kwh BETWEEN 0 AND 99999999),
+    generated_kwh INTEGER CHECK (generated_kwh >= 0),
+    days INTEGER CHECK (days >= 1),
+    exported_kwh INTEGER CHECK (exported_kwh >= 0),
+    self_use_kwh INTEGER CHECK (self_use_kwh >= 0),
+    income_cents INTEGER CHECK (income_cents >= 0),
+    expected_kwh INTEGER CHECK (expected_kwh >= 0),
+    performance_percent INTEGER CHECK (performance_percent >= 0),
+    created_at TEXT NOT NULL,
+    UNIQUE (array_id, read_on),
+    CHECK ((generated_kwh IS NULL) = (days IS NULL)),
+    CHECK ((generated_kwh IS NULL) = (exported_kwh IS NULL)),
+    CHECK ((generated_kwh IS NULL) = (self_use_kwh IS NULL)),
+    CHECK ((generated_kwh IS NULL) = (income_cents IS NULL)),
+    CHECK ((generated_kwh IS NULL) = (expected_kwh IS NULL)),
+    CHECK (generated_kwh IS NULL
+        OR exported_kwh + self_use_kwh = generated_kwh)
+);
+CREATE TABLE energy_carbon_factors (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    utility TEXT NOT NULL CHECK (utility IN
+        ('electricity', 'gas', 'water')),
+    grams_per_unit INTEGER NOT NULL
+        CHECK (grams_per_unit BETWEEN 0 AND 100000),
+    effective_from TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (utility, effective_from)
+);
+CREATE TABLE energy_projects (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    meter_id INTEGER REFERENCES energy_meters(id),
+    utility TEXT NOT NULL CHECK (utility IN
+        ('electricity', 'gas', 'water')),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('led', 'insulation', 'heat_pump', 'draught')),
+    title TEXT NOT NULL,
+    cost_cents INTEGER NOT NULL
+        CHECK (cost_cents BETWEEN 0 AND 100000000),
+    expected_annual_saving_units INTEGER NOT NULL
+        CHECK (expected_annual_saving_units BETWEEN 0 AND 10000000),
+    expected_annual_saving_cents INTEGER NOT NULL
+        CHECK (expected_annual_saving_cents BETWEEN 0 AND 100000000),
+    status TEXT NOT NULL CHECK (status IN
+        ('proposed', 'approved', 'installed', 'verified')),
+    approved_on TEXT,
+    installed_on TEXT,
+    verified_on TEXT,
+    verified_saving_percent INTEGER
+        CHECK (verified_saving_percent BETWEEN -1000 AND 1000),
+    verified_annual_saving_cents INTEGER
+        CHECK (verified_annual_saving_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'proposed') = (approved_on IS NULL)),
+    CHECK ((status IN ('installed', 'verified'))
+        = (installed_on IS NOT NULL)),
+    CHECK ((status = 'verified') = (verified_on IS NOT NULL)),
+    CHECK ((status = 'verified')
+        = (verified_saving_percent IS NOT NULL)),
+    CHECK ((status = 'verified')
+        = (verified_annual_saving_cents IS NOT NULL)),
+    CHECK (approved_on IS NULL OR installed_on IS NULL
+        OR installed_on >= approved_on),
+    CHECK (installed_on IS NULL OR verified_on IS NULL
+        OR verified_on >= installed_on)
+);
+CREATE INDEX idx_energy_meters_station
+    ON energy_meters(station_id, utility, status);
+CREATE INDEX idx_energy_readings_meter
+    ON energy_readings(meter_id, read_on);
+CREATE INDEX idx_energy_bills_meter
+    ON energy_bills(meter_id, period_from);
+CREATE INDEX idx_energy_bills_status
+    ON energy_bills(status, due_on);
+CREATE INDEX idx_energy_arrays_station
+    ON energy_arrays(station_id, status);
+CREATE INDEX idx_energy_generation_array
+    ON energy_generation(array_id, read_on);
+CREATE INDEX idx_energy_carbon_factors_utility
+    ON energy_carbon_factors(utility, effective_from);
+CREATE INDEX idx_energy_projects_station
+    ON energy_projects(station_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4725,6 +4907,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (71, _MIGRATION_71),
     (72, _MIGRATION_72),
     (73, _MIGRATION_73),
+    (74, _MIGRATION_74),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -4946,5 +5129,12 @@ TABLES: tuple[str, ...] = (
     "education_payments",
     "education_sessions",
     "education_feedback",
+    "energy_meters",
+    "energy_readings",
+    "energy_bills",
+    "energy_arrays",
+    "energy_generation",
+    "energy_carbon_factors",
+    "energy_projects",
     "audit_log",
 )
