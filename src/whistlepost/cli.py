@@ -41,6 +41,7 @@ from . import (
     handlers_expenses,
     handlers_feedback,
     handlers_fencing,
+    handlers_filming,
     handlers_fire,
     handlers_ftr,
     handlers_fuel,
@@ -170,6 +171,7 @@ _REGISTRARS = (
     handlers_turntables.register,
     handlers_lifting.register,
     handlers_lamps.register,
+    handlers_filming.register,
 )
 
 
