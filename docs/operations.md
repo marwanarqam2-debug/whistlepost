@@ -516,3 +516,8 @@ Quality fixes from the 0.73.0 grade: one shared enum check, code generation in t
 
 film add/recce/location/requirement/compliance/quote/pay/confirm run a location shoot; confirmation needs a suitable recce, decided requirements, insurance, an approved risk assessment and the deposit held.
 film start/wrap-day/wrap/invoice/close finish the shoot and settle the account; film report shows the pipeline, deposits held and station utilisation.
+
+## School and education visits
+
+education programme-add/book/party/risk/safeguarding/session-add run a school visit; confirmation needs the ratio met, risk assessment acknowledged, a safeguarding lead and the deposit paid or waived.
+education due lists unready visits, unpaid balances, refunds due and feedback owed; education report counts pupils reached by band.

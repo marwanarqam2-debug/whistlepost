@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.76.0 - 2026-12-25
+
+- Education book: programmes by age band with derived adult ratios and per-pupil fees
+- Visits gated on capacity, ratio, risk assessment, safeguarding lead and deposit before confirmation
+- Session timetables with facilitator clash checks, cancellation tiers, refunds and teacher feedback
+
 ## 0.75.0 - 2026-12-25
 
 - Filming book: shoots from enquiry through recce, quote, confirmation, shooting and wrap to a settled final account
