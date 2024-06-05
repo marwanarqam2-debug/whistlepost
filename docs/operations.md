@@ -521,3 +521,12 @@ film start/wrap-day/wrap/invoice/close finish the shoot and settle the account; 
 
 education programme-add/book/party/risk/safeguarding/session-add run a school visit; confirmation needs the ratio met, risk assessment acknowledged, a safeguarding lead and the deposit paid or waived.
 education due lists unready visits, unpaid balances, refunds due and feedback owed; education report counts pupils reached by band.
+
+## Utilities, generation and carbon
+
+Supply points are meters at a station for electricity, gas or water; readings are cumulative and must move forward, with dial rollover accepted only when the implied use is plausible.
+Each reading freezes its consumption and cost (units at tariff plus standing charge by days), so later tariff changes never rewrite history.
+Bills reconcile against the readings covering their period; paying a different amount or a variance over ten percent needs an explanation on record.
+Solar arrays record generation periods with an export split and income, judged against a seasonal expected-yield table.
+Carbon factors are versioned by effective date and applied per reading; units before any factor are reported as unfactored, never as zero.
+Efficiency projects move proposed to approved to installed to verified, and verification is measured from metered daily use either side of installation.
