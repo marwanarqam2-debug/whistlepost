@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.0 - 2026-12-25
+
+- Add energy domain: supply meters with monotonic/rollover readings and frozen tariff costs
+- Bills reconciled against readings, solar arrays with performance ratios, versioned carbon factors
+- Efficiency projects verified from metered savings, spike anomalies and a due list
+
 ## 0.76.0 - 2026-12-25
 
 - Education book: programmes by age band with derived adult ratios and per-pupil fees
