@@ -37,6 +37,7 @@ from . import (
     handlers_disruption,
     handlers_documents,
     handlers_earthworks,
+    handlers_ecology,
     handlers_education,
     handlers_energy,
     handlers_events,
@@ -176,6 +177,7 @@ _REGISTRARS = (
     handlers_filming.register,
     handlers_education.register,
     handlers_energy.register,
+    handlers_ecology.register,
 )
 
 
