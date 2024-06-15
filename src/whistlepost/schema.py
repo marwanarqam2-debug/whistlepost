@@ -4833,6 +4833,170 @@ CREATE INDEX idx_energy_projects_station
     ON energy_projects(station_id, status);
 """
 
+_MIGRATION_75 = """
+CREATE TABLE ecology_sites (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    habitat_type TEXT NOT NULL CHECK (habitat_type IN
+        ('woodland', 'wetland', 'grassland', 'hedgerow', 'pond',
+         'embankment')),
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    area_sqm INTEGER NOT NULL
+        CHECK (area_sqm BETWEEN 1 AND 1000000),
+    condition_score INTEGER
+        CHECK (condition_score BETWEEN 0 AND 100),
+    management_review_on TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (station_id IS NOT NULL OR section_id IS NOT NULL)
+);
+CREATE TABLE ecology_records (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    site_id INTEGER NOT NULL REFERENCES ecology_sites(id),
+    species_name TEXT NOT NULL,
+    protected_class TEXT NOT NULL CHECK (protected_class IN
+        ('schedule1', 'bats', 'great_crested_newt', 'badger',
+         'nesting_birds', 'none')),
+    individual_count INTEGER NOT NULL
+        CHECK (individual_count BETWEEN 1 AND 100000),
+    observed_on TEXT NOT NULL,
+    observer_id INTEGER REFERENCES people(id),
+    evidence_kind TEXT NOT NULL CHECK (evidence_kind IN
+        ('sighting', 'call', 'droppings', 'tracks', 'nest', 'roost',
+         'egg', 'photo')),
+    breeding_evidence INTEGER NOT NULL DEFAULT 0
+        CHECK (breeding_evidence IN (0, 1)),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (breeding_evidence = 0
+        OR evidence_kind IN ('sighting', 'nest', 'roost', 'egg'))
+);
+CREATE TABLE ecology_licences (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    authority TEXT NOT NULL,
+    reference TEXT NOT NULL,
+    protected_class TEXT NOT NULL CHECK (protected_class IN
+        ('schedule1', 'bats', 'great_crested_newt', 'badger',
+         'nesting_birds')),
+    site_id INTEGER REFERENCES ecology_sites(id),
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    conditions TEXT NOT NULL DEFAULT '',
+    fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (fee_cents BETWEEN 0 AND 10000000),
+    status TEXT NOT NULL CHECK (status IN ('active', 'revoked')),
+    revoked_on TEXT,
+    revoke_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (valid_to >= valid_from),
+    CHECK ((status = 'revoked') = (revoked_on IS NOT NULL)),
+    CHECK ((status = 'revoked') = (revoke_reason <> '')),
+    UNIQUE (authority, reference)
+);
+CREATE TABLE ecology_mitigations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    site_id INTEGER NOT NULL REFERENCES ecology_sites(id),
+    licence_id INTEGER REFERENCES ecology_licences(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('nest_box', 'bat_box', 'pond_creation', 'hedge_planting',
+         'fencing', 'signage')),
+    title TEXT NOT NULL,
+    planned_on TEXT NOT NULL,
+    completed_on TEXT,
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'completed', 'cancelled')),
+    estimated_cost_cents INTEGER NOT NULL
+        CHECK (estimated_cost_cents BETWEEN 0 AND 100000000),
+    actual_cost_cents INTEGER
+        CHECK (actual_cost_cents BETWEEN 0 AND 100000000),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK ((status = 'completed') = (actual_cost_cents IS NOT NULL)),
+    CHECK ((status = 'cancelled') = (cancel_reason <> ''))
+);
+CREATE TABLE ecology_surveys (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    site_id INTEGER NOT NULL REFERENCES ecology_sites(id),
+    surveyed_on TEXT NOT NULL,
+    condition_score INTEGER NOT NULL
+        CHECK (condition_score BETWEEN 0 AND 100),
+    surveyor_id INTEGER REFERENCES people(id),
+    method TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (site_id, surveyed_on)
+);
+CREATE TABLE ecology_invasive_stands (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    site_id INTEGER NOT NULL REFERENCES ecology_sites(id),
+    invasive_species TEXT NOT NULL CHECK (invasive_species IN
+        ('japanese_knotweed', 'himalayan_balsam', 'rhododendron',
+         'giant_hogweed')),
+    area_sqm INTEGER NOT NULL
+        CHECK (area_sqm BETWEEN 1 AND 1000000),
+    discovered_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('active', 'eradicated')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE ecology_invasive_treatments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    stand_id INTEGER NOT NULL REFERENCES ecology_invasive_stands(id),
+    treated_on TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN
+        ('herbicide', 'cutting', 'digging', 'burning', 'grazing',
+         'covering')),
+    cost_cents INTEGER NOT NULL
+        CHECK (cost_cents BETWEEN 0 AND 100000000),
+    contractor TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE ecology_invasive_checks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    stand_id INTEGER NOT NULL REFERENCES ecology_invasive_stands(id),
+    checked_on TEXT NOT NULL,
+    present INTEGER NOT NULL CHECK (present IN (0, 1)),
+    area_sqm INTEGER NOT NULL DEFAULT 0
+        CHECK (area_sqm BETWEEN 0 AND 1000000),
+    checker_id INTEGER REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((present = 1) = (area_sqm > 0)),
+    UNIQUE (stand_id, checked_on)
+);
+CREATE INDEX idx_ecology_sites_habitat
+    ON ecology_sites(habitat_type, status);
+CREATE INDEX idx_ecology_records_site
+    ON ecology_records(site_id, protected_class, observed_on);
+CREATE INDEX idx_ecology_licences_class
+    ON ecology_licences(protected_class, status, valid_to);
+CREATE INDEX idx_ecology_mitigations_site
+    ON ecology_mitigations(site_id, status, planned_on);
+CREATE INDEX idx_ecology_mitigations_licence
+    ON ecology_mitigations(licence_id, status);
+CREATE INDEX idx_ecology_surveys_site
+    ON ecology_surveys(site_id, surveyed_on);
+CREATE INDEX idx_ecology_stands_site
+    ON ecology_invasive_stands(site_id, status);
+CREATE INDEX idx_ecology_treatments_stand
+    ON ecology_invasive_treatments(stand_id, treated_on);
+CREATE INDEX idx_ecology_checks_stand
+    ON ecology_invasive_checks(stand_id, checked_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -4908,6 +5072,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (72, _MIGRATION_72),
     (73, _MIGRATION_73),
     (74, _MIGRATION_74),
+    (75, _MIGRATION_75),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -5136,5 +5301,13 @@ TABLES: tuple[str, ...] = (
     "energy_generation",
     "energy_carbon_factors",
     "energy_projects",
+    "ecology_sites",
+    "ecology_records",
+    "ecology_licences",
+    "ecology_mitigations",
+    "ecology_surveys",
+    "ecology_invasive_stands",
+    "ecology_invasive_treatments",
+    "ecology_invasive_checks",
     "audit_log",
 )
