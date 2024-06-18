@@ -530,3 +530,11 @@ Bills reconcile against the readings covering their period; paying a different a
 Solar arrays record generation periods with an export split and income, judged against a seasonal expected-yield table.
 Carbon factors are versioned by effective date and applied per reading; units before any factor are reported as unfactored, never as zero.
 Efficiency projects move proposed to approved to installed to verified, and verification is measured from metered daily use either side of installation.
+
+## Lineside ecology and protected species
+
+Habitat sites sit at a station, on a section, or both when the station ends that section.
+Protected classes carry seasonal restriction windows: nesting birds and schedule 1 species March to August, bats in hibernation and maternity seasons, great crested newts in spring, badgers through winter and spring.
+Disturbing works are checked against species recorded at the site within the lookback period; a licence covering class, place and whole period, with its planned mitigation completed first, is the only way through.
+Invasive stands track treatment rounds and clear checks; eradication needs three consecutive clear checks spanning a year, and a positive check reactivates the stand.
+Condition surveys set the site score and the next review date two years out.
