@@ -4997,6 +4997,239 @@ CREATE INDEX idx_ecology_checks_stand
     ON ecology_invasive_checks(stand_id, checked_on);
 """
 
+_MIGRATION_76 = """
+CREATE TABLE archives_locations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    building TEXT NOT NULL,
+    room TEXT NOT NULL DEFAULT '',
+    station_id INTEGER REFERENCES stations(id),
+    env_class TEXT NOT NULL CHECK (env_class IN
+        ('controlled', 'standard', 'uncontrolled', 'cold_store')),
+    capacity_items INTEGER NOT NULL
+        CHECK (capacity_items BETWEEN 1 AND 100000),
+    temp_min_tenths_c INTEGER NOT NULL
+        CHECK (temp_min_tenths_c BETWEEN -200 AND 600),
+    temp_max_tenths_c INTEGER NOT NULL
+        CHECK (temp_max_tenths_c BETWEEN -200 AND 600),
+    humidity_min_pct INTEGER NOT NULL
+        CHECK (humidity_min_pct BETWEEN 0 AND 100),
+    humidity_max_pct INTEGER NOT NULL
+        CHECK (humidity_max_pct BETWEEN 0 AND 100),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK (temp_min_tenths_c <= temp_max_tenths_c),
+    CHECK (humidity_min_pct <= humidity_max_pct)
+);
+CREATE TABLE archives_items (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('document', 'photo', 'object', 'textile', 'artwork',
+         'audio')),
+    donor_customer_id INTEGER REFERENCES customers(id),
+    donor_name TEXT NOT NULL DEFAULT '',
+    provenance TEXT NOT NULL DEFAULT '',
+    condition TEXT NOT NULL CHECK (condition IN
+        ('excellent', 'good', 'fair', 'poor', 'fragile')),
+    valuation_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (valuation_cents BETWEEN 0 AND 1000000000),
+    location_id INTEGER NOT NULL REFERENCES archives_locations(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('accessioned', 'catalogued', 'on_display', 'on_loan',
+         'in_conservation', 'withdrawn', 'deaccessioned')),
+    status_reason TEXT NOT NULL DEFAULT '',
+    acquired_on TEXT NOT NULL,
+    digitised INTEGER NOT NULL DEFAULT 0 CHECK (digitised IN (0, 1)),
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'withdrawn' OR status_reason <> ''),
+    CHECK (status <> 'deaccessioned' OR status_reason <> '')
+);
+CREATE TABLE archives_treatments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    item_id INTEGER NOT NULL REFERENCES archives_items(id),
+    conservator_id INTEGER REFERENCES people(id),
+    title TEXT NOT NULL,
+    method TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'in_progress', 'completed', 'cancelled')),
+    planned_on TEXT NOT NULL,
+    started_on TEXT,
+    completed_on TEXT,
+    prior_status TEXT CHECK (prior_status IN
+        ('accessioned', 'catalogued', 'withdrawn')),
+    estimated_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (estimated_cents BETWEEN 0 AND 100000000),
+    condition_before TEXT CHECK (condition_before IN
+        ('excellent', 'good', 'fair', 'poor', 'fragile')),
+    condition_after TEXT CHECK (condition_after IN
+        ('excellent', 'good', 'fair', 'poor', 'fragile')),
+    notes TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status NOT IN ('in_progress', 'completed')
+        OR started_on IS NOT NULL),
+    CHECK (started_on IS NULL
+        OR status IN ('in_progress', 'completed', 'cancelled')),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK ((status = 'completed') = (condition_after IS NOT NULL)),
+    CHECK (started_on IS NULL OR prior_status IS NOT NULL),
+    CHECK (condition_before IS NULL OR started_on IS NOT NULL),
+    CHECK (completed_on IS NULL OR completed_on >= started_on),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE archives_treatment_costs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    treatment_id INTEGER NOT NULL REFERENCES archives_treatments(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('labour', 'materials', 'external')),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 100000000),
+    reference TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE archives_loans (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    borrower_name TEXT NOT NULL,
+    borrower_customer_id INTEGER REFERENCES customers(id),
+    purpose TEXT NOT NULL DEFAULT '',
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    insurance_cover_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (insurance_cover_cents BETWEEN 0 AND 10000000000),
+    required_insurance_cents INTEGER
+        CHECK (required_insurance_cents >= 0),
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'agreed', 'dispatched', 'returned', 'cancelled')),
+    dispatched_on TEXT,
+    returned_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on >= starts_on),
+    CHECK ((status IN ('dispatched', 'returned'))
+        = (dispatched_on IS NOT NULL)),
+    CHECK ((status = 'returned') = (returned_on IS NOT NULL)),
+    CHECK (returned_on IS NULL OR returned_on >= dispatched_on),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (required_insurance_cents IS NULL
+        OR status IN ('agreed', 'dispatched', 'returned', 'cancelled'))
+);
+CREATE TABLE archives_loan_lines (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    loan_id INTEGER NOT NULL REFERENCES archives_loans(id),
+    item_id INTEGER NOT NULL REFERENCES archives_items(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('reserved', 'dispatched', 'returned')),
+    condition_out TEXT CHECK (condition_out IN
+        ('excellent', 'good', 'fair', 'poor', 'fragile')),
+    condition_in TEXT CHECK (condition_in IN
+        ('excellent', 'good', 'fair', 'poor', 'fragile')),
+    checked_out_on TEXT,
+    returned_on TEXT,
+    damaged INTEGER NOT NULL DEFAULT 0 CHECK (damaged IN (0, 1)),
+    damage_notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (loan_id, item_id),
+    CHECK ((condition_out IS NOT NULL) = (checked_out_on IS NOT NULL)),
+    CHECK ((status = 'returned') = (returned_on IS NOT NULL)),
+    CHECK ((status = 'returned') = (condition_in IS NOT NULL)),
+    CHECK (status = 'reserved' OR condition_out IS NOT NULL),
+    CHECK (damaged = 0 OR damage_notes <> ''),
+    CHECK (damaged = 0 OR status = 'returned')
+);
+CREATE TABLE archives_digitisation_jobs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    item_id INTEGER NOT NULL REFERENCES archives_items(id),
+    file_format TEXT NOT NULL CHECK (file_format IN
+        ('tiff', 'jpeg', 'pdf', 'wav', 'mp4')),
+    resolution_dpi INTEGER
+        CHECK (resolution_dpi BETWEEN 72 AND 2400),
+    checksum TEXT NOT NULL DEFAULT '',
+    rights_status TEXT NOT NULL CHECK (rights_status IN
+        ('cleared', 'restricted', 'unknown', 'orphan')),
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'in_progress', 'completed', 'cancelled')),
+    planned_on TEXT NOT NULL,
+    started_on TEXT,
+    completed_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (file_format NOT IN ('tiff', 'jpeg')
+        OR resolution_dpi IS NOT NULL),
+    CHECK (file_format NOT IN ('wav', 'mp4')
+        OR resolution_dpi IS NULL),
+    CHECK (status NOT IN ('in_progress', 'completed')
+        OR started_on IS NOT NULL),
+    CHECK (started_on IS NULL
+        OR status IN ('in_progress', 'completed', 'cancelled')),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (status <> 'completed' OR checksum <> ''),
+    CHECK (completed_on IS NULL OR completed_on >= started_on),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE archives_readings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    location_id INTEGER NOT NULL REFERENCES archives_locations(id),
+    taken_on TEXT NOT NULL,
+    temp_tenths_c INTEGER NOT NULL
+        CHECK (temp_tenths_c BETWEEN -200 AND 600),
+    humidity_pct INTEGER NOT NULL
+        CHECK (humidity_pct BETWEEN 0 AND 100),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE archives_deaccessions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    item_id INTEGER NOT NULL REFERENCES archives_items(id),
+    proposer TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN
+        ('transfer', 'sale', 'destruction', 'return_to_donor')),
+    status TEXT NOT NULL CHECK (status IN
+        ('proposed', 'approved', 'rejected')),
+    proposed_on TEXT NOT NULL,
+    approver TEXT NOT NULL DEFAULT '',
+    decision_reason TEXT NOT NULL DEFAULT '',
+    decided_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status IN ('approved', 'rejected'))
+        = (decided_on IS NOT NULL)),
+    CHECK (status = 'proposed' OR approver <> ''),
+    CHECK (status <> 'rejected' OR decision_reason <> ''),
+    CHECK (decided_on IS NULL OR decided_on >= proposed_on)
+);
+CREATE INDEX idx_archives_items_location
+    ON archives_items(location_id, status);
+CREATE INDEX idx_archives_items_status
+    ON archives_items(status, category);
+CREATE INDEX idx_archives_treatments_item
+    ON archives_treatments(item_id, status);
+CREATE INDEX idx_archives_treatment_costs_treatment
+    ON archives_treatment_costs(treatment_id, on_date);
+CREATE INDEX idx_archives_loans_status
+    ON archives_loans(status, ends_on);
+CREATE INDEX idx_archives_loan_lines_loan
+    ON archives_loan_lines(loan_id, status);
+CREATE INDEX idx_archives_loan_lines_item
+    ON archives_loan_lines(item_id, status);
+CREATE INDEX idx_archives_digitisation_item
+    ON archives_digitisation_jobs(item_id, status);
+CREATE INDEX idx_archives_readings_location
+    ON archives_readings(location_id, taken_on);
+CREATE INDEX idx_archives_deaccessions_item
+    ON archives_deaccessions(item_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -5073,6 +5306,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (73, _MIGRATION_73),
     (74, _MIGRATION_74),
     (75, _MIGRATION_75),
+    (76, _MIGRATION_76),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -5309,5 +5543,14 @@ TABLES: tuple[str, ...] = (
     "ecology_invasive_stands",
     "ecology_invasive_treatments",
     "ecology_invasive_checks",
+    "archives_locations",
+    "archives_items",
+    "archives_treatments",
+    "archives_treatment_costs",
+    "archives_loans",
+    "archives_loan_lines",
+    "archives_digitisation_jobs",
+    "archives_readings",
+    "archives_deaccessions",
     "audit_log",
 )
