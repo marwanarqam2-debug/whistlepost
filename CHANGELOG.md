@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.78.0 - 2026-12-25
+
+- Add ecology domain: habitat sites, species records and seasonal restriction windows
+- Works clearance gated on licences and completed mitigation, invasive stands with eradication rules
+- Condition surveys with review dates, due list and ecology report
+
 ## 0.77.0 - 2026-12-25
 
 - Add energy domain: supply meters with monotonic/rollover readings and frozen tariff costs
