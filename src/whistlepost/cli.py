@@ -20,6 +20,7 @@ from . import (
     __version__,
     handlers_actuals,
     handlers_appeals,
+    handlers_archives,
     handlers_assistance,
     handlers_audits,
     handlers_billing,
@@ -178,6 +179,7 @@ _REGISTRARS = (
     handlers_education.register,
     handlers_energy.register,
     handlers_ecology.register,
+    handlers_archives.register,
 )
 
 
