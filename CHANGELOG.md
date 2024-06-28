@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.0 - 2026-12-25
+
+- Add archives domain: storage locations with derived occupancy and environmental readings
+- Artefacts with condition, valuation and derived insurance; conservation treatments with cost ledger
+- Outward loans gated on insurance cover and condition checks, digitisation and deaccession approval
+
 ## 0.78.0 - 2026-12-25
 
 - Add ecology domain: habitat sites, species records and seasonal restriction windows
