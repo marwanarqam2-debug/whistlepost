@@ -538,3 +538,11 @@ Protected classes carry seasonal restriction windows: nesting birds and schedule
 Disturbing works are checked against species recorded at the site within the lookback period; a licence covering class, place and whole period, with its planned mitigation completed first, is the only way through.
 Invasive stands track treatment rounds and clear checks; eradication needs three consecutive clear checks spanning a year, and a positive check reactivates the stand.
 Condition surveys set the site score and the next review date two years out.
+
+## Heritage archive and artefacts
+
+Storage locations hold items up to a derived occupancy; sensitive categories and fragile items cannot enter an uncontrolled store, and environmental readings flag excursions from the location targets.
+Items move accessioned to catalogued to on display, on loan or in conservation; insurance value is derived from valuation, with a higher uplift for fragile pieces.
+Conservation treatments carry a cost ledger and may not worsen condition on completion.
+Outward loans reserve items by period, freeze the required insurance cover when agreed, and need condition checks out and in; a damaged return quarantines the item and plans a follow-up assessment.
+Digitisation needs a catalogued item, format-appropriate resolution and a unique checksum; deaccession needs an approver different from the proposer.
