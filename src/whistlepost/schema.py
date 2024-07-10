@@ -5230,6 +5230,156 @@ CREATE INDEX idx_archives_deaccessions_item
     ON archives_deaccessions(item_id, status);
 """
 
+_MIGRATION_77 = """
+CREATE TABLE feeders_routes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    terminus_town TEXT NOT NULL,
+    distance_m INTEGER NOT NULL
+        CHECK (distance_m BETWEEN 100 AND 200000),
+    scheduled_minutes INTEGER NOT NULL
+        CHECK (scheduled_minutes BETWEEN 5 AND 240),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('town_link', 'mainline_link', 'park_and_ride',
+         'event_shuttle')),
+    status TEXT NOT NULL CHECK (status IN
+        ('active', 'suspended', 'retired')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE feeders_stops (
+    id INTEGER PRIMARY KEY,
+    route_id INTEGER NOT NULL REFERENCES feeders_routes(id),
+    sequence INTEGER NOT NULL CHECK (sequence BETWEEN 1 AND 100),
+    name TEXT NOT NULL,
+    offset_minutes INTEGER NOT NULL
+        CHECK (offset_minutes BETWEEN 0 AND 240),
+    interchange INTEGER NOT NULL DEFAULT 0 CHECK (interchange IN (0, 1)),
+    at_station INTEGER NOT NULL DEFAULT 0 CHECK (at_station IN (0, 1)),
+    created_at TEXT NOT NULL,
+    UNIQUE (route_id, sequence),
+    UNIQUE (route_id, offset_minutes),
+    CHECK (sequence > 1 OR offset_minutes = 0)
+);
+CREATE TABLE feeders_buses (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    registration TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL DEFAULT '',
+    seats INTEGER NOT NULL CHECK (seats BETWEEN 4 AND 80),
+    wheelchair_spaces INTEGER NOT NULL DEFAULT 0
+        CHECK (wheelchair_spaces BETWEEN 0 AND 6),
+    step_free INTEGER NOT NULL DEFAULT 0 CHECK (step_free IN (0, 1)),
+    has_lift INTEGER NOT NULL DEFAULT 0 CHECK (has_lift IN (0, 1)),
+    test_expires_on TEXT NOT NULL,
+    insurance_expires_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('active', 'off_road', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK (wheelchair_spaces < seats),
+    CHECK (wheelchair_spaces = 0 OR step_free = 1 OR has_lift = 1)
+);
+CREATE TABLE feeders_drivers (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL UNIQUE REFERENCES people(id),
+    licence_category TEXT NOT NULL
+        CHECK (licence_category IN ('D', 'D1')),
+    licence_expires_on TEXT NOT NULL,
+    medical_expires_on TEXT NOT NULL,
+    max_driving_minutes INTEGER NOT NULL
+        CHECK (max_driving_minutes BETWEEN 60 AND 600),
+    min_rest_minutes INTEGER NOT NULL
+        CHECK (min_rest_minutes BETWEEN 15 AND 240),
+    status TEXT NOT NULL CHECK (status IN ('active', 'suspended')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE feeders_trips (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    route_id INTEGER NOT NULL REFERENCES feeders_routes(id),
+    trip_date TEXT NOT NULL,
+    direction TEXT NOT NULL CHECK (direction IN
+        ('to_station', 'from_station')),
+    depart_min INTEGER NOT NULL CHECK (depart_min BETWEEN 0 AND 1439),
+    arrive_min INTEGER NOT NULL CHECK (arrive_min BETWEEN 0 AND 1439),
+    bus_id INTEGER REFERENCES feeders_buses(id),
+    driver_id INTEGER REFERENCES feeders_drivers(id),
+    service_id INTEGER REFERENCES services(id),
+    status TEXT NOT NULL CHECK (status IN
+        ('scheduled', 'boarding', 'departed', 'arrived', 'cancelled')),
+    disrupted INTEGER NOT NULL DEFAULT 0 CHECK (disrupted IN (0, 1)),
+    disruption_reason TEXT NOT NULL DEFAULT '',
+    replacement_count INTEGER NOT NULL DEFAULT 0
+        CHECK (replacement_count >= 0),
+    boarding_min INTEGER CHECK (boarding_min BETWEEN 0 AND 1439),
+    actual_depart_min INTEGER
+        CHECK (actual_depart_min BETWEEN 0 AND 1439),
+    actual_arrive_min INTEGER
+        CHECK (actual_arrive_min BETWEEN 0 AND 1439),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (arrive_min > depart_min),
+    CHECK ((status IN ('boarding', 'departed', 'arrived'))
+        = (boarding_min IS NOT NULL)),
+    CHECK ((status IN ('departed', 'arrived'))
+        = (actual_depart_min IS NOT NULL)),
+    CHECK ((status = 'arrived') = (actual_arrive_min IS NOT NULL)),
+    CHECK (actual_arrive_min IS NULL
+        OR actual_arrive_min >= actual_depart_min),
+    CHECK (boarding_min IS NULL OR boarding_min <= depart_min),
+    CHECK (disrupted = 0 OR disruption_reason <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (status NOT IN ('boarding', 'departed', 'arrived')
+        OR (bus_id IS NOT NULL AND driver_id IS NOT NULL))
+);
+CREATE TABLE feeders_bookings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    trip_id INTEGER NOT NULL REFERENCES feeders_trips(id),
+    passenger_name TEXT NOT NULL,
+    party_size INTEGER NOT NULL CHECK (party_size BETWEEN 1 AND 80),
+    wheelchair_spaces INTEGER NOT NULL DEFAULT 0
+        CHECK (wheelchair_spaces BETWEEN 0 AND 6),
+    fare_class TEXT NOT NULL CHECK (fare_class IN
+        ('adult', 'concession', 'child')),
+    fare_per_passenger_cents INTEGER NOT NULL
+        CHECK (fare_per_passenger_cents >= 0),
+    fare_cents INTEGER NOT NULL CHECK (fare_cents >= 0),
+    paid INTEGER NOT NULL DEFAULT 0 CHECK (paid IN (0, 1)),
+    payment_method TEXT NOT NULL DEFAULT '' CHECK (payment_method IN
+        ('', 'card', 'cash', 'voucher', 'pass')),
+    status TEXT NOT NULL CHECK (status IN
+        ('booked', 'checked_in', 'no_show', 'cancelled')),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (wheelchair_spaces <= party_size),
+    CHECK (fare_cents = fare_per_passenger_cents * party_size),
+    CHECK ((paid = 1) = (payment_method <> ''))
+);
+CREATE INDEX idx_feeders_routes_station
+    ON feeders_routes(station_id, status);
+CREATE INDEX idx_feeders_stops_route
+    ON feeders_stops(route_id, sequence);
+CREATE INDEX idx_feeders_buses_status
+    ON feeders_buses(status, test_expires_on);
+CREATE INDEX idx_feeders_drivers_status
+    ON feeders_drivers(status, licence_expires_on);
+CREATE INDEX idx_feeders_trips_route_date
+    ON feeders_trips(route_id, trip_date, status);
+CREATE INDEX idx_feeders_trips_date
+    ON feeders_trips(trip_date, status);
+CREATE INDEX idx_feeders_trips_bus_date
+    ON feeders_trips(bus_id, trip_date);
+CREATE INDEX idx_feeders_trips_driver_date
+    ON feeders_trips(driver_id, trip_date);
+CREATE INDEX idx_feeders_trips_service
+    ON feeders_trips(service_id);
+CREATE INDEX idx_feeders_bookings_trip
+    ON feeders_bookings(trip_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -5307,6 +5457,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (74, _MIGRATION_74),
     (75, _MIGRATION_75),
     (76, _MIGRATION_76),
+    (77, _MIGRATION_77),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -5552,5 +5703,11 @@ TABLES: tuple[str, ...] = (
     "archives_digitisation_jobs",
     "archives_readings",
     "archives_deaccessions",
+    "feeders_routes",
+    "feeders_stops",
+    "feeders_buses",
+    "feeders_drivers",
+    "feeders_trips",
+    "feeders_bookings",
     "audit_log",
 )
