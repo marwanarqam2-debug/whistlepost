@@ -546,3 +546,10 @@ Items move accessioned to catalogued to on display, on loan or in conservation; 
 Conservation treatments carry a cost ledger and may not worsen condition on completion.
 Outward loans reserve items by period, freeze the required insurance cover when agreed, and need condition checks out and in; a damaged return quarantines the item and plans a follow-up assessment.
 Digitisation needs a catalogued item, format-appropriate resolution and a unique checksum; deaccession needs an approver different from the proposer.
+
+## Heritage bus feeders
+
+Feeder routes link the home station to a town, mainline interchange, park-and-ride or event shuttle.
+Stops are sequenced by minutes from the terminus and a route is only ready to schedule once its terminus and station stops exist.
+Trips carry a bus and driver whose papers must cover the trip date, and may connect to a train service within the allowed window.
+Bookings are capacity-gated against the assigned bus, fares are frozen at booking, and revenue and load are derived per route and date.
