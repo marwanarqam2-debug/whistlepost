@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.80.0 - 2026-12-25
+
+- Heritage bus feeder routes with sequenced stops, derived readiness and implied-speed checks; suspended routes take no new trips and retirement is refused with future trips
+- Buses and drivers gated on test, insurance, licence and medical expiry at the trip date, with daily driving caps, rest gaps and overlap checks re-verified at departure
+- Trips optionally connect to a timetabled train with a derived connection window; bookings freeze distance-banded fares and cannot exceed seats or wheelchair spaces, with disruption swaps under the same gates
+
 ## 0.79.0 - 2026-12-25
 
 - Add archives domain: storage locations with derived occupancy and environmental readings
