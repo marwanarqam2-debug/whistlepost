@@ -5380,6 +5380,256 @@ CREATE INDEX idx_feeders_bookings_trip
     ON feeders_bookings(trip_id, status);
 """
 
+_MIGRATION_78 = """
+-- Legacies: pledged bequests from living supporters, estates in
+-- probate, receipts and costs as ledgers, restricted-fund
+-- allocations with spends, memorial recognition and second-person
+-- write-offs of shortfalls.  Received/allocated/spent balances are
+-- derived from the ledgers, never stored.
+CREATE TABLE legacies_pledges (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    supporter_name TEXT NOT NULL,
+    member_id INTEGER REFERENCES members(id),
+    contact_email TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL CHECK (kind IN
+        ('pecuniary', 'residuary_share', 'specific_asset')),
+    estimated_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (estimated_cents BETWEEN 0 AND 10000000000),
+    share_percent INTEGER CHECK (share_percent BETWEEN 1 AND 100),
+    asset_description TEXT NOT NULL DEFAULT '',
+    restriction_category TEXT NOT NULL DEFAULT 'unrestricted'
+        CHECK (restriction_category IN
+        ('unrestricted', 'locomotive', 'rolling_stock', 'track',
+         'stations', 'education', 'general')),
+    restriction_text TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('pledged', 'confirmed', 'withdrawn', 'matured')),
+    pledged_on TEXT NOT NULL,
+    confirmed_on TEXT,
+    withdrawn_on TEXT,
+    withdrawn_reason TEXT NOT NULL DEFAULT '',
+    matured_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'pecuniary'
+        OR (estimated_cents > 0 AND share_percent IS NULL
+            AND asset_description = '')),
+    CHECK (kind <> 'residuary_share'
+        OR (share_percent IS NOT NULL AND asset_description = '')),
+    CHECK (kind <> 'specific_asset'
+        OR (asset_description <> '' AND share_percent IS NULL)),
+    CHECK ((restriction_category = 'unrestricted')
+        = (restriction_text = '')),
+    CHECK (status <> 'confirmed' OR confirmed_on IS NOT NULL),
+    CHECK (status <> 'pledged' OR confirmed_on IS NULL),
+    CHECK (confirmed_on IS NULL OR confirmed_on >= pledged_on),
+    CHECK ((status = 'withdrawn') = (withdrawn_on IS NOT NULL)),
+    CHECK (status <> 'withdrawn' OR withdrawn_reason <> ''),
+    CHECK (withdrawn_on IS NULL OR withdrawn_on >= pledged_on),
+    CHECK ((status = 'matured') = (matured_on IS NOT NULL))
+);
+CREATE TABLE legacies_estates (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    deceased_name TEXT NOT NULL,
+    pledge_id INTEGER UNIQUE REFERENCES legacies_pledges(id),
+    date_of_death TEXT NOT NULL,
+    notified_on TEXT NOT NULL,
+    executor_name TEXT NOT NULL,
+    executor_firm TEXT NOT NULL DEFAULT '',
+    solicitor_name TEXT NOT NULL DEFAULT '',
+    solicitor_firm TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL CHECK (kind IN
+        ('pecuniary', 'residuary_share', 'specific_asset')),
+    share_percent INTEGER CHECK (share_percent BETWEEN 1 AND 100),
+    asset_description TEXT NOT NULL DEFAULT '',
+    restriction_category TEXT NOT NULL DEFAULT 'unrestricted'
+        CHECK (restriction_category IN
+        ('unrestricted', 'locomotive', 'rolling_stock', 'track',
+         'stations', 'education', 'general')),
+    restriction_text TEXT NOT NULL DEFAULT '',
+    expected_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (expected_cents BETWEEN 0 AND 10000000000),
+    final_entitlement_cents INTEGER
+        CHECK (final_entitlement_cents BETWEEN 0 AND 10000000000),
+    status TEXT NOT NULL CHECK (status IN
+        ('notified', 'probate', 'administering', 'distributing',
+         'contested', 'closed')),
+    status_since TEXT NOT NULL,
+    probate_applied_on TEXT,
+    probate_granted_on TEXT,
+    contested_from TEXT CHECK (contested_from IN
+        ('notified', 'probate', 'administering', 'distributing')),
+    contested_on TEXT,
+    contest_reason TEXT NOT NULL DEFAULT '',
+    acknowledged_on TEXT,
+    acknowledgement_method TEXT CHECK (acknowledgement_method IN
+        ('letter', 'email', 'phone', 'visit')),
+    closed_on TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    written_off_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (written_off_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (notified_on >= date_of_death),
+    CHECK (kind <> 'pecuniary'
+        OR (expected_cents > 0 AND share_percent IS NULL
+            AND asset_description = '')),
+    CHECK (kind <> 'residuary_share'
+        OR (share_percent IS NOT NULL AND asset_description = '')),
+    CHECK (kind <> 'specific_asset'
+        OR (asset_description <> '' AND share_percent IS NULL)),
+    CHECK ((restriction_category = 'unrestricted')
+        = (restriction_text = '')),
+    CHECK (probate_applied_on IS NULL
+        OR probate_applied_on >= notified_on),
+    CHECK (probate_granted_on IS NULL
+        OR probate_granted_on >= date_of_death),
+    CHECK (probate_granted_on IS NULL OR probate_applied_on IS NULL
+        OR probate_granted_on >= probate_applied_on),
+    CHECK (status <> 'probate'
+        OR (probate_applied_on IS NOT NULL
+            AND probate_granted_on IS NULL)),
+    CHECK (status NOT IN ('administering', 'distributing', 'closed')
+        OR probate_granted_on IS NOT NULL),
+    CHECK ((status = 'contested') = (contested_from IS NOT NULL)),
+    CHECK ((status = 'contested') = (contested_on IS NOT NULL)),
+    CHECK (status <> 'contested' OR contest_reason <> ''),
+    CHECK ((acknowledged_on IS NOT NULL)
+        = (acknowledgement_method IS NOT NULL)),
+    CHECK (acknowledged_on IS NULL OR acknowledged_on >= notified_on),
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL))
+);
+CREATE TABLE legacies_receipts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    estate_id INTEGER NOT NULL REFERENCES legacies_estates(id),
+    received_on TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 10000000000),
+    method TEXT NOT NULL CHECK (method IN
+        ('transfer', 'cheque', 'cash', 'asset_sale')),
+    interim INTEGER NOT NULL DEFAULT 0 CHECK (interim IN (0, 1)),
+    reference TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE legacies_costs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    estate_id INTEGER NOT NULL REFERENCES legacies_estates(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('legal', 'administration', 'valuation', 'tax', 'other')),
+    incurred_on TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 10000000000),
+    payee TEXT NOT NULL DEFAULT '',
+    reference TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE legacies_allocations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    estate_id INTEGER NOT NULL REFERENCES legacies_estates(id),
+    purpose_name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('locomotive', 'rolling_stock', 'track', 'stations',
+         'education', 'general')),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 10000000000),
+    appeal_id INTEGER REFERENCES appeals(id),
+    budget_id INTEGER REFERENCES budgets(id),
+    cost_centre TEXT CHECK (cost_centre IN
+        ('operations', 'rolling_stock', 'infrastructure',
+         'commercial', 'museum', 'administration')),
+    status TEXT NOT NULL CHECK (status IN ('allocated', 'released')),
+    allocated_on TEXT NOT NULL,
+    released_on TEXT,
+    release_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (cost_centre IS NULL OR budget_id IS NOT NULL),
+    CHECK ((status = 'released') = (released_on IS NOT NULL)),
+    CHECK (status <> 'released' OR release_reason <> ''),
+    CHECK (released_on IS NULL OR released_on >= allocated_on)
+);
+CREATE TABLE legacies_spends (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    allocation_id INTEGER NOT NULL
+        REFERENCES legacies_allocations(id),
+    spent_on TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 10000000000),
+    payee TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    reference TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE legacies_recognitions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    estate_id INTEGER NOT NULL REFERENCES legacies_estates(id),
+    kind TEXT NOT NULL CHECK (kind IN ('plaque', 'naming')),
+    inscription TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'installed', 'cancelled')),
+    recorded_on TEXT NOT NULL,
+    installed_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'installed') = (installed_on IS NOT NULL)),
+    CHECK (installed_on IS NULL OR installed_on >= recorded_on),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE UNIQUE INDEX idx_legacies_recognitions_live
+    ON legacies_recognitions(estate_id, kind)
+    WHERE status IN ('planned', 'installed');
+CREATE TABLE legacies_writeoffs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    estate_id INTEGER NOT NULL REFERENCES legacies_estates(id),
+    proposer TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 10000000000),
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('proposed', 'approved', 'rejected')),
+    proposed_on TEXT NOT NULL,
+    approver TEXT NOT NULL DEFAULT '',
+    decision_reason TEXT NOT NULL DEFAULT '',
+    decided_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status IN ('approved', 'rejected'))
+        = (decided_on IS NOT NULL)),
+    CHECK (status = 'proposed' OR approver <> ''),
+    CHECK (status <> 'rejected' OR decision_reason <> ''),
+    CHECK (decided_on IS NULL OR decided_on >= proposed_on)
+);
+CREATE INDEX idx_legacies_pledges_status
+    ON legacies_pledges(status, kind);
+CREATE INDEX idx_legacies_estates_status
+    ON legacies_estates(status, notified_on);
+CREATE INDEX idx_legacies_receipts_estate
+    ON legacies_receipts(estate_id, received_on);
+CREATE INDEX idx_legacies_costs_estate
+    ON legacies_costs(estate_id, incurred_on);
+CREATE INDEX idx_legacies_allocations_estate
+    ON legacies_allocations(estate_id, status);
+CREATE INDEX idx_legacies_allocations_category
+    ON legacies_allocations(category, status);
+CREATE INDEX idx_legacies_spends_allocation
+    ON legacies_spends(allocation_id, spent_on);
+CREATE INDEX idx_legacies_recognitions_estate
+    ON legacies_recognitions(estate_id, status);
+CREATE INDEX idx_legacies_writeoffs_estate
+    ON legacies_writeoffs(estate_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -5458,6 +5708,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (75, _MIGRATION_75),
     (76, _MIGRATION_76),
     (77, _MIGRATION_77),
+    (78, _MIGRATION_78),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -5709,5 +5960,13 @@ TABLES: tuple[str, ...] = (
     "feeders_drivers",
     "feeders_trips",
     "feeders_bookings",
+    "legacies_pledges",
+    "legacies_estates",
+    "legacies_receipts",
+    "legacies_costs",
+    "legacies_allocations",
+    "legacies_spends",
+    "legacies_recognitions",
+    "legacies_writeoffs",
     "audit_log",
 )
