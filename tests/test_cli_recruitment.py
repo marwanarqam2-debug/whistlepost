@@ -30,9 +30,9 @@ def test_recruit_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
         "--target",
         "2",
         "--opens",
-        "2026-03-01",
+        "2024-03-01",
         "--closes",
-        "2026-04-30",
+        "2024-04-30",
     )
     assert code == 0
     campaign = json.loads(capsys.readouterr().out)
@@ -54,16 +54,16 @@ def test_recruit_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
         "--source",
         "open_day",
         "--applied",
-        "2026-03-05",
+        "2024-03-05",
     )
     assert code == 0
     applicant = json.loads(capsys.readouterr().out)
     assert applicant["code"] == "APP0001"
 
     for stage, on in (
-        ("screened", "2026-03-10"),
-        ("induction", "2026-03-17"),
-        ("trial", "2026-03-24"),
+        ("screened", "2024-03-10"),
+        ("induction", "2024-03-17"),
+        ("trial", "2024-03-24"),
     ):
         assert (
             run(
@@ -91,7 +91,7 @@ def test_recruit_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
         "APP0001",
         "accepted",
         "--on",
-        "2026-04-01",
+        "2024-04-01",
         "--person-code",
         "SG10",
     )
@@ -99,7 +99,7 @@ def test_recruit_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
     accepted = json.loads(capsys.readouterr().out)
     assert accepted["person"] == "SG10"
 
-    assert run(db, "--json", "recruit", "report", "--on", "2026-04-20") == 0
+    assert run(db, "--json", "recruit", "report", "--on", "2024-04-20") == 0
     report = json.loads(capsys.readouterr().out)
     assert report["accepted"] == 1
     assert report["median_days_to_accept"] == 27.0

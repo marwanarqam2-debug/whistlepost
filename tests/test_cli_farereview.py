@@ -74,11 +74,11 @@ def test_farereview_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         *AUTH,
         "farereview",
         "create",
-        "2027 fares",
+        "2025 fares",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
         "--propose",
         "AD-RTN=19.80",
         "--elasticity",
@@ -99,7 +99,7 @@ def test_farereview_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "apply",
         "FRV0001",
         "--on",
-        "2026-07-01",
+        "2024-07-01",
     )
     assert code == 0
     applied = json.loads(capsys.readouterr().out)
@@ -125,9 +125,9 @@ def test_farereview_cli_errors(
         "create",
         "Bad",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
         "--propose",
         "AD-RTN",
     )

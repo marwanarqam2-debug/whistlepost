@@ -44,9 +44,9 @@ def test_ftr_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
             "--tractive-effort-kn",
             "85",
             "--boiler-cert",
-            "2027-03-31",
+            "2025-03-31",
             "--exam-due",
-            "2026-12-01",
+            "2024-12-01",
             "--home",
             "ALP",
         )
@@ -64,9 +64,9 @@ def test_ftr_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
             "FT01",
             "fitter",
             "--assessed",
-            "2025-01-01",
+            "2023-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         )
         == 0
     )
@@ -88,7 +88,7 @@ def test_ftr_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
             "--by",
             "FT01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--item",
             "lamps=attention",
             "--note",
@@ -99,17 +99,17 @@ def test_ftr_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     view = json.loads(capsys.readouterr().out)
     assert view["result"] == "conditional"
     assert (
-        run(db, "--json", "ftr", "check", "--locomotive", "7802", "--on", "2026-06-06")
+        run(db, "--json", "ftr", "check", "--locomotive", "7802", "--on", "2024-06-06")
         == 0
     )
     assert json.loads(capsys.readouterr().out)["covered"] is True
-    assert run(db, "--json", "ftr", "due", "--on", "2026-06-07") == 0
+    assert run(db, "--json", "ftr", "due", "--on", "2024-06-07") == 0
     due = json.loads(capsys.readouterr().out)
     assert due["count"] == 0  # stored, not operational
     assert run(db, "--json", "ftr", "list", "--result", "conditional") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 1
     assert (
-        run(db, "--json", "ftr", "report", "--from", "2026-06-01", "--to", "2026-06-30")
+        run(db, "--json", "ftr", "report", "--from", "2024-06-01", "--to", "2024-06-30")
         == 0
     )
     assert json.loads(capsys.readouterr().out)["exams"] == 1

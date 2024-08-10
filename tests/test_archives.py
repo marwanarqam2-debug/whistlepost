@@ -12,7 +12,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def setup_world(store: Store) -> None:
@@ -77,8 +77,8 @@ def loan_with(store: Store, item: str = "ARC0001", cover: int = 12_500, **kw) ->
         store,
         ACTOR,
         borrower_name=kw.pop("borrower", "County Museum"),
-        starts_on=kw.pop("starts_on", date(2026, 7, 1)),
-        ends_on=kw.pop("ends_on", date(2026, 9, 30)),
+        starts_on=kw.pop("starts_on", date(2024, 7, 1)),
+        ends_on=kw.pop("ends_on", date(2024, 9, 30)),
         insurance_cover_cents=cover,
         on=ON,
         **kw,
@@ -98,9 +98,9 @@ def dispatched(
         loan["code"],
         item_ref=item,
         condition_out=condition,
-        on=date(2026, 6, 25),
+        on=date(2024, 6, 25),
     )
-    return archives.dispatch_loan(store, ACTOR, loan["code"], on=date(2026, 6, 25))
+    return archives.dispatch_loan(store, ACTOR, loan["code"], on=date(2024, 6, 25))
 
 
 def test_location_rules_and_defaults(line_store: Store):
@@ -335,11 +335,11 @@ def test_environmental_readings(line_store: Store):
         line_store,
         ACTOR,
         "STORE1",
-        taken_on=date(2026, 6, 2),
+        taken_on=date(2024, 6, 2),
         temp_tenths_c=245,
         humidity_pct=70,
         notes="heatwave",
-        on=date(2026, 6, 2),
+        on=date(2024, 6, 2),
     )
     assert bad["excursion"] is True
     assert bad["excursion_reasons"] == [
@@ -361,7 +361,7 @@ def test_environmental_readings(line_store: Store):
             line_store,
             ACTOR,
             "STORE1",
-            taken_on=date(2026, 6, 3),
+            taken_on=date(2024, 6, 3),
             temp_tenths_c=180,
             humidity_pct=45,
             on=ON,
@@ -377,11 +377,11 @@ def test_environmental_readings(line_store: Store):
             on=ON,
         )
     excursions = archives.list_readings(
-        line_store, excursions_only=True, on=date(2026, 6, 2)
+        line_store, excursions_only=True, on=date(2024, 6, 2)
     )
     assert [r["code"] for r in excursions] == ["AEV0003", "AEV0002"]
-    view = archives.show_location(line_store, "STORE1", on=date(2026, 6, 2))
-    assert view["latest_reading_on"] == "2026-06-02"
+    view = archives.show_location(line_store, "STORE1", on=date(2024, 6, 2))
+    assert view["latest_reading_on"] == "2024-06-02"
     assert view["latest_excursion"] is True
     assert view["excursions_30d"] == 1
     assert len(view["recent_readings"]) == 2
@@ -442,7 +442,7 @@ def test_accession_and_catalogue_gates(line_store: Store):
     with pytest.raises(ValidationError, match="condition"):
         accession(line_store, "Bad", condition="mint")
     with pytest.raises(ValidationError, match="future"):
-        accession(line_store, "Bad", acquired_on=date(2026, 7, 1))
+        accession(line_store, "Bad", acquired_on=date(2024, 7, 1))
     with pytest.raises(NotFoundError):
         accession(line_store, "Bad", donor_customer_ref="NOPE")
     with pytest.raises(NotFoundError):
@@ -518,7 +518,7 @@ def test_conservation_lifecycle(line_store: Store):
             "ARC0001",
             conservator_ref="CON01",
             title="Paper repair",
-            planned_on=date(2026, 5, 1),
+            planned_on=date(2024, 5, 1),
             on=ON,
         )
     treatment = archives.plan_treatment(
@@ -527,7 +527,7 @@ def test_conservation_lifecycle(line_store: Store):
         "ARC0001",
         conservator_ref="CON01",
         title="Paper repair",
-        planned_on=date(2026, 6, 10),
+        planned_on=date(2024, 6, 10),
         estimated_cents=30_000,
         method="Japanese tissue",
         on=ON,
@@ -542,7 +542,7 @@ def test_conservation_lifecycle(line_store: Store):
             "ARC0001",
             conservator_ref="CON02",
             title="Second opinion",
-            planned_on=date(2026, 6, 12),
+            planned_on=date(2024, 6, 12),
             on=ON,
         )
     # A planned treatment blocks display and loans alike.
@@ -550,7 +550,7 @@ def test_conservation_lifecycle(line_store: Store):
         archives.set_item_status(line_store, ACTOR, "ARC0001", "on_display", on=ON)
     with pytest.raises(ConflictError, match="needs conservation|treatment"):
         loan_with(line_store, "ARC0001", cover=100_000)
-    view = archives.start_treatment(line_store, ACTOR, "ACN0001", on=date(2026, 6, 10))
+    view = archives.start_treatment(line_store, ACTOR, "ACN0001", on=date(2024, 6, 10))
     assert view["condition_before"] == "poor"
     item = archives.show_item(line_store, "ARC0001", on=ON)
     assert item["status"] == "in_conservation"
@@ -571,7 +571,7 @@ def test_conservation_lifecycle(line_store: Store):
         kind="materials",
         amount_cents=4_500,
         reference="TISSUE-1",
-        on=date(2026, 6, 11),
+        on=date(2024, 6, 11),
     )
     view = archives.record_treatment_cost(
         line_store,
@@ -579,7 +579,7 @@ def test_conservation_lifecycle(line_store: Store):
         "ACN0001",
         kind="labour",
         amount_cents=28_000,
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     assert view["spent_cents"] == 32_500
     assert view["variance_cents"] == -2_500
@@ -595,7 +595,7 @@ def test_conservation_lifecycle(line_store: Store):
             ACTOR,
             "ACN0001",
             condition_after="fragile",
-            on=date(2026, 6, 21),
+            on=date(2024, 6, 21),
         )
     view = archives.complete_treatment(
         line_store,
@@ -603,7 +603,7 @@ def test_conservation_lifecycle(line_store: Store):
         "ACN0001",
         condition_after="good",
         notes="tears stabilised",
-        on=date(2026, 6, 21),
+        on=date(2024, 6, 21),
     )
     assert view["status"] == "completed"
     item = archives.show_item(line_store, "ARC0001", on=ON)
@@ -632,7 +632,7 @@ def test_treatment_gates_and_cancellation(line_store: Store):
             "ARC0001",
             conservator_ref="CON02",
             title="Clean",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
             on=ON,
         )
     treatment = archives.plan_treatment(
@@ -641,7 +641,7 @@ def test_treatment_gates_and_cancellation(line_store: Store):
         "ARC0001",
         conservator_ref="CON01",
         title="Surface clean",
-        planned_on=date(2026, 6, 10),
+        planned_on=date(2024, 6, 10),
         on=ON,
     )
     view = archives.assign_conservator(
@@ -670,7 +670,7 @@ def test_treatment_gates_and_cancellation(line_store: Store):
             "ARC0001",
             conservator_ref="CON01",
             title="Clean",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
             on=ON,
         )
     assert len(archives.list_treatments(line_store, status="cancelled")) == 1
@@ -689,8 +689,8 @@ def test_loan_creation_and_line_gates(line_store: Store):
             line_store,
             ACTOR,
             borrower_name="Museum",
-            starts_on=date(2026, 7, 10),
-            ends_on=date(2026, 7, 1),
+            starts_on=date(2024, 7, 10),
+            ends_on=date(2024, 7, 1),
             on=ON,
         )
     with pytest.raises(ValidationError, match="past period"):
@@ -698,8 +698,8 @@ def test_loan_creation_and_line_gates(line_store: Store):
             line_store,
             ACTOR,
             borrower_name="Museum",
-            starts_on=date(2026, 5, 1),
-            ends_on=date(2026, 7, 1),
+            starts_on=date(2024, 5, 1),
+            ends_on=date(2024, 7, 1),
             on=ON,
         )
     billing.add_customer(
@@ -711,8 +711,8 @@ def test_loan_creation_and_line_gates(line_store: Store):
         borrower_name="County Museum",
         borrower_customer_ref="MUS01",
         purpose="Steam exhibition",
-        starts_on=date(2026, 7, 1),
-        ends_on=date(2026, 9, 30),
+        starts_on=date(2024, 7, 1),
+        ends_on=date(2024, 9, 30),
         insurance_cover_cents=12_500,
         on=ON,
     )
@@ -739,8 +739,8 @@ def test_loan_creation_and_line_gates(line_store: Store):
         line_store,
         ACTOR,
         borrower_name="City Gallery",
-        starts_on=date(2026, 9, 1),
-        ends_on=date(2026, 12, 1),
+        starts_on=date(2024, 9, 1),
+        ends_on=date(2024, 12, 1),
         insurance_cover_cents=99_999,
         on=ON,
     )
@@ -753,8 +753,8 @@ def test_loan_creation_and_line_gates(line_store: Store):
         line_store,
         ACTOR,
         borrower_name="City Gallery",
-        starts_on=date(2026, 10, 1),
-        ends_on=date(2026, 12, 1),
+        starts_on=date(2024, 10, 1),
+        ends_on=date(2024, 12, 1),
         insurance_cover_cents=99_999,
         on=ON,
     )
@@ -784,8 +784,8 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
         line_store,
         ACTOR,
         borrower_name="County Museum",
-        starts_on=date(2026, 7, 1),
-        ends_on=date(2026, 9, 30),
+        starts_on=date(2024, 7, 1),
+        ends_on=date(2024, 9, 30),
         insurance_cover_cents=30_000,
         on=ON,
     )
@@ -817,7 +817,7 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
     with pytest.raises(ConflictError, match="at most 14 days early"):
         archives.dispatch_loan(line_store, ACTOR, loan["code"], on=ON)
     with pytest.raises(ConflictError, match="no condition check"):
-        archives.dispatch_loan(line_store, ACTOR, loan["code"], on=date(2026, 6, 25))
+        archives.dispatch_loan(line_store, ACTOR, loan["code"], on=date(2024, 6, 25))
     with pytest.raises(ConflictError, match="not fit to travel"):
         archives.check_out_line(
             line_store,
@@ -825,7 +825,7 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
             loan["code"],
             item_ref="ARC0001",
             condition_out="poor",
-            on=date(2026, 6, 25),
+            on=date(2024, 6, 25),
         )
     archives.check_out_line(
         line_store,
@@ -833,7 +833,7 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
         loan["code"],
         item_ref="ARC0001",
         condition_out="fair",
-        on=date(2026, 6, 25),
+        on=date(2024, 6, 25),
     )
     with pytest.raises(ConflictError, match="already checked out"):
         archives.check_out_line(
@@ -842,7 +842,7 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
             loan["code"],
             item_ref="ARC0001",
             condition_out="fair",
-            on=date(2026, 6, 25),
+            on=date(2024, 6, 25),
         )
     with pytest.raises(ConflictError, match="already checked out"):
         archives.cancel_loan(
@@ -854,9 +854,9 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
         loan["code"],
         item_ref="ARC0002",
         condition_out="good",
-        on=date(2026, 6, 25),
+        on=date(2024, 6, 25),
     )
-    view = archives.dispatch_loan(line_store, ACTOR, loan["code"], on=date(2026, 6, 25))
+    view = archives.dispatch_loan(line_store, ACTOR, loan["code"], on=date(2024, 6, 25))
     assert view["status"] == "dispatched"
     assert view["unreturned_items"] == 2
     assert archives.show_item(line_store, "ARC0001", on=ON)["status"] == "on_loan"
@@ -874,7 +874,7 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
         loan["code"],
         item_ref="ARC0002",
         condition_in="good",
-        on=date(2026, 8, 1),
+        on=date(2024, 8, 1),
     )
     assert view["status"] == "dispatched"
     assert view["unreturned_items"] == 1
@@ -885,10 +885,10 @@ def test_loan_insurance_gate_and_dispatch(line_store: Store):
         loan["code"],
         item_ref="ARC0001",
         condition_in="fair",
-        on=date(2026, 9, 15),
+        on=date(2024, 9, 15),
     )
     assert view["status"] == "returned"
-    assert view["returned_on"] == "2026-09-15"
+    assert view["returned_on"] == "2024-09-15"
     assert view["overdue"] is False
 
 
@@ -901,8 +901,8 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
     later = loan_with(
         line_store,
         "ARC0001",
-        starts_on=date(2026, 10, 1),
-        ends_on=date(2026, 11, 30),
+        starts_on=date(2024, 10, 1),
+        ends_on=date(2024, 11, 30),
         borrower="City Gallery",
     )
     assert later["code"] == "ARL0002"
@@ -913,17 +913,17 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
         "ARL0001",
         item_ref="ARC0001",
         condition_out="fair",
-        on=date(2026, 6, 25),
+        on=date(2024, 6, 25),
     )
-    view = archives.dispatch_loan(line_store, ACTOR, "ARL0001", on=date(2026, 6, 25))
+    view = archives.dispatch_loan(line_store, ACTOR, "ARL0001", on=date(2024, 6, 25))
     assert view["overdue"] is False
-    view = archives.show_loan(line_store, "ARL0001", on=date(2026, 10, 5))
+    view = archives.show_loan(line_store, "ARL0001", on=date(2024, 10, 5))
     assert view["overdue"] is True
     assert view["days_overdue"] == 5
     assert [
         loan["code"]
         for loan in archives.list_loans(
-            line_store, overdue_only=True, on=date(2026, 10, 5)
+            line_store, overdue_only=True, on=date(2024, 10, 5)
         )
     ] == ["ARL0001"]
     # Extending into the clashing reservation is refused; a clean
@@ -933,33 +933,33 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
             line_store,
             ACTOR,
             "ARL0001",
-            new_ends_on=date(2026, 10, 15),
+            new_ends_on=date(2024, 10, 15),
             reason="exhibition extended",
-            on=date(2026, 9, 20),
+            on=date(2024, 9, 20),
         )
     archives.cancel_loan(
-        line_store, ACTOR, "ARL0002", reason="gallery withdrew", on=date(2026, 9, 20)
+        line_store, ACTOR, "ARL0002", reason="gallery withdrew", on=date(2024, 9, 20)
     )
     with pytest.raises(ValidationError, match="must end later"):
         archives.extend_loan(
             line_store,
             ACTOR,
             "ARL0001",
-            new_ends_on=date(2026, 9, 30),
+            new_ends_on=date(2024, 9, 30),
             reason="no change",
-            on=date(2026, 9, 20),
+            on=date(2024, 9, 20),
         )
     view = archives.extend_loan(
         line_store,
         ACTOR,
         "ARL0001",
-        new_ends_on=date(2026, 10, 31),
+        new_ends_on=date(2024, 10, 31),
         reason="exhibition extended",
-        on=date(2026, 9, 20),
+        on=date(2024, 9, 20),
     )
-    assert view["ends_on"] == "2026-10-31"
+    assert view["ends_on"] == "2024-10-31"
     assert (
-        archives.show_loan(line_store, "ARL0001", on=date(2026, 10, 5))["overdue"]
+        archives.show_loan(line_store, "ARL0001", on=date(2024, 10, 5))["overdue"]
         is False
     )
     # Damage must be flagged, with notes, and show in the condition.
@@ -970,7 +970,7 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
             "ARL0001",
             item_ref="ARC0001",
             condition_in="poor",
-            on=date(2026, 10, 20),
+            on=date(2024, 10, 20),
         )
     with pytest.raises(ValidationError, match="no worse"):
         archives.return_line(
@@ -981,7 +981,7 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
             condition_in="fair",
             damaged=True,
             damage_notes="scuffed",
-            on=date(2026, 10, 20),
+            on=date(2024, 10, 20),
         )
     with pytest.raises(ValidationError, match="damage notes"):
         archives.return_line(
@@ -991,7 +991,7 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
             item_ref="ARC0001",
             condition_in="poor",
             damaged=True,
-            on=date(2026, 10, 20),
+            on=date(2024, 10, 20),
         )
     view = archives.return_line(
         line_store,
@@ -1001,7 +1001,7 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
         condition_in="poor",
         damaged=True,
         damage_notes="torn corner",
-        on=date(2026, 10, 20),
+        on=date(2024, 10, 20),
     )
     assert view["status"] == "returned"
     assert view["lines"][0]["damaged"] is True
@@ -1012,15 +1012,15 @@ def test_loan_overdue_extension_and_damage(line_store: Store):
     assert item["active_treatment"] == "ACN0001"
     followup = archives.show_treatment(line_store, "ACN0001")
     assert followup["conservator"] is None
-    assert followup["planned_on"] == "2026-11-03"
+    assert followup["planned_on"] == "2024-11-03"
     with pytest.raises(ConflictError, match="no conservator"):
-        archives.start_treatment(line_store, ACTOR, "ACN0001", on=date(2026, 10, 21))
+        archives.start_treatment(line_store, ACTOR, "ACN0001", on=date(2024, 10, 21))
     archives.assign_conservator(
-        line_store, ACTOR, "ACN0001", conservator_ref="CON01", on=date(2026, 10, 21)
+        line_store, ACTOR, "ACN0001", conservator_ref="CON01", on=date(2024, 10, 21)
     )
-    archives.start_treatment(line_store, ACTOR, "ACN0001", on=date(2026, 10, 22))
+    archives.start_treatment(line_store, ACTOR, "ACN0001", on=date(2024, 10, 22))
     archives.complete_treatment(
-        line_store, ACTOR, "ACN0001", condition_after="fair", on=date(2026, 11, 1)
+        line_store, ACTOR, "ACN0001", condition_after="fair", on=date(2024, 11, 1)
     )
     item = archives.show_item(line_store, "ARC0001", on=ON)
     assert item["status"] == "catalogued"
@@ -1036,7 +1036,7 @@ def test_digitisation_rules(line_store: Store):
             ACTOR,
             "ARC0001",
             file_format="tiff",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
             resolution_dpi=600,
             on=ON,
         )
@@ -1047,7 +1047,7 @@ def test_digitisation_rules(line_store: Store):
             ACTOR,
             "ARC0001",
             file_format="jpeg",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
             on=ON,
         )
     with pytest.raises(ValidationError, match="no resolution_dpi"):
@@ -1056,7 +1056,7 @@ def test_digitisation_rules(line_store: Store):
             ACTOR,
             "ARC0001",
             file_format="wav",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
             resolution_dpi=300,
             on=ON,
         )
@@ -1066,7 +1066,7 @@ def test_digitisation_rules(line_store: Store):
             ACTOR,
             "ARC0001",
             file_format="png",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
             resolution_dpi=300,
             on=ON,
         )
@@ -1075,7 +1075,7 @@ def test_digitisation_rules(line_store: Store):
         ACTOR,
         "ARC0001",
         file_format="tiff",
-        planned_on=date(2026, 6, 10),
+        planned_on=date(2024, 6, 10),
         resolution_dpi=600,
         on=ON,
     )
@@ -1088,7 +1088,7 @@ def test_digitisation_rules(line_store: Store):
             ACTOR,
             "ARC0001",
             file_format="tiff",
-            planned_on=date(2026, 6, 11),
+            planned_on=date(2024, 6, 11),
             resolution_dpi=300,
             on=ON,
         )
@@ -1098,21 +1098,21 @@ def test_digitisation_rules(line_store: Store):
         ACTOR,
         "ARC0001",
         file_format="pdf",
-        planned_on=date(2026, 6, 11),
+        planned_on=date(2024, 6, 11),
         on=ON,
     )
     with pytest.raises(TransitionError):
         archives.complete_digitisation(
             line_store, ACTOR, "ADG0001", checksum="a" * 64, on=ON
         )
-    archives.start_digitisation(line_store, ACTOR, "ADG0001", on=date(2026, 6, 10))
+    archives.start_digitisation(line_store, ACTOR, "ADG0001", on=date(2024, 6, 10))
     with pytest.raises(ValidationError, match="checksum"):
         archives.complete_digitisation(
             line_store,
             ACTOR,
             "ADG0001",
             checksum="not-hex",
-            on=date(2026, 6, 11),
+            on=date(2024, 6, 11),
         )
     view = archives.complete_digitisation(
         line_store,
@@ -1120,7 +1120,7 @@ def test_digitisation_rules(line_store: Store):
         "ADG0001",
         checksum="A" * 64,
         rights_status="cleared",
-        on=date(2026, 6, 11),
+        on=date(2024, 6, 11),
     )
     assert view["checksum"] == "a" * 64
     assert view["publishable"] is True
@@ -1128,14 +1128,14 @@ def test_digitisation_rules(line_store: Store):
     assert item["digitised"] is True
     assert item["digitisation_jobs_completed"] == 1
     # The same file cannot be digitised twice under another job.
-    archives.start_digitisation(line_store, ACTOR, "ADG0002", on=date(2026, 6, 12))
+    archives.start_digitisation(line_store, ACTOR, "ADG0002", on=date(2024, 6, 12))
     with pytest.raises(ConflictError, match="same file"):
         archives.complete_digitisation(
             line_store,
             ACTOR,
             "ADG0002",
             checksum="a" * 64,
-            on=date(2026, 6, 12),
+            on=date(2024, 6, 12),
         )
     view = archives.complete_digitisation(
         line_store,
@@ -1143,7 +1143,7 @@ def test_digitisation_rules(line_store: Store):
         "ADG0002",
         checksum="b" * 40,
         rights_status="restricted",
-        on=date(2026, 6, 12),
+        on=date(2024, 6, 12),
     )
     assert view["publishable"] is False
     # Starting is gated on the item still being catalogued.
@@ -1153,7 +1153,7 @@ def test_digitisation_rules(line_store: Store):
         ACTOR,
         "ARC0002",
         file_format="jpeg",
-        planned_on=date(2026, 6, 15),
+        planned_on=date(2024, 6, 15),
         resolution_dpi=300,
         on=ON,
     )
@@ -1189,7 +1189,7 @@ def test_deaccession_rules(line_store: Store):
         "ARL0001",
         item_ref="ARC0001",
         condition_in="fair",
-        on=date(2026, 8, 1),
+        on=date(2024, 8, 1),
     )
     proposal = archives.propose_deaccession(
         line_store,
@@ -1307,10 +1307,10 @@ def test_report_and_due_list(line_store: Store):
         line_store,
         ACTOR,
         "STORE1",
-        taken_on=date(2026, 6, 2),
+        taken_on=date(2024, 6, 2),
         temp_tenths_c=260,
         humidity_pct=48,
-        on=date(2026, 6, 2),
+        on=date(2024, 6, 2),
     )
     # One item digitised, one loan overdue, one treatment planned.
     job = archives.plan_digitisation(
@@ -1318,18 +1318,18 @@ def test_report_and_due_list(line_store: Store):
         ACTOR,
         "ARC0001",
         file_format="tiff",
-        planned_on=date(2026, 6, 5),
+        planned_on=date(2024, 6, 5),
         resolution_dpi=600,
         rights_status="cleared",
         on=ON,
     )
-    archives.start_digitisation(line_store, ACTOR, job["code"], on=date(2026, 6, 5))
+    archives.start_digitisation(line_store, ACTOR, job["code"], on=date(2024, 6, 5))
     archives.complete_digitisation(
         line_store,
         ACTOR,
         job["code"],
         checksum="c" * 64,
-        on=date(2026, 6, 6),
+        on=date(2024, 6, 6),
     )
     dispatched(line_store, "ARC0003", condition="fair", cover=25_000)
     archives.plan_treatment(
@@ -1338,7 +1338,7 @@ def test_report_and_due_list(line_store: Store):
         "ARC0002",
         conservator_ref="CON01",
         title="Paper repair",
-        planned_on=date(2026, 10, 10),
+        planned_on=date(2024, 10, 10),
         estimated_cents=30_000,
         on=ON,
     )
@@ -1350,7 +1350,7 @@ def test_report_and_due_list(line_store: Store):
         method="destruction",
         on=ON,
     )
-    report = archives.report(line_store, on=date(2026, 10, 5))
+    report = archives.report(line_store, on=date(2024, 10, 5))
     assert report["items"] == 4
     assert report["by_status"] == {
         "catalogued": 2,
@@ -1366,7 +1366,7 @@ def test_report_and_due_list(line_store: Store):
         {
             "loan": "ARL0001",
             "borrower_name": "County Museum",
-            "ends_on": "2026-09-30",
+            "ends_on": "2024-09-30",
             "days_overdue": 5,
         }
     ]
@@ -1379,7 +1379,7 @@ def test_report_and_due_list(line_store: Store):
     assert report["open_treatments"] == 1
     assert report["pending_deaccessions"] == 1
     assert report["loans_by_status"] == {"dispatched": 1}
-    due = archives.due_list(line_store, on=date(2026, 10, 5))
+    due = archives.due_list(line_store, on=date(2024, 10, 5))
     assert [loan["loan"] for loan in due["overdue_loans"]] == ["ARL0001"]
     # ARC0002 already has a treatment planned, so it is not chased twice.
     assert due["items_needing_conservation"] == []
@@ -1392,13 +1392,13 @@ def test_report_and_due_list(line_store: Store):
         line_store,
         ACTOR,
         "STORE1",
-        taken_on=date(2026, 10, 4),
+        taken_on=date(2024, 10, 4),
         temp_tenths_c=260,
         humidity_pct=48,
-        on=date(2026, 10, 5),
+        on=date(2024, 10, 5),
     )
-    report = archives.report(line_store, on=date(2026, 10, 5))
+    report = archives.report(line_store, on=date(2024, 10, 5))
     assert len(report["recent_excursions"]) == 1
-    due = archives.due_list(line_store, on=date(2026, 10, 5))
+    due = archives.due_list(line_store, on=date(2024, 10, 5))
     assert len(due["recent_excursions"]) == 1
     assert due["count"] == 5

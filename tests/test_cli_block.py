@@ -63,7 +63,7 @@ def test_block_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "--at",
             "08:55",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -74,7 +74,7 @@ def test_block_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert run(db, "--actor", ACTOR, "block", "enter", "BLK0001", "--at", "09:00") == 0
     assert run(db, "--actor", ACTOR, "block", "clear", "BLK0001", "--at", "09:11") == 0
     capsys.readouterr()
-    assert run(db, "--json", "block", "list", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "block", "list", "--on", "2024-06-06") == 0
     listing = json.loads(capsys.readouterr().out)
     assert listing["count"] == 1
     assert listing["movements"][0]["occupation_min"] == 11
@@ -85,9 +85,9 @@ def test_block_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "block",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )

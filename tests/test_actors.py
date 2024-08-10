@@ -14,7 +14,7 @@ from whistlepost.store import Store
 ADMIN = "Ada Admin"
 OPERATOR = "Ollie Operator"
 VIEWER = "Vera Viewer"
-ON = date(2026, 1, 5)
+ON = date(2024, 1, 5)
 
 
 def _bootstrap(store: Store) -> dict:
@@ -115,7 +115,7 @@ def test_person_link_and_report(store: Store) -> None:
     shown = actors.show_actor(store, "ACT0001")
     assert shown["person"] == "ADA"
     assert shown["audit_entries"] >= 2
-    report = actors.actor_report(store, on=date(2026, 6, 1))
+    report = actors.actor_report(store, on=date(2024, 6, 1))
     assert report["enforced"] is True
     assert report["active_admins"] == 1
     assert report["by_role"] == {"admin": 1, "operator": 0, "viewer": 1}

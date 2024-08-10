@@ -23,26 +23,26 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--email",
             "edith@example.org",
             "--pledged-on",
-            "2025-01-10",
+            "2023-01-10",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("legacy", "pledge-confirm", "LPL0001", "--on", "2026-06-01"),
+        ("legacy", "pledge-confirm", "LPL0001", "--on", "2024-06-01"),
         (
             "legacy",
             "estate-open",
             "--pledge",
             "LPL0001",
             "--died-on",
-            "2026-01-05",
+            "2024-01-05",
             "--notified-on",
-            "2026-01-20",
+            "2024-01-20",
             "--executor",
             "Tom Hart",
             "--executor-firm",
             "Hart & Co",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -74,7 +74,7 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "15000.00",
             "--interim",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -88,28 +88,28 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "5000.00",
             "--interim",
             "--received-on",
-            "2026-02-01",
+            "2024-02-01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("legacy", "estate-acknowledge", "LES0001", "--on", "2026-06-01"),
+        ("legacy", "estate-acknowledge", "LES0001", "--on", "2024-06-01"),
         (
             "legacy",
             "estate-probate",
             "LES0001",
             "--applied-on",
-            "2026-02-10",
+            "2024-02-10",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "legacy",
             "estate-grant",
             "LES0001",
             "--granted-on",
-            "2026-03-01",
+            "2024-03-01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "legacy",
@@ -118,9 +118,9 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "14000.00",
             "--received-on",
-            "2026-03-15",
+            "2024-03-15",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "legacy",
@@ -133,9 +133,9 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--payee",
             "Law & Co",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("legacy", "estate-distribute", "LES0001", "--on", "2026-06-01"),
+        ("legacy", "estate-distribute", "LES0001", "--on", "2024-06-01"),
         (
             "legacy",
             "estate-final",
@@ -143,7 +143,7 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "19000.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -164,7 +164,7 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "100.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -185,7 +185,7 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "18000.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -203,7 +203,7 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--description",
             "tubes",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -228,7 +228,7 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--location",
             "Alport booking hall",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -242,12 +242,12 @@ def test_legacy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "estate-close",
             "LES0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "legacy", "report", "--on", "2026-06-01") == 0
+    assert run(db, "--json", "legacy", "report", "--on", "2024-06-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["estates_by_status"] == {"closed": 1}
     assert payload["received_cents"] == 1_900_000
@@ -297,9 +297,9 @@ def test_legacy_cli_writeoff_and_errors(
             "--deceased",
             "Short Fall",
             "--died-on",
-            "2026-01-05",
+            "2024-01-05",
             "--notified-on",
-            "2026-01-20",
+            "2024-01-20",
             "--executor",
             "Tom Hart",
             "--kind",
@@ -307,10 +307,10 @@ def test_legacy_cli_writeoff_and_errors(
             "--expected",
             "10000.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("legacy", "estate-probate", "LES0001", "--on", "2026-06-01"),
-        ("legacy", "estate-grant", "LES0001", "--on", "2026-06-01"),
+        ("legacy", "estate-probate", "LES0001", "--on", "2024-06-01"),
+        ("legacy", "estate-grant", "LES0001", "--on", "2024-06-01"),
         (
             "legacy",
             "receipt-add",
@@ -318,9 +318,9 @@ def test_legacy_cli_writeoff_and_errors(
             "--amount",
             "8000.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("legacy", "estate-distribute", "LES0001", "--on", "2026-06-01"),
+        ("legacy", "estate-distribute", "LES0001", "--on", "2024-06-01"),
         (
             "legacy",
             "allocation-add",
@@ -332,7 +332,7 @@ def test_legacy_cli_writeoff_and_errors(
             "--amount",
             "8000.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "legacy",
@@ -341,7 +341,7 @@ def test_legacy_cli_writeoff_and_errors(
             "--reason",
             "estate exhausted",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -359,7 +359,7 @@ def test_legacy_cli_writeoff_and_errors(
             "writeoff-approve",
             "LWO0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -368,7 +368,7 @@ def test_legacy_cli_writeoff_and_errors(
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
     assert payload["estates"][0]["written_off_cents"] == 200_000
-    assert run(db, "--json", "legacy", "due", "--on", "2026-06-01") == 0
+    assert run(db, "--json", "legacy", "due", "--on", "2024-06-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["pending_writeoffs"] == []
     # Human rendering works too.

@@ -62,7 +62,7 @@ def test_inspection_requires_papers(line_store: Store) -> None:
             passengers_checked=10,
             service_on=ON,
         )
-    qualified(line_store, "TI9", "ticket_inspector", expires=date(2026, 6, 1))
+    qualified(line_store, "TI9", "ticket_inspector", expires=date(2024, 6, 1))
     with pytest.raises(FitnessError, match="expired"):
         penalties.record_inspection(
             line_store,

@@ -31,7 +31,7 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--station",
             "ALP",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -48,7 +48,7 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--to",
             "GRD01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 1
     )
@@ -69,7 +69,7 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "800",
             "--wick-trimmed",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -86,7 +86,7 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--to",
             "GRD01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 1
     )
@@ -106,7 +106,7 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--cost-cents",
             "4200",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -122,18 +122,18 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--to",
             "GRD01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", "lamp", "fuel", "--station", "ALP", "--on", "2026-06-06") == 0
+        run(db, "--json", "lamp", "fuel", "--station", "ALP", "--on", "2024-06-06") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["balance_ml"] == 19_750
     assert payload["low_stock"] is False
-    assert run(db, "--json", "lamp", "report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "lamp", "report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["lamps"] == 1
     assert payload["issued_out"] == 1
@@ -149,11 +149,11 @@ def test_lamp_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition",
             "empty",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "lamp", "due", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "lamp", "due", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert [entry["lamp"] for entry in payload["unfit_lamps"]] == ["TAIL-01"]

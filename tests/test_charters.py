@@ -14,8 +14,8 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-HIRE = date(2026, 7, 11)
+ON = date(2024, 6, 1)
+HIRE = date(2024, 7, 11)
 
 
 def _customer(store: Store, name: str = "Wedding Party") -> str:
@@ -55,7 +55,7 @@ def test_charter_train_full_cycle(line_store: Store) -> None:
     deposit = view["invoices"][0]
     assert deposit["source_type"] == "charter_deposit"
     assert deposit["total_cents"] == 50000
-    assert deposit["due_on"] == "2026-06-08"
+    assert deposit["due_on"] == "2024-06-08"
     billing.pay_invoice(line_store, ACTOR, deposit["code"], amount_cents=50000, on=ON)
     with pytest.raises(ConflictError):  # cannot complete before the day
         charters.complete_charter(line_store, ACTOR, "CH0001", on=ON)
@@ -64,7 +64,7 @@ def test_charter_train_full_cycle(line_store: Store) -> None:
     balance = [i for i in view["invoices"] if i["source_type"] == "charter_balance"][0]
     assert balance["total_cents"] == 200000
     report = charters.charter_report(
-        line_store, from_date=ON, to_date=date(2026, 7, 31)
+        line_store, from_date=ON, to_date=date(2024, 7, 31)
     )
     assert report["confirmed_value_cents"] == 250000
     assert report["deposits_cents"] == 50000
@@ -207,7 +207,7 @@ def test_cancellation_tiers(line_store: Store) -> None:
         ACTOR,
         customer="C0001",
         kind="station_event",
-        hire_date=date(2026, 6, 20),
+        hire_date=date(2024, 6, 20),
         starts_min=600,
         ends_min=900,
         party_size=50,
@@ -223,7 +223,7 @@ def test_cancellation_tiers(line_store: Store) -> None:
         line_store,
         ACTOR,
         view["code"],
-        on=date(2026, 6, 10),
+        on=date(2024, 6, 10),
         reason="rain forecast",
     )
     assert cancelled["cancellation_fee_cents"] == 20000  # 10 days: 50%
@@ -239,7 +239,7 @@ def test_cancellation_tiers(line_store: Store) -> None:
         ACTOR,
         customer="C0001",
         kind="station_event",
-        hire_date=date(2026, 9, 1),
+        hire_date=date(2024, 9, 1),
         starts_min=600,
         ends_min=900,
         party_size=50,
@@ -269,7 +269,7 @@ def test_cancellation_part_paid_deposit(line_store: Store) -> None:
         ACTOR,
         customer="C0001",
         kind="station_event",
-        hire_date=date(2026, 6, 20),
+        hire_date=date(2024, 6, 20),
         starts_min=600,
         ends_min=900,
         party_size=50,
@@ -284,7 +284,7 @@ def test_cancellation_part_paid_deposit(line_store: Store) -> None:
     billing.pay_invoice(line_store, ACTOR, deposit_code, amount_cents=10000, on=ON)
     # 5 days' notice: fee is the whole deposit; 10000 paid, 30000 short.
     cancelled = charters.cancel_charter(
-        line_store, ACTOR, view["code"], on=date(2026, 6, 15)
+        line_store, ACTOR, view["code"], on=date(2024, 6, 15)
     )
     assert cancelled["cancellation_fee_cents"] == 40000
     assert cancelled["refund_due_cents"] == 0
@@ -305,7 +305,7 @@ def test_create_validation(line_store: Store) -> None:
             ACTOR,
             customer="C0001",
             kind="station_event",
-            hire_date=date(2026, 5, 1),
+            hire_date=date(2024, 5, 1),
             starts_min=600,
             ends_min=900,
             station="ALP",

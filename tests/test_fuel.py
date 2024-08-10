@@ -8,7 +8,7 @@ from whistlepost import fuel, stock, trains
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def add_diesel(store: Store) -> dict:
@@ -22,7 +22,7 @@ def add_diesel(store: Store) -> dict:
         max_trailing_kg=150000,
         max_speed_kmh=45,
         tractive_effort_deci_kn=600,
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
         home_station="ALP",
     )
 
@@ -197,7 +197,7 @@ def test_issue_against_service(line_store: Store) -> None:
         weight_kg=24000,
         length_m=17,
         brake_type="vacuum",
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
     )
     stock.set_locomotive_status(line_store, ACTOR, "7802", "operational", on=ON)
     stock.set_vehicle_status(line_store, ACTOR, "C1", "operational", on=ON)
@@ -340,6 +340,6 @@ def test_report_and_movements(line_store: Store) -> None:
     moves = fuel.list_movements(line_store, locomotive="7802")
     assert len(moves) == 1 and moves[0]["kind"] == "issue"
     with pytest.raises(ValidationError):
-        fuel.fuel_report(line_store, from_date=ON, to_date=date(2026, 5, 1))
+        fuel.fuel_report(line_store, from_date=ON, to_date=date(2024, 5, 1))
     with pytest.raises(ValidationError):
         fuel.list_movements(line_store, commodity="peat")

@@ -60,9 +60,9 @@ def setup_line(db: Path) -> None:
                 code,
                 role,
                 "--assessed",
-                "2026-01-01",
+                "2024-01-01",
                 "--expires",
-                "2027-06-01",
+                "2025-06-01",
             )
             == 0
         )
@@ -83,7 +83,7 @@ def setup_line(db: Path) -> None:
             "--levers",
             "20",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
@@ -109,7 +109,7 @@ def setup_store(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--capacity",
         "500",
         "--at",
-        "2026-09-01T09:00",
+        "2024-09-01T09:00",
     )
     assert payload["code"] == "EXP1"
     assert payload["low_stock"] is True
@@ -126,7 +126,7 @@ def setup_store(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--quantity",
         "100",
         "--manufactured",
-        "2026-01-15",
+        "2024-01-15",
         "--expires",
         "2028-01-15",
         "--unit-cost",
@@ -134,7 +134,7 @@ def setup_store(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--by",
         "KP01",
         "--at",
-        "2026-09-01T10:00",
+        "2024-09-01T10:00",
     )
     assert payload["code"] == "DETB0001"
     assert payload["total_cost"] == "$250.00"
@@ -151,15 +151,15 @@ def setup_store(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--quantity",
         "50",
         "--manufactured",
-        "2025-06-01",
+        "2023-06-01",
         "--expires",
-        "2027-06-01",
+        "2025-06-01",
         "--unit-cost",
         "2.00",
         "--by",
         "KP01",
         "--at",
-        "2026-09-01T11:00",
+        "2024-09-01T11:00",
     )
     assert payload["code"] == "DETB0002"
 
@@ -182,7 +182,7 @@ def test_detonator_book_flow(
         "show",
         "EXP1",
         "--at",
-        "2026-09-01T12:00",
+        "2024-09-01T12:00",
     )
     assert payload["on_shelf"] == 150
     assert payload["usable_stock"] == 150
@@ -207,7 +207,7 @@ def test_detonator_book_flow(
             "--by",
             "KP01",
             "--at",
-            "2026-09-02T09:00",
+            "2024-09-02T09:00",
         )
         == 1
     )
@@ -230,7 +230,7 @@ def test_detonator_book_flow(
             "--by",
             "KP01",
             "--at",
-            "2026-09-02T09:00",
+            "2024-09-02T09:00",
         )
         == 2
     )
@@ -253,12 +253,12 @@ def test_detonator_book_flow(
         "--by",
         "KP01",
         "--at",
-        "2026-09-02T09:00",
+        "2024-09-02T09:00",
     )
     assert payload["code"] == "DETI0001"
     assert payload["holder"] == "ALPBOX"
     assert payload["outstanding"] == 20
-    assert payload["due_back_on"] == "2026-12-01"
+    assert payload["due_back_on"] == "2024-12-01"
 
     # Fog on 3 September, then a pair placed at Alport.
     payload = call(
@@ -269,7 +269,7 @@ def test_detonator_book_flow(
         "--condition",
         "fog",
         "--date",
-        "2026-09-03",
+        "2024-09-03",
         "--time",
         "06:00",
         "--station",
@@ -295,7 +295,7 @@ def test_detonator_book_flow(
         "--by",
         "SG01",
         "--at",
-        "2026-09-03T07:00",
+        "2024-09-03T07:00",
     )
     assert payload["code"] == "DETU0001"
     assert payload["visibility_m"] == 120
@@ -311,7 +311,7 @@ def test_detonator_book_flow(
         "--by",
         "SG01",
         "--at",
-        "2026-09-03T08:00",
+        "2024-09-03T08:00",
     )
     assert payload["status"] == "partially_exploded"
     payload = call(
@@ -323,11 +323,11 @@ def test_detonator_book_flow(
         "--by",
         "SG01",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
     assert payload["status"] == "misfired"
     assert payload["incident"] == "INC0001"
-    assert payload["misfire_safe_after"] == "2026-09-03T09:30"
+    assert payload["misfire_safe_after"] == "2024-09-03T09:30"
 
     # Inside the half hour, recovery is a negative answer.
     assert (
@@ -340,7 +340,7 @@ def test_detonator_book_flow(
             "--by",
             "SG01",
             "--at",
-            "2026-09-03T09:15",
+            "2024-09-03T09:15",
         )
         == 1
     )
@@ -354,7 +354,7 @@ def test_detonator_book_flow(
         "--by",
         "SG01",
         "--at",
-        "2026-09-03T09:31",
+        "2024-09-03T09:31",
     )
     assert payload["quarantine"] == "DETQ0001"
     assert payload["status"] == "closed"
@@ -371,7 +371,7 @@ def test_detonator_book_flow(
         "--by",
         "KP01",
         "--at",
-        "2026-09-03T12:00",
+        "2024-09-03T12:00",
     )
     assert payload["outstanding"] == 8
     payload = call(
@@ -387,7 +387,7 @@ def test_detonator_book_flow(
         "--by",
         "KP01",
         "--at",
-        "2026-09-03T12:30",
+        "2024-09-03T12:30",
     )
     assert payload["quarantine"] == "DETQ0002"
     payload = call(
@@ -403,7 +403,7 @@ def test_detonator_book_flow(
         "--by",
         "SG01",
         "--at",
-        "2026-09-03T13:00",
+        "2024-09-03T13:00",
     )
     assert payload["incident"] == "INC0002"
     assert payload["outstanding"] == 4
@@ -415,7 +415,7 @@ def test_detonator_book_flow(
         "batch",
         "DETB0002",
         "--at",
-        "2026-09-03T14:00",
+        "2024-09-03T14:00",
     )
     assert payload["in_store"] == 40
     assert payload["issued"] == 4
@@ -438,7 +438,7 @@ def test_detonator_book_flow(
             "--by",
             "KP01",
             "--at",
-            "2026-09-04T09:00",
+            "2024-09-04T09:00",
         )
         == 1
     )
@@ -458,9 +458,9 @@ def test_detonator_book_flow(
         "--witness",
         "GD01",
         "--planned-for",
-        "2026-09-10",
+        "2024-09-10",
         "--at",
-        "2026-09-04T09:00",
+        "2024-09-04T09:00",
     )
     assert payload["code"] == "DETD0001"
     payload = call(
@@ -474,7 +474,7 @@ def test_detonator_book_flow(
         "--by",
         "SM01",
         "--at",
-        "2026-09-10T09:00",
+        "2024-09-10T09:00",
     )
     assert payload["status"] == "completed"
 
@@ -485,7 +485,7 @@ def test_detonator_book_flow(
         "quarantines",
         "--open",
         "--at",
-        "2026-09-10T10:00",
+        "2024-09-10T10:00",
     )
     assert payload["count"] == 1
     assert payload["detonator_quarantines"][0]["code"] == "DETQ0002"
@@ -503,7 +503,7 @@ def test_detonator_book_flow(
     assert payload["count"] == 1
     assert payload["detonator_movements"][0]["consumed_delta"] == 1
 
-    payload = call(db, capsys, "detonator", "report", "--at", "2026-09-10T11:00")
+    payload = call(db, capsys, "detonator", "report", "--at", "2024-09-10T11:00")
     assert payload["received"] == 150
     assert payload["accounted"] == 150
     assert payload["unaccounted"] == 0
@@ -540,7 +540,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--findings",
         "sign faded",
         "--at",
-        "2026-09-05T09:00",
+        "2024-09-05T09:00",
     )
     assert payload["result"] == "fail"
     assert (
@@ -559,7 +559,7 @@ def test_inspection_stocktake_and_low_stock_cli(
             "--by",
             "KP01",
             "--at",
-            "2026-09-05T10:00",
+            "2024-09-05T10:00",
         )
         == 1
     )
@@ -571,7 +571,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "compliance",
         "EXP1",
         "--at",
-        "2026-09-05T10:00",
+        "2024-09-05T10:00",
     )
     assert payload["compliant"] is False
     payload = call(
@@ -583,7 +583,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--by",
         "SM01",
         "--at",
-        "2026-09-06T09:00",
+        "2024-09-06T09:00",
     )
     assert payload["result"] == "pass"
 
@@ -603,7 +603,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--count",
         "DETB0002=50",
         "--at",
-        "2026-09-07T09:00",
+        "2024-09-07T09:00",
     )
     assert payload["result"] == "discrepancy"
     assert payload["discrepancy"] == -2
@@ -624,7 +624,7 @@ def test_inspection_stocktake_and_low_stock_cli(
             "--by",
             "KP01",
             "--at",
-            "2026-09-07T10:00",
+            "2024-09-07T10:00",
         )
         == 1
     )
@@ -640,7 +640,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--by",
         "SM02",
         "--at",
-        "2026-09-07T11:00",
+        "2024-09-07T11:00",
     )
     assert payload["status"] == "resolved"
     payload = call(
@@ -658,7 +658,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--by",
         "KP01",
         "--at",
-        "2026-09-07T12:00",
+        "2024-09-07T12:00",
     )
     assert payload["outstanding"] == 5
 
@@ -675,14 +675,14 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--by",
         "KP01",
         "--at",
-        "2026-09-08T09:00",
+        "2024-09-08T09:00",
     )
     assert payload["low_stock"] is True
-    payload = call(db, capsys, "detonator", "low-stock", "--at", "2026-09-08T10:00")
+    payload = call(db, capsys, "detonator", "low-stock", "--at", "2024-09-08T10:00")
     assert payload["count"] == 1
     assert payload["low_stock"][0]["shortfall"] == 57
 
-    payload = call(db, capsys, "detonator", "due", "--at", "2026-09-08T10:00")
+    payload = call(db, capsys, "detonator", "due", "--at", "2024-09-08T10:00")
     assert payload["low_stock"][0]["store"] == "EXP1"
     payload = call(
         db,
@@ -692,7 +692,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--store",
         "EXP1",
         "--at",
-        "2026-09-08T10:00",
+        "2024-09-08T10:00",
     )
     assert payload["count"] == 2
     payload = call(
@@ -702,7 +702,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "issues",
         "--open",
         "--at",
-        "2026-09-08T10:00",
+        "2024-09-08T10:00",
     )
     assert payload["count"] == 1
     payload = call(
@@ -713,7 +713,7 @@ def test_inspection_stocktake_and_low_stock_cli(
         "--store",
         "EXP1",
         "--at",
-        "2026-09-08T10:00",
+        "2024-09-08T10:00",
     )
     assert payload["count"] == 3
 
@@ -732,7 +732,7 @@ def test_inspection_stocktake_and_low_stock_cli(
             "--count",
             "DETB0001",
             "--at",
-            "2026-09-09T09:00",
+            "2024-09-09T09:00",
         )
         == 2
     )

@@ -7,7 +7,7 @@ from whistlepost import grants
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def active_grant(store: Store, awarded: int = 100_000, match: int = 50) -> dict:
@@ -19,8 +19,8 @@ def active_grant(store: Store, awarded: int = 100_000, match: int = 50) -> dict:
         purpose="locomotive",
         awarded_cents=awarded,
         match_percent=match,
-        starts_on=date(2026, 1, 1),
-        ends_on=date(2026, 12, 31),
+        starts_on=date(2024, 1, 1),
+        ends_on=date(2024, 12, 31),
     )
     return grants.accept_grant(store, ACTOR, "GRT0001")
 
@@ -83,14 +83,14 @@ def test_costs_must_fall_in_window_on_active_grant(
         purpose="station",
         awarded_cents=10_000,
         match_percent=100,
-        starts_on=date(2026, 1, 1),
-        ends_on=date(2026, 12, 31),
+        starts_on=date(2024, 1, 1),
+        ends_on=date(2024, 12, 31),
     )
     with pytest.raises(ConflictError, match="offered"):
         spend(line_store, 500)
     grants.accept_grant(line_store, ACTOR, "GRT0001")
     with pytest.raises(ValidationError, match="outside the grant window"):
-        spend(line_store, 500, on=date(2027, 1, 5))
+        spend(line_store, 500, on=date(2025, 1, 5))
     view = spend(line_store, 500)
     assert view["eligible_spend_cents"] == 500
     assert view["unclaimed_spend_cents"] == 500
@@ -104,8 +104,8 @@ def test_claim_cycle_caps_at_remaining_award(line_store: Store) -> None:
         line_store,
         ACTOR,
         "GRT0001",
-        period_from=date(2026, 6, 1),
-        period_to=date(2026, 6, 30),
+        period_from=date(2024, 6, 1),
+        period_to=date(2024, 6, 30),
     )
     claim = view["claims"][0]
     assert claim["eligible_cents"] == 90_000
@@ -117,8 +117,8 @@ def test_claim_cycle_caps_at_remaining_award(line_store: Store) -> None:
             line_store,
             ACTOR,
             "GRT0001",
-            period_from=date(2026, 6, 15),
-            period_to=date(2026, 7, 15),
+            period_from=date(2024, 6, 15),
+            period_to=date(2024, 7, 15),
         )
     grants.submit_claim(
         line_store, ACTOR, "GRT0001", claim["id"], on=ON, reference="HF-9"
@@ -135,14 +135,14 @@ def test_claim_cycle_caps_at_remaining_award(line_store: Store) -> None:
     view = grants.pay_claim(line_store, ACTOR, "GRT0001", claim["id"], on=ON)
     assert view["paid_cents"] == 30_000
     assert view["remaining_award_cents"] == 0
-    spend(line_store, 10_000, on=date(2026, 8, 1))
+    spend(line_store, 10_000, on=date(2024, 8, 1))
     with pytest.raises(ConflictError, match="fully claimed"):
         grants.build_claim(
             line_store,
             ACTOR,
             "GRT0001",
-            period_from=date(2026, 8, 1),
-            period_to=date(2026, 8, 31),
+            period_from=date(2024, 8, 1),
+            period_to=date(2024, 8, 31),
         )
 
 
@@ -153,8 +153,8 @@ def test_rejected_claim_releases_costs(line_store: Store) -> None:
         line_store,
         ACTOR,
         "GRT0001",
-        period_from=date(2026, 6, 1),
-        period_to=date(2026, 6, 30),
+        period_from=date(2024, 6, 1),
+        period_to=date(2024, 6, 30),
     )
     claim_id = view["claim_id"]
     grants.submit_claim(line_store, ACTOR, "GRT0001", claim_id, on=ON)
@@ -168,8 +168,8 @@ def test_rejected_claim_releases_costs(line_store: Store) -> None:
         line_store,
         ACTOR,
         "GRT0001",
-        period_from=date(2026, 6, 1),
-        period_to=date(2026, 6, 30),
+        period_from=date(2024, 6, 1),
+        period_to=date(2024, 6, 30),
     )
     assert view["claims"][-1]["claimed_cents"] == 10_000
 
@@ -181,8 +181,8 @@ def test_complete_and_withdraw_guards(line_store: Store) -> None:
         line_store,
         ACTOR,
         "GRT0001",
-        period_from=date(2026, 6, 1),
-        period_to=date(2026, 6, 30),
+        period_from=date(2024, 6, 1),
+        period_to=date(2024, 6, 30),
     )
     with pytest.raises(ConflictError, match="in flight"):
         grants.complete_grant(line_store, ACTOR, "GRT0001")
@@ -202,11 +202,11 @@ def test_due_and_report(line_store: Store) -> None:
         line_store,
         ACTOR,
         "GRT0001",
-        period_from=date(2026, 6, 1),
-        period_to=date(2026, 6, 30),
+        period_from=date(2024, 6, 1),
+        period_to=date(2024, 6, 30),
     )
     grants.submit_claim(line_store, ACTOR, "GRT0001", view["claim_id"], on=ON)
-    due = grants.due(line_store, on=date(2026, 11, 1))
+    due = grants.due(line_store, on=date(2024, 11, 1))
     assert due["closing_count"] == 1
     assert due["at_risk_cents"] == 90_000
     assert due["unpaid_claims"][0]["days_waiting"] == 148

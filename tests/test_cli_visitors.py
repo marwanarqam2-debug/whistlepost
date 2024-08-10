@@ -38,9 +38,9 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "FT01",
             "fitter",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SE01", "Sue Examiner"),
         (
@@ -49,9 +49,9 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "SE01",
             "structures_examiner",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "DR01", "Dan Driver"),
         (
@@ -60,9 +60,9 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
     )
     for args in setup:
@@ -93,13 +93,13 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--max-speed",
         "80",
         "--boiler-expires",
-        "2027-03-01",
+        "2025-03-01",
         "--exam-due",
-        "2026-12-01",
+        "2024-12-01",
         "--arrival",
-        "2026-09-04",
+        "2024-09-04",
         "--departure",
-        "2026-09-13",
+        "2024-09-13",
         "--transport",
         "low_loader",
         "--daily-fee",
@@ -109,7 +109,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--min-days",
         "1",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     # Mutations need an actor.
     assert run(db, *add_args) == 2
@@ -121,7 +121,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert payload["status"] == "agreed"
 
     # No cover yet: arrival is a negative answer.
-    assert run(db, *ACTOR, "visitor", "arrive", "VIS0001", "--on", "2026-09-04") == 1
+    assert run(db, *ACTOR, "visitor", "arrive", "VIS0001", "--on", "2024-09-04") == 1
     capsys.readouterr()
     payload = call(
         db,
@@ -136,11 +136,11 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--cover",
         "2500000",
         "--starts",
-        "2026-09-01",
+        "2024-09-01",
         "--expires",
-        "2026-09-13",
+        "2024-09-13",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert payload["insurance_spans_visit"] is True
     payload = call(
@@ -152,7 +152,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--amount",
         "1800",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert payload["invoice"]["paid_cents"] == 180_000
     payload = call(
@@ -166,7 +166,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--mode",
         "low_loader",
         "--date",
-        "2026-09-03",
+        "2024-09-03",
         "--carrier",
         "Heavy Haul Ltd",
         "--capacity",
@@ -174,10 +174,10 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--cost",
         "2500",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert payload["movement"]["status"] == "booked"
-    payload = call(db, capsys, "visitor", "arrive", "VIS0001", "--on", "2026-09-04")
+    payload = call(db, capsys, "visitor", "arrive", "VIS0001", "--on", "2024-09-04")
     assert payload["status"] == "on_site"
 
     payload = call(
@@ -194,9 +194,9 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--by",
         "SE01",
         "--date",
-        "2026-09-04",
+        "2024-09-04",
         "--on",
-        "2026-09-04",
+        "2024-09-04",
     )
     assert payload["clearance"]["permitted"] is True
     assert payload["clearance"]["permitted_speed_kmh"] == 40
@@ -211,9 +211,9 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--by",
         "FT01",
         "--date",
-        "2026-09-04",
+        "2024-09-04",
         "--on",
-        "2026-09-04",
+        "2024-09-04",
     )
     assert payload["gauging_result"] == "passed"
     payload = call(
@@ -227,7 +227,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--role",
         "driver",
         "--on",
-        "2026-09-04",
+        "2024-09-04",
     )
     assert payload["pilot"] == "DR01"
     payload = call(
@@ -237,7 +237,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "run-day",
         "VIS0001",
         "--date",
-        "2026-09-05",
+        "2024-09-05",
         "--coal-kg",
         "800",
         "--water-litres",
@@ -252,7 +252,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "damage",
         "VIS0001",
         "--date",
-        "2026-09-05",
+        "2024-09-05",
         "--description",
         "Scuffed buffer",
         "--liability",
@@ -268,7 +268,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "notify-damage",
         "VDAM0001",
         "--date",
-        "2026-09-06",
+        "2024-09-06",
     )
     assert payload["status"] == "notified"
     payload = call(
@@ -280,7 +280,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--actual",
         "90",
         "--date",
-        "2026-09-07",
+        "2024-09-07",
     )
     assert payload["railway_share_cents"] == 9000
 
@@ -295,7 +295,7 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--mode",
         "low_loader",
         "--date",
-        "2026-09-13",
+        "2024-09-13",
         "--carrier",
         "Heavy Haul Ltd",
         "--capacity",
@@ -303,12 +303,12 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--cost",
         "2400",
         "--on",
-        "2026-09-10",
+        "2024-09-10",
     )
     assert payload["movement"]["direction"] == "outbound"
-    payload = call(db, capsys, "visitor", "depart", "VIS0001", "--on", "2026-09-13")
+    payload = call(db, capsys, "visitor", "depart", "VIS0001", "--on", "2024-09-13")
     assert payload["status"] == "departed"
-    payload = call(db, capsys, "visitor", "invoice", "VIS0001", "--on", "2026-09-13")
+    payload = call(db, capsys, "visitor", "invoice", "VIS0001", "--on", "2024-09-13")
     assert payload["total_cents"] == 660_350
     assert payload["balance_cents"] == 480_350
     payload = call(
@@ -322,24 +322,24 @@ def test_visitor_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--method",
         "card",
         "--on",
-        "2026-09-14",
+        "2024-09-14",
     )
     assert payload["balance_cents"] == 0
-    payload = call(db, capsys, "visitor", "settle", "VIS0001", "--on", "2026-09-15")
+    payload = call(db, capsys, "visitor", "settle", "VIS0001", "--on", "2024-09-15")
     assert payload["status"] == "settled"
 
-    assert run(db, "--json", "visitor", "list", "--on", "2026-09-15") == 0
+    assert run(db, "--json", "visitor", "list", "--on", "2024-09-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
-    assert run(db, "--json", "visitor", "show", "VIS0001", "--on", "2026-09-15") == 0
+    assert run(db, "--json", "visitor", "show", "VIS0001", "--on", "2024-09-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["running_day_rows"][0]["coal_kg"] == 800
     assert payload["damage_rows"][0]["status"] == "resolved"
     assert len(payload["payments"]) == 2
-    assert run(db, "--json", "visitor", "report", "--on", "2026-09-15") == 0
+    assert run(db, "--json", "visitor", "report", "--on", "2024-09-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["by_status"] == {"settled": 1}
     assert payload["fees_due_cents"] == 0
-    assert run(db, "--json", "visitor", "due", "--on", "2026-09-15") == 0
+    assert run(db, "--json", "visitor", "due", "--on", "2024-09-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["unnotified_damage"] == []

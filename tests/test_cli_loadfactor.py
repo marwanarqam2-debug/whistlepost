@@ -72,9 +72,9 @@ def test_loadfactor_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "loadfactor",
         "report",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     report = json.loads(capsys.readouterr().out)
@@ -87,9 +87,9 @@ def test_loadfactor_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "loadfactor",
         "fullest",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     fullest = json.loads(capsys.readouterr().out)

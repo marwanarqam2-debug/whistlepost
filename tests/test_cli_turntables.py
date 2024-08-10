@@ -18,9 +18,9 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "SHU01",
             "shunter",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
         (
             "locomotive",
@@ -39,9 +39,9 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--tractive-effort-kn",
             "120",
             "--boiler-cert",
-            "2027-01-01",
+            "2025-01-01",
             "--exam-due",
-            "2027-01-01",
+            "2025-01-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -65,7 +65,7 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--built-year",
             "1911",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -88,7 +88,7 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--wind-kmh",
             "10",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 1
     )
@@ -106,7 +106,7 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--verdict",
             "pass",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -130,7 +130,7 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
                 "--wind-kmh",
                 wind,
                 "--on",
-                "2026-06-06",
+                "2024-06-06",
             )
             == 1
         )
@@ -157,7 +157,7 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--to-road",
             "shed road 2",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -179,14 +179,14 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "pit drained for centre bearing renewal",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     lockout_code = payload["lockout"]["code"]
     assert payload["fit"] is False
-    assert run(db, "--json", "turntable", "due", "--on", "2026-06-07") == 0
+    assert run(db, "--json", "turntable", "due", "--on", "2024-06-07") == 0
     payload = json.loads(capsys.readouterr().out)
     assert [entry["table"] for entry in payload["active_lockouts"]] == ["TT-ALP"]
     assert (
@@ -200,12 +200,12 @@ def test_turntable_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--by",
             "FIT01",
             "--on",
-            "2026-06-08",
+            "2024-06-08",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "turntable", "report", "--on", "2026-06-08") == 0
+    assert run(db, "--json", "turntable", "report", "--on", "2024-06-08") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["tables"] == 1
     assert payload["movements"] == 1

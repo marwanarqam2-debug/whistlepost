@@ -27,11 +27,11 @@ def test_expense_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--description",
             "drove to the shed",
             "--incurred",
-            "2026-06-13",
+            "2024-06-13",
             "--miles",
             "24.5",
             "--on",
-            "2026-06-15",
+            "2024-06-15",
         )
         == 0
     )
@@ -48,7 +48,7 @@ def test_expense_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "approve",
             "EXP0001",
             "--on",
-            "2026-06-18",
+            "2024-06-18",
         )
         == 0
     )
@@ -64,7 +64,7 @@ def test_expense_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--method",
             "bank",
             "--on",
-            "2026-06-22",
+            "2024-06-22",
         )
         == 0
     )
@@ -73,10 +73,10 @@ def test_expense_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     payload = json.loads(capsys.readouterr().out)
     assert payload["claim"]["status"] == "paid"
     assert payload["claim"]["amount_cents"] == 1103
-    assert run(db, "expense", "due", "--on", "2026-07-01") == 0
+    assert run(db, "expense", "due", "--on", "2024-07-01") == 0
     capsys.readouterr()
     assert (
-        run(db, "expense", "report", "--from", "2026-06-01", "--to", "2026-06-30") == 0
+        run(db, "expense", "report", "--from", "2024-06-01", "--to", "2024-06-30") == 0
     )
     capsys.readouterr()
     assert run(db, "expense", "list", "--status", "paid") == 0

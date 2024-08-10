@@ -11,7 +11,7 @@ from whistlepost import crew, incidents, risks
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def people(store: Store) -> None:
@@ -30,7 +30,7 @@ def hazard(store: Store, **kw: object) -> dict:
         "likelihood": 4,
         "severity": 5,
         "owner_ref": "OWN",
-        "review_due_on": date(2026, 12, 1),
+        "review_due_on": date(2024, 12, 1),
         "station_ref": "BEX",
     }
     args.update(kw)
@@ -87,11 +87,11 @@ def test_review_residual_and_closure_gate(line_store: Store) -> None:
         residual_severity=5,
         decision="continue",
         on=ON,
-        next_review_on=date(2027, 6, 1),
+        next_review_on=date(2025, 6, 1),
     )
     assert view["residual_score"] == 10
     assert view["residual_band"] == "high"
-    assert view["review_due_on"] == "2027-06-01"
+    assert view["review_due_on"] == "2025-06-01"
     view = risks.review_hazard(
         line_store,
         ACTOR,
@@ -100,7 +100,7 @@ def test_review_residual_and_closure_gate(line_store: Store) -> None:
         residual_likelihood=1,
         residual_severity=5,
         decision="close",
-        on=date(2026, 9, 1),
+        on=date(2024, 9, 1),
     )
     assert view["status"] == "closed"
     assert view["residual_band"] == "medium"
@@ -136,7 +136,7 @@ def test_report_overdue_and_uncovered_categories(
     line_store: Store,
 ) -> None:
     people(line_store)
-    hazard(line_store, review_due_on=date(2026, 5, 1))
+    hazard(line_store, review_due_on=date(2024, 5, 1))
     hazard(
         line_store,
         title="Lineside fire in dry summer",
@@ -151,7 +151,7 @@ def test_report_overdue_and_uncovered_categories(
         ACTOR,
         kind="trespass",
         severity="minor",
-        occurred_on=date(2026, 5, 20),
+        occurred_on=date(2024, 5, 20),
         title="Walker on the line",
         reported_by="OWN",
         station="BEX",
@@ -161,7 +161,7 @@ def test_report_overdue_and_uncovered_categories(
         ACTOR,
         kind="spad",
         severity="major",
-        occurred_on=date(2026, 5, 21),
+        occurred_on=date(2024, 5, 21),
         title="Passed at danger",
         reported_by="OWN",
         station="ALP",

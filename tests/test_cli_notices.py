@@ -69,9 +69,9 @@ def test_notice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--body",
             "15 km/h until timbers renewed",
             "--from",
-            "2026-05-30",
+            "2024-05-30",
             "--to",
-            "2026-06-27",
+            "2024-06-27",
             "--category",
             "speed",
             "--severity",
@@ -85,11 +85,11 @@ def test_notice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     )
     capsys.readouterr()
     assert (
-        run(db, "--actor", ACTOR, "notice", "issue", "WON0001", "--on", "2026-05-30")
+        run(db, "--actor", ACTOR, "notice", "issue", "WON0001", "--on", "2024-05-30")
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "notice", "readiness", "2A01", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "notice", "readiness", "2A01", "--on", "2024-06-06") == 0
     readiness = json.loads(capsys.readouterr().out)
     assert readiness["ready"] is False
     assert len(readiness["problems"]) == 2
@@ -105,18 +105,18 @@ def test_notice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
                 "--person",
                 person,
                 "--on",
-                "2026-06-05",
+                "2024-06-05",
             )
             == 0
         )
         capsys.readouterr()
-    assert run(db, "--json", "notice", "readiness", "2A01", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "notice", "readiness", "2A01", "--on", "2024-06-06") == 0
     assert json.loads(capsys.readouterr().out)["ready"] is True
-    assert run(db, "--json", "notice", "outstanding", "DR01", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "notice", "outstanding", "DR01", "--on", "2024-06-06") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 0
-    assert run(db, "--json", "notice", "list", "--live-on", "2026-06-06") == 0
+    assert run(db, "--json", "notice", "list", "--live-on", "2024-06-06") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 1
-    assert run(db, "--actor", ACTOR, "notice", "expire", "--on", "2026-06-28") == 0
+    assert run(db, "--actor", ACTOR, "notice", "expire", "--on", "2024-06-28") == 0
     capsys.readouterr()
     assert (
         run(
@@ -125,9 +125,9 @@ def test_notice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "notice",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

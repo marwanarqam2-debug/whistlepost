@@ -13,8 +13,8 @@ from whistlepost import loadfactor, tickets
 from whistlepost.errors import ValidationError
 from whistlepost.store import Store
 
-FROM = date(2026, 6, 1)
-TO = date(2026, 6, 30)
+FROM = date(2024, 6, 1)
+TO = date(2024, 6, 30)
 
 
 def seed(store: Store) -> None:
@@ -80,7 +80,7 @@ def test_fullest_ranking(line_store: Store) -> None:
     assert fullest["count"] == 1
     assert fullest["fullest"][0]["service"] == "2A01"
     empty = loadfactor.load_report(
-        line_store, from_date=date(2025, 1, 1), to_date=date(2025, 1, 31)
+        line_store, from_date=date(2023, 1, 1), to_date=date(2023, 1, 31)
     )
     assert empty["services"] == 0
     assert empty["load_percent"] is None

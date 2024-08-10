@@ -40,7 +40,7 @@ def test_steaming_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         )
         add_steam(store, name="Bradley Manor")
         stock.set_locomotive_status(
-            store, ACTOR, "7802", "operational", on=date(2026, 6, 6)
+            store, ACTOR, "7802", "operational", on=date(2024, 6, 6)
         )
         qualified(store, "DR01", "driver")
         qualified(store, "FM01", "fireman")
@@ -56,12 +56,12 @@ def test_steaming_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--by",
             "SM01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "steaming", "check", "7802", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "steaming", "check", "7802", "--on", "2024-06-06") == 0
     check = json.loads(capsys.readouterr().out)
     assert check["may_steam"] is True
     assert (
@@ -80,7 +80,7 @@ def test_steaming_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--at",
             "06:00",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -117,9 +117,9 @@ def test_steaming_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "steaming",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

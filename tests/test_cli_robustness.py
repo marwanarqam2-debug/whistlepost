@@ -79,9 +79,9 @@ def test_robustness_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "robustness",
         "report",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     report = json.loads(capsys.readouterr().out)
@@ -97,9 +97,9 @@ def test_robustness_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "robustness",
         "report",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
         "--min-slack-minutes",
         "13",
         "--min-turnaround-minutes",
@@ -117,7 +117,7 @@ def test_robustness_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "service",
         "2A01",
         "--on",
-        "2026-06-06",
+        "2024-06-06",
     )
     assert code == 0
     detail = json.loads(capsys.readouterr().out)
@@ -134,9 +134,9 @@ def test_robustness_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "robustness",
         "report",
         "--from",
-        "2026-06-30",
+        "2024-06-30",
         "--to",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 2
     capsys.readouterr()

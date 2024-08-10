@@ -49,7 +49,7 @@ def test_track_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--installed",
             "1980-05-01",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
@@ -68,7 +68,7 @@ def test_track_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--gauge-mm",
             "1455",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 2
     )
@@ -89,7 +89,7 @@ def test_track_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--twist-mm",
             "20",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
             "--note",
             "wide and twisted",
         )
@@ -113,7 +113,7 @@ def test_track_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--description",
             "Pull the gauge in and pack the twist out",
             "--planned",
-            "2026-06-10",
+            "2024-06-10",
             "--metres",
             "400",
             "--defect",
@@ -140,17 +140,17 @@ def test_track_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--note",
             "Gauge corrected over 400m",
             "--on",
-            "2026-06-12",
+            "2024-06-12",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["open_defects"] == []
     assert payload["reinspection_owed"] is True
-    assert run(db, "--json", "track", "restriction", "S1", "--on", "2026-06-12") == 0
+    assert run(db, "--json", "track", "restriction", "S1", "--on", "2024-06-12") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["closed"] is False
-    assert run(db, "track", "due", "--on", "2026-06-12") == 0
-    assert run(db, "track", "report", "--on", "2026-06-12") == 0
+    assert run(db, "track", "due", "--on", "2024-06-12") == 0
+    assert run(db, "track", "report", "--on", "2024-06-12") == 0
     assert run(db, "track", "list", "--section", "S1") == 0
     assert run(db, "track", "show", "S1-A") == 0

@@ -20,9 +20,9 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "EX01",
             "structures_examiner",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
         ("person", "add", "SH01", "Sid Shunter"),
         (
@@ -31,9 +31,9 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "SH01",
             "shunter",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
     )
     for args in setup:
@@ -57,9 +57,9 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--frequency",
             "weekly",
             "--anchor",
-            "2026-06-06",
+            "2024-06-06",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -82,16 +82,16 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--frequency",
             "weekly",
             "--anchor",
-            "2026-06-06",
+            "2024-06-06",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["code"] == "PRTE0001"
     assert payload["expected_minutes"] == 128
-    assert payload["next_due_on"] == "2026-06-06"
+    assert payload["next_due_on"] == "2024-06-06"
 
     assert (
         run(
@@ -101,15 +101,15 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "due-dates",
             "PRTE0001",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-27",
+            "2024-06-27",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 4
-    assert payload["due_dates"][0] == "2026-06-06"
+    assert payload["due_dates"][0] == "2024-06-06"
 
     assert (
         run(
@@ -122,13 +122,13 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--person",
             "EX01",
             "--from",
-            "2026-06-06",
+            "2024-06-06",
             "--to",
-            "2026-06-13",
+            "2024-06-13",
             "--start",
             "09:00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -148,7 +148,7 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--weather",
             "rain",
             "--on",
-            "2026-06-13",
+            "2024-06-13",
         )
         == 2
     )
@@ -166,7 +166,7 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--weather",
             "storm",
             "--on",
-            "2026-06-13",
+            "2024-06-13",
         )
         == 0
     )
@@ -185,14 +185,14 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--actual-end",
             "11:20",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "completed"
     assert payload["coverage_pct"] == 100.0
-    assert payload["route_next_due_on"] == "2026-06-13"
+    assert payload["route_next_due_on"] == "2024-06-13"
 
     # A fence breach understated as minor is unusable input.
     assert (
@@ -211,7 +211,7 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--description",
             "gap",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 2
     )
@@ -237,17 +237,17 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--owner",
             "SH01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["code"] == "PFND0001"
     assert payload["action"]["code"] == "PACT0001"
-    assert payload["action"]["due_on"] == "2026-06-20"
+    assert payload["action"]["due_on"] == "2024-06-20"
 
     assert (
-        run(db, "--json", "patrol", "actions", "--status", "open", "--on", "2026-06-06")
+        run(db, "--json", "patrol", "actions", "--status", "open", "--on", "2024-06-06")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -263,7 +263,7 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--evidence",
             "posts replaced",
             "--on",
-            "2026-06-18",
+            "2024-06-18",
         )
         == 0
     )
@@ -271,19 +271,19 @@ def test_patrol_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     assert payload["status"] == "closed"
     assert payload["closed_late_days"] == 0
 
-    assert run(db, "--json", "patrol", "list", "--on", "2026-06-18") == 0
+    assert run(db, "--json", "patrol", "list", "--on", "2024-06-18") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 2
-    assert run(db, "--json", "patrol", "show", "PTRL0001", "--on", "2026-06-18") == 0
+    assert run(db, "--json", "patrol", "show", "PTRL0001", "--on", "2024-06-18") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["finding_rows"][0]["code"] == "PFND0001"
-    assert run(db, "--json", "patrol", "routes", "--on", "2026-06-18") == 0
+    assert run(db, "--json", "patrol", "routes", "--on", "2024-06-18") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["routes"][0]["overdue"] is True
-    assert run(db, "--json", "patrol", "due", "--on", "2026-06-18") == 0
+    assert run(db, "--json", "patrol", "due", "--on", "2024-06-18") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["routes_overdue"] == ["PRTE0001"]
-    assert run(db, "--json", "patrol", "report", "--on", "2026-06-18") == 0
+    assert run(db, "--json", "patrol", "report", "--on", "2024-06-18") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["metres_walked"] == 6400
     assert payload["actions_closed"] == 1

@@ -8,7 +8,7 @@ from whistlepost import crew, trains
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-EXPIRES = date(2027, 6, 1)
+EXPIRES = date(2025, 6, 1)
 
 
 def plan_train(
@@ -48,7 +48,7 @@ def qualified(
         ACTOR,
         code,
         role=role,
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=expires,
     )
     for section in sections:
@@ -77,7 +77,7 @@ def test_person_lifecycle_and_papers(line_store: Store) -> None:
         ACTOR,
         "JD01",
         role="driver",
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=EXPIRES,
     )
     with pytest.raises(ValidationError, match="extend"):
@@ -86,11 +86,11 @@ def test_person_lifecycle_and_papers(line_store: Store) -> None:
             ACTOR,
             "JD01",
             role="driver",
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 1, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 1, 1),
         )
     crew.grant_route_knowledge(
-        line_store, ACTOR, "JD01", section_ref="S1", expires_on=date(2026, 7, 1)
+        line_store, ACTOR, "JD01", section_ref="S1", expires_on=date(2024, 7, 1)
     )
     view = crew.show_person(line_store, "JD01", on=ON)
     assert view["competencies"][0]["valid"] is True
@@ -156,7 +156,7 @@ def test_roster_refusals(line_store: Store) -> None:
             on=ON,
         )
     # Competency expired before the service date.
-    qualified(line_store, "EX01", "driver", expires=date(2026, 6, 5))
+    qualified(line_store, "EX01", "driver", expires=date(2024, 6, 5))
     with pytest.raises(FitnessError, match="expired"):
         crew.assign_crew(
             line_store,
@@ -223,16 +223,16 @@ def test_rest_overlap_and_weekly_cap(line_store: Store) -> None:
         )
     # Early turn next day breaches 12h rest after a late finish.
     qualified(line_store, "DR02", "driver")
-    plan_train(line_store, "2A03", 1200, 1260, on=date(2026, 6, 7))
+    plan_train(line_store, "2A03", 1200, 1260, on=date(2024, 6, 7))
     crew.assign_crew(
         line_store,
         ACTOR,
         service_ref="2A03",
         person_ref="DR02",
         role="driver",
-        on=date(2026, 6, 7),
+        on=date(2024, 6, 7),
     )
-    plan_train(line_store, "2A04", 420, 480, on=date(2026, 6, 8))
+    plan_train(line_store, "2A04", 420, 480, on=date(2024, 6, 8))
     with pytest.raises(FitnessError, match="rest"):
         crew.assign_crew(
             line_store,
@@ -240,7 +240,7 @@ def test_rest_overlap_and_weekly_cap(line_store: Store) -> None:
             service_ref="2A04",
             person_ref="DR02",
             role="driver",
-            on=date(2026, 6, 8),
+            on=date(2024, 6, 8),
         )
 
 

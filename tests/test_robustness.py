@@ -19,9 +19,9 @@ from whistlepost import actuals, line, robustness, trains
 from whistlepost.errors import NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
-FROM = date(2026, 6, 1)
-TO = date(2026, 6, 30)
+ON = date(2024, 6, 6)
+FROM = date(2024, 6, 1)
+TO = date(2024, 6, 30)
 
 
 def test_slack_against_minimum_running_time(line_store: Store) -> None:
@@ -59,7 +59,7 @@ def test_slack_against_minimum_running_time(line_store: Store) -> None:
     assert report["crossing_pairs"] == 0
     assert report["by_day"] == [
         {
-            "service_date": "2026-06-06",
+            "service_date": "2024-06-06",
             "services": 2,
             "average_slack_minutes": 9.5,
             "minimum_slack_minutes": 6.8,
@@ -97,7 +97,7 @@ def test_turnaround_margin_and_displaced_formation(line_store: Store) -> None:
     assert report["tight_turnarounds"] == [
         {
             "service": "2A01",
-            "service_date": "2026-06-06",
+            "service_date": "2024-06-06",
             "next_service": "2A02",
             "formation": "SET-A",
             "turnaround_minutes": 10,
@@ -268,7 +268,7 @@ def test_window_thresholds_empty_and_cancelled(line_store: Store) -> None:
         robustness.service_robustness(line_store, "9Z99", on=ON)
     # Nothing runs in July.
     empty = robustness.robustness_report(
-        line_store, from_date=date(2026, 7, 1), to_date=date(2026, 7, 31)
+        line_store, from_date=date(2024, 7, 1), to_date=date(2024, 7, 31)
     )
     assert empty["services"] == 0
     assert empty["average_slack_minutes"] is None

@@ -25,7 +25,7 @@ def test_incident_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--severity",
             "major",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--time",
             "10:05",
             "--title",
@@ -33,12 +33,12 @@ def test_incident_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--station",
             "ALP",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     assert run(db, "incident", "list", "--awaiting-notification") == 0
-    assert actor(db, "incident", "notify", "INC0001", "--on", "2026-06-06") == 0
+    assert actor(db, "incident", "notify", "INC0001", "--on", "2024-06-06") == 0
     assert actor(db, "incident", "status", "INC0001", "investigating") == 0
     capsys.readouterr()
     assert (
@@ -50,12 +50,12 @@ def test_incident_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "INC0001",
             "Refresher training",
             "--due",
-            "2026-07-01",
+            "2024-07-01",
         )
         == 0
     )
     action = json.loads(capsys.readouterr().out)["action"]
-    assert run(db, "incident", "actions", "--overdue", "--on", "2026-07-02") == 0
+    assert run(db, "incident", "actions", "--overdue", "--on", "2024-07-02") == 0
     assert (
         actor(
             db,
@@ -65,7 +65,7 @@ def test_incident_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--completion",
             "Done",
             "--on",
-            "2026-06-20",
+            "2024-06-20",
         )
         == 0
     )
@@ -78,7 +78,7 @@ def test_incident_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--root-cause",
             "Distraction",
             "--on",
-            "2026-06-21",
+            "2024-06-21",
         )
         == 0
     )
@@ -89,11 +89,11 @@ def test_incident_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "incident",
             "summary",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
             "--on",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )

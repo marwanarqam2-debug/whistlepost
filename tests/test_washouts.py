@@ -13,11 +13,11 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-BASELINE = date(2026, 8, 1)
+BASELINE = date(2024, 8, 1)
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 9) -> datetime:
-    return datetime(2026, month, day, hour, minute)
+    return datetime(2024, month, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -34,8 +34,8 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 6, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 6, 1),
         )
 
 
@@ -47,8 +47,8 @@ def add_loco(store: Store, number: str, **kw: object) -> None:
         "max_trailing_kg": 200_000,
         "max_speed_kmh": 80,
         "tractive_effort_deci_kn": 1200,
-        "exam_due": date(2027, 12, 1),
-        "boiler_cert_expires": date(2027, 12, 1),
+        "exam_due": date(2025, 12, 1),
+        "boiler_cert_expires": date(2025, 12, 1),
     }
     args.update(kw)
     if args["kind"] == "diesel":
@@ -111,7 +111,7 @@ def plan(store: Store, number: str = "7820", **kw: object) -> dict:
         "locomotive_ref": number,
         "planned_by_ref": "SH01",
         "lead_ref": "FT01",
-        "planned_for": date(2026, 9, 2),
+        "planned_for": date(2024, 9, 2),
         "at": at(1, 9),
     }
     args.update(kw)
@@ -159,12 +159,12 @@ def test_effective_limits_shortening_and_floors() -> None:
 def test_due_by_steaming_days(store: Store) -> None:
     setup_fleet(store)
     baseline(store)
-    steam_days(store, "7820", date(2026, 8, 2), 28)
-    day_before = washouts.locomotive_due(store, "7820", on=date(2026, 8, 28))
+    steam_days(store, "7820", date(2024, 8, 2), 28)
+    day_before = washouts.locomotive_due(store, "7820", on=date(2024, 8, 28))
     assert day_before["steaming_days_since"] == 27
     assert day_before["overdue"] is False
     assert day_before["due_soon"] is True
-    state = washouts.locomotive_due(store, "7820", on=date(2026, 8, 29))
+    state = washouts.locomotive_due(store, "7820", on=date(2024, 8, 29))
     assert state["steaming_days_since"] == 28
     assert state["calendar_days_since"] == 28
     assert state["overdue"] is True
@@ -176,19 +176,19 @@ def test_due_by_steaming_days(store: Store) -> None:
 def test_due_by_calendar_and_projection(store: Store) -> None:
     setup_fleet(store)
     baseline(store)
-    steam_days(store, "7820", date(2026, 8, 2), 14)
-    state = washouts.locomotive_due(store, "7820", on=date(2026, 8, 15))
+    steam_days(store, "7820", date(2024, 8, 2), 14)
+    state = washouts.locomotive_due(store, "7820", on=date(2024, 8, 15))
     assert state["overdue"] is False
-    assert state["calendar_deadline"] == "2026-09-12"
+    assert state["calendar_deadline"] == "2024-09-12"
     assert state["recent_steaming_days_28d"] == 14
     # 14 steaming days left at 14 per 28 days projects to 12 Sep,
     # before the first calendar-overdue day, 13 Sep.
-    assert state["projected_overdue_on"] == "2026-09-12"
-    last_day = washouts.locomotive_due(store, "7820", on=date(2026, 9, 12))
+    assert state["projected_overdue_on"] == "2024-09-12"
+    last_day = washouts.locomotive_due(store, "7820", on=date(2024, 9, 12))
     assert last_day["calendar_days_since"] == 42
     assert last_day["overdue"] is False
     assert last_day["due_soon"] is True
-    overdue = washouts.locomotive_due(store, "7820", on=date(2026, 9, 13))
+    overdue = washouts.locomotive_due(store, "7820", on=date(2024, 9, 13))
     assert overdue["overdue"] is True
     assert "43 days since washout" in overdue["reason"]
     assert overdue["days_to_calendar_deadline"] == -1
@@ -196,27 +196,27 @@ def test_due_by_calendar_and_projection(store: Store) -> None:
 
 def test_no_baseline_is_overdue_and_diesel_refused(store: Store) -> None:
     setup_fleet(store)
-    state = washouts.locomotive_due(store, "5555", on=date(2026, 9, 1))
+    state = washouts.locomotive_due(store, "5555", on=date(2024, 9, 1))
     assert state["overdue"] is True
     assert state["last_washout_on"] is None
     assert "no washout on the book" in state["reason"]
     with pytest.raises(ConflictError, match="no boiler"):
-        washouts.locomotive_due(store, "D1", on=date(2026, 9, 1))
+        washouts.locomotive_due(store, "D1", on=date(2024, 9, 1))
     with pytest.raises(NotFoundError):
-        washouts.locomotive_due(store, "NOPE", on=date(2026, 9, 1))
+        washouts.locomotive_due(store, "NOPE", on=date(2024, 9, 1))
 
 
 def test_out_of_spec_streak_shortens_interval(store: Store) -> None:
     setup_fleet(store)
     baseline(store)
-    steam_days(store, "7820", date(2026, 8, 2), 14)
+    steam_days(store, "7820", date(2024, 8, 2), 14)
     for day in (10, 17, 24):
         view = water_test(store, tds_ppm=4000, at=at(day, 9, month=8))
         assert view["verdict"] == "out_of_spec"
     assert view["out_of_spec_streak"] == 3
     assert view["steaming_day_limit"] == 14
     assert view["calendar_day_limit"] == 28
-    state = washouts.locomotive_due(store, "7820", on=date(2026, 8, 24))
+    state = washouts.locomotive_due(store, "7820", on=date(2024, 8, 24))
     # 14 steaming days is nothing on the standard cycle, everything
     # on the shortened one; the calendar has not bitten yet.
     assert state["overdue"] is True
@@ -224,7 +224,7 @@ def test_out_of_spec_streak_shortens_interval(store: Store) -> None:
     assert "shortened by 3" in state["reason"]
     # One in-spec test breaks the streak and restores the cycle.
     water_test(store, at=at(25, 9, month=8))
-    state = washouts.locomotive_due(store, "7820", on=date(2026, 8, 25))
+    state = washouts.locomotive_due(store, "7820", on=date(2024, 8, 25))
     assert state["out_of_spec_streak"] == 0
     assert state["overdue"] is False
     assert state["due"] is False
@@ -235,21 +235,21 @@ def test_paperwork_warnings_in_due_view(store: Store) -> None:
     add_loco(
         store,
         "9999",
-        boiler_cert_expires=date(2026, 9, 20),
-        exam_due=date(2026, 8, 20),
+        boiler_cert_expires=date(2024, 9, 20),
+        exam_due=date(2024, 8, 20),
     )
     baseline(store, "9999")
-    state = washouts.locomotive_due(store, "9999", on=date(2026, 9, 1))
+    state = washouts.locomotive_due(store, "9999", on=date(2024, 9, 1))
     warnings = " ".join(state["paperwork_warnings"])
-    assert "boiler certificate expires 2026-09-20 (19 days)" in warnings
-    assert "exam overdue since 2026-08-20" in warnings
-    assert state["boiler_cert_expires"] == "2026-09-20"
+    assert "boiler certificate expires 2024-09-20 (19 days)" in warnings
+    assert "exam overdue since 2024-08-20" in warnings
+    assert state["boiler_cert_expires"] == "2024-09-20"
 
 
 def test_plan_rules(store: Store) -> None:
     setup_fleet(store)
     baseline(store)
-    steam_days(store, "7820", date(2026, 8, 2), 10)
+    steam_days(store, "7820", date(2024, 8, 2), 10)
     view = plan(store)
     assert view["code"] == "WSH0001"
     assert view["status"] == "planned"
@@ -261,7 +261,7 @@ def test_plan_rules(store: Store) -> None:
     with pytest.raises(ConflictError, match="no boiler"):
         plan(store, "D1")
     with pytest.raises(ValidationError, match="backdated"):
-        plan(store, "5555", planned_for=date(2026, 8, 31))
+        plan(store, "5555", planned_for=date(2024, 8, 31))
     with pytest.raises(ValidationError, match="actor"):
         washouts.plan_job(
             store,
@@ -269,7 +269,7 @@ def test_plan_rules(store: Store) -> None:
             locomotive_ref="5555",
             planned_by_ref="SH01",
             lead_ref="FT01",
-            planned_for=date(2026, 9, 2),
+            planned_for=date(2024, 9, 2),
             at=at(1, 9),
         )
     # Cancelling the plan frees the locomotive for a fresh job.
@@ -291,7 +291,7 @@ def test_cancel_only_before_draining(store: Store) -> None:
 
 def test_drain_guards(store: Store) -> None:
     setup_fleet(store)
-    baseline(store, "5555", date(2026, 8, 20))
+    baseline(store, "5555", date(2024, 8, 20))
     plan(store, "5555")
     with pytest.raises(ConflictError, match="ahead of the plan"):
         washouts.drain(store, ACTOR, "WSH0001", by_ref="SH01", at=at(1, 12))
@@ -302,7 +302,7 @@ def test_drain_guards(store: Store) -> None:
         driver_ref="DR01",
         fireman_ref="FM01",
         lit_up_min=360,
-        on=date(2026, 9, 2),
+        on=date(2024, 9, 2),
     )
     with pytest.raises(ConflictError, match="in steam today"):
         washouts.drain(store, ACTOR, "WSH0001", by_ref="SH01", at=at(2, 12))
@@ -405,7 +405,7 @@ def test_critical_finding_blocks_and_raises_defect(store: Store) -> None:
     assert finding["scale_mm"] == 6.5
     assert finding["defect_id"] is not None
     assert finding["defect_status"] == "open"
-    assert stock.show_locomotive(store, "7820", on=date(2026, 9, 2))["status"] == (
+    assert stock.show_locomotive(store, "7820", on=date(2024, 9, 2))["status"] == (
         "maintenance"
     )
     washouts.inspect(store, ACTOR, "WSH0001", by_ref="FT01", at=at(2, 15))
@@ -426,7 +426,7 @@ def test_critical_finding_blocks_and_raises_defect(store: Store) -> None:
         finding["defect_id"],
         "resolved",
         resolution="crown descaled and thickness checked",
-        on=date(2026, 9, 2),
+        on=date(2024, 9, 2),
     )
     view = washouts.resolve_finding(
         store,
@@ -558,7 +558,7 @@ def test_steam_test_failures_are_recorded(store: Store) -> None:
 def test_return_guards_and_cycle_reset(store: Store) -> None:
     setup_fleet(store)
     baseline(store)
-    steam_days(store, "7820", date(2026, 8, 2), 10)
+    steam_days(store, "7820", date(2024, 8, 2), 10)
     plan(store)
     drive_to_steam_tested(store)
     with pytest.raises(ConflictError, match="no boiler-water test"):
@@ -579,24 +579,24 @@ def test_return_guards_and_cycle_reset(store: Store) -> None:
         store, ACTOR, "WSH0001", by_ref="FT01", at=at(2, 21, 30)
     )
     assert view["status"] == "returned_to_service"
-    assert view["washout_cycle_reset_on"] == "2026-09-02"
+    assert view["washout_cycle_reset_on"] == "2024-09-02"
     assert view["turnaround_minutes"] == 13 * 60 + 30
     # The shed book now counts from the returned job.
-    state = washouts.locomotive_due(store, "7820", on=date(2026, 9, 3))
-    assert state["last_washout_on"] == "2026-09-02"
+    state = washouts.locomotive_due(store, "7820", on=date(2024, 9, 3))
+    assert state["last_washout_on"] == "2024-09-02"
     assert state["last_washout_source"] == "washout job WSH0001"
     assert state["steaming_days_since"] == 0
     assert state["overdue"] is False
     shed = steamings.washout_state(
-        store, stock.get_locomotive(store, "7820"), date(2026, 9, 3)
+        store, stock.get_locomotive(store, "7820"), date(2024, 9, 3)
     )
-    assert shed["last_washout_on"] == "2026-09-02"
+    assert shed["last_washout_on"] == "2024-09-02"
     assert shed["washout_overdue"] is False
 
 
 def test_return_refused_on_expired_certificate(store: Store) -> None:
     setup_people(store)
-    add_loco(store, "9999", boiler_cert_expires=date(2026, 9, 3))
+    add_loco(store, "9999", boiler_cert_expires=date(2024, 9, 3))
     baseline(store, "9999")
     plan(store, "9999")
     drive_to_steam_tested(store)
@@ -711,10 +711,10 @@ def test_water_test_rules(store: Store) -> None:
 def test_due_list_report_and_compliance(store: Store) -> None:
     setup_fleet(store)
     baseline(store)  # 7820, calendar-overdue by 13 Sep
-    baseline(store, "5555", date(2026, 8, 20))
-    plan(store, "5555", planned_for=date(2026, 9, 2))
+    baseline(store, "5555", date(2024, 8, 20))
+    plan(store, "5555", planned_for=date(2024, 9, 2))
     washouts.drain(store, ACTOR, "WSH0001", by_ref="SH01", at=at(2, 8))
-    due = washouts.due_list(store, on=date(2026, 9, 13))
+    due = washouts.due_list(store, on=date(2024, 9, 13))
     assert due["steam_locomotives"] == 2
     assert [s["locomotive"] for s in due["overdue"]] == ["7820"]
     assert [s["locomotive"] for s in due["in_washout"]] == ["5555"]
@@ -730,11 +730,11 @@ def test_due_list_report_and_compliance(store: Store) -> None:
         driver_ref="DR01",
         fireman_ref="FM01",
         lit_up_min=360,
-        on=date(2026, 9, 3),
+        on=date(2024, 9, 3),
     )
     compliance = washouts.compliance(store, "WSH0001", now=at(13, 9))
     assert any("while drained" in p for p in compliance["problems"])
-    report = washouts.report(store, on=date(2026, 9, 13))
+    report = washouts.report(store, on=date(2024, 9, 13))
     assert report["jobs"] == 1
     assert report["live_jobs"] == 1
     assert report["overdue_count"] == 1

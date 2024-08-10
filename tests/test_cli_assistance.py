@@ -104,7 +104,7 @@ def test_assist_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--companions",
             "1",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -133,6 +133,6 @@ def test_assist_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     )
     capsys.readouterr()
     assert (
-        run(db, "assist", "report", "--from", "2026-06-01", "--to", "2026-06-30") == 0
+        run(db, "assist", "report", "--from", "2024-06-01", "--to", "2024-06-30") == 0
     )
     assert "fulfilled" in capsys.readouterr().out

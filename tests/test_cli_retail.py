@@ -34,10 +34,10 @@ def test_shop_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         )
         == 0
     )
-    assert actor(db, "shop", "receive", "TEA", "50", "--on", "2026-06-06") == 0
+    assert actor(db, "shop", "receive", "TEA", "50", "--on", "2024-06-06") == 0
     assert (
         actor(
-            db, "shop", "sale", "ALP", "TEA:2", "--method", "cash", "--on", "2026-06-06"
+            db, "shop", "sale", "ALP", "TEA:2", "--method", "cash", "--on", "2024-06-06"
         )
         == 0
     )
@@ -54,16 +54,16 @@ def test_shop_via_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
             "spilt",
             "--wastage",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     assert (
-        actor(db, "shop", "cash-up", "ALP", "--date", "2026-06-06", "--counted", "7.00")
+        actor(db, "shop", "cash-up", "ALP", "--date", "2024-06-06", "--counted", "7.00")
         == 0
     )
-    assert run(db, "shop", "report", "--from", "2026-06-01", "--to", "2026-06-30") == 0
-    assert actor(db, "shop", "refund", "SALE0001", "--on", "2026-06-07") == 0
+    assert run(db, "shop", "report", "--from", "2024-06-01", "--to", "2024-06-30") == 0
+    assert actor(db, "shop", "refund", "SALE0001", "--on", "2024-06-07") == 0
     assert actor(db, "shop", "reprice", "TEA", "--price", "3.75") == 0
     assert actor(db, "shop", "product-status", "TEA", "retired") == 0
     # Bad sale line format is unusable input.

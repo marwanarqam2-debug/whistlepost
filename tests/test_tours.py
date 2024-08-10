@@ -7,8 +7,8 @@ from whistlepost import crew, infrastructure, tours
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-DAY = date(2026, 7, 4)
+ON = date(2024, 6, 1)
+DAY = date(2024, 7, 4)
 
 
 def setup_guides(store: Store) -> None:
@@ -18,8 +18,8 @@ def setup_guides(store: Store) -> None:
         ACTOR,
         "FT01",
         role="fitter",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="SB01", name="Sue Signalman")
     crew.grant_competency(
@@ -27,8 +27,8 @@ def setup_guides(store: Store) -> None:
         ACTOR,
         "SB01",
         role="signalman",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2026, 7, 3),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2024, 7, 3),
     )
     crew.add_person(store, ACTOR, code="SH01", name="Sid Shunter")
     crew.grant_competency(
@@ -36,8 +36,8 @@ def setup_guides(store: Store) -> None:
         ACTOR,
         "SH01",
         role="shunter",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
 
 
@@ -82,8 +82,8 @@ def test_scheduling_rules(line_store: Store) -> None:
         ACTOR,
         "FT02",
         role="fitter",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     with pytest.raises(ConflictError, match="already runs from that station"):
         add_tour(line_store, guide_ref="FT02", start_min=660, end_min=720)
@@ -106,7 +106,7 @@ def test_scheduling_rules(line_store: Store) -> None:
             end_min=840,
         )
     with pytest.raises(ValidationError, match="past"):
-        add_tour(line_store, tour_on=date(2026, 5, 1))
+        add_tour(line_store, tour_on=date(2024, 5, 1))
     with pytest.raises(ValidationError, match="capacity"):
         add_tour(line_store, capacity=13, start_min=780, end_min=840)
 
@@ -207,20 +207,20 @@ def test_cancel_refunds(line_store: Store) -> None:
     book(line_store)
     tours.pay(line_store, ACTOR, "TOBK0001", amount_cents=6000, on=ON)
     view = tours.cancel_booking(
-        line_store, ACTOR, "TOBK0001", reason="ill", on=date(2026, 6, 25)
+        line_store, ACTOR, "TOBK0001", reason="ill", on=date(2024, 6, 25)
     )  # 9 days' notice
     assert view["refund_cents"] == 3000
     book(line_store, lead_name="Late", party_size=2)
     tours.pay(line_store, ACTOR, "TOBK0002", amount_cents=3000, on=ON)
     view = tours.cancel_booking(
-        line_store, ACTOR, "TOBK0002", reason="ill", on=date(2026, 7, 1)
+        line_store, ACTOR, "TOBK0002", reason="ill", on=date(2024, 7, 1)
     )  # 3 days
     assert view["refund_cents"] == 0
     # The railway cancelling refunds in full whatever the notice.
     book(line_store, lead_name="Unlucky", party_size=2)
     tours.pay(line_store, ACTOR, "TOBK0003", amount_cents=3000, on=ON)
     view = tours.cancel_tour(
-        line_store, ACTOR, "TOUR0001", reason="boiler washout", on=date(2026, 7, 3)
+        line_store, ACTOR, "TOUR0001", reason="boiler washout", on=date(2024, 7, 3)
     )
     assert view["status"] == "cancelled" and view["refunded_cents"] == 6000
     booking = tours.show_booking(line_store, "TOBK0003", on=DAY)
@@ -233,15 +233,15 @@ def test_reschedule_due_and_no_show(line_store: Store) -> None:
     setup_guides(line_store)
     add_tour(line_store)
     book(line_store, party_size=2)
-    due = tours.due_list(line_store, on=date(2026, 6, 30))
+    due = tours.due_list(line_store, on=date(2024, 6, 30))
     assert due["deposit_outstanding"][0]["code"] == "TOBK0001"
     assert due["below_min_group_within_week"] == ["TOUR0001"]
     view = tours.reschedule(
-        line_store, ACTOR, "TOUR0001", tour_on=date(2026, 8, 1), on=ON
+        line_store, ACTOR, "TOUR0001", tour_on=date(2024, 8, 1), on=ON
     )
-    assert view["tour_on"] == "2026-08-01"
+    assert view["tour_on"] == "2024-08-01"
     with pytest.raises(ValidationError, match="past"):
-        tours.reschedule(line_store, ACTOR, "TOUR0001", tour_on=date(2026, 5, 1), on=ON)
+        tours.reschedule(line_store, ACTOR, "TOUR0001", tour_on=date(2024, 5, 1), on=ON)
     rows = tours.list_tours(line_store, status="scheduled", on=ON)
     assert [r["code"] for r in rows] == ["TOUR0001"]
     with pytest.raises(ValidationError):
@@ -249,7 +249,7 @@ def test_reschedule_due_and_no_show(line_store: Store) -> None:
     with pytest.raises(ConflictError, match="not run yet"):
         tours.no_show(line_store, ACTOR, "TOBK0001", on=ON)
     tours.pay(line_store, ACTOR, "TOBK0001", amount_cents=750, on=ON)
-    view = tours.no_show(line_store, ACTOR, "TOBK0001", on=date(2026, 8, 1))
+    view = tours.no_show(line_store, ACTOR, "TOBK0001", on=date(2024, 8, 1))
     assert view["status"] == "no_show" and view["refund_cents"] == 0
     with pytest.raises(ConflictError, match="no_show"):
         tours.pay(line_store, ACTOR, "TOBK0001", amount_cents=1, on=DAY)

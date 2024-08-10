@@ -12,8 +12,8 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-START = date(2026, 7, 1)
+ON = date(2024, 6, 1)
+START = date(2024, 7, 1)
 
 
 def setup_world(store: Store) -> None:
@@ -27,7 +27,7 @@ def setup_world(store: Store) -> None:
         max_trailing_kg=400_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=2000,
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         name="Bradley Manor",
         boiler_cert_expires=date(2030, 1, 1),
         home_station="ALP",
@@ -40,7 +40,7 @@ def setup_world(store: Store) -> None:
         weight_kg=30_000,
         length_m=19,
         brake_type="vacuum",
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         seats=48,
         home_station="ALP",
     )
@@ -167,13 +167,13 @@ def test_rate_card_and_benefit_bands():
 
 
 def test_date_helpers():
-    assert sponsorships.term_end(date(2026, 7, 1), 3) == date(2029, 6, 30)
+    assert sponsorships.term_end(date(2024, 7, 1), 3) == date(2029, 6, 30)
     assert sponsorships.term_end(date(2028, 2, 29), 1) == date(2029, 2, 27)
-    assert sponsorships.add_months(date(2026, 1, 31), 3) == date(2026, 4, 30)
-    assert sponsorships.add_months(date(2026, 10, 31), 3) == date(2027, 1, 31)
+    assert sponsorships.add_months(date(2024, 1, 31), 3) == date(2024, 4, 30)
+    assert sponsorships.add_months(date(2024, 10, 31), 3) == date(2025, 1, 31)
     assert sponsorships.agreement_year_on(START, START) == 1
-    assert sponsorships.agreement_year_on(START, date(2027, 6, 30)) == 1
-    assert sponsorships.agreement_year_on(START, date(2027, 7, 1)) == 2
+    assert sponsorships.agreement_year_on(START, date(2025, 6, 30)) == 1
+    assert sponsorships.agreement_year_on(START, date(2025, 7, 1)) == 2
 
 
 def test_asset_registration_links_and_snapshots(line_store: Store):
@@ -412,8 +412,8 @@ def test_agreement_terms_and_frozen_fee(line_store: Store):
     assert draft["naming_rights"] is True
     assert draft["name_on_board"] is True
     assert [i["due_on"] for i in draft["instalments"]] == [
-        "2026-07-01",
-        "2027-07-01",
+        "2024-07-01",
+        "2025-07-01",
         "2028-07-01",
     ]
     assert all(i["amount_cents"] == 500_000 for i in draft["instalments"])
@@ -457,7 +457,7 @@ def test_agreement_terms_and_frozen_fee(line_store: Store):
             other["code"],
             "VIADUCT",
             years=3,
-            starts_on=date(2026, 5, 1),
+            starts_on=date(2024, 5, 1),
         )
     shared = agreement(line_store, other["code"], "ALPSTN", years=2)
     assert shared["annual_fee_cents"] == 100_000
@@ -485,28 +485,28 @@ def test_quarterly_schedule_splits_to_the_cent(line_store: Store):
     assert amounts == [18_750] * 8
     dues = [i["due_on"] for i in draft["instalments"]]
     assert dues[:4] == [
-        "2026-07-01",
-        "2026-10-01",
-        "2027-01-01",
-        "2027-04-01",
+        "2024-07-01",
+        "2024-10-01",
+        "2025-01-01",
+        "2025-04-01",
     ]
     # Remainder cents land on the earliest instalments.
-    schedule = sponsorships._schedule(date(2026, 1, 31), 1, 100_001, "quarterly")
+    schedule = sponsorships._schedule(date(2024, 1, 31), 1, 100_001, "quarterly")
     assert [amount for _, amount in schedule] == [25_001, 25_000, 25_000, 25_000]
-    assert schedule[1][0] == date(2026, 4, 30)
+    assert schedule[1][0] == date(2024, 4, 30)
 
 
 def test_exclusivity_overlap_and_touching_terms(line_store: Store):
     setup_world(line_store)
     acme = sponsor(line_store)
     beta = sponsor(line_store, "Beta Ltd")
-    first = agreement(line_store, acme["code"])  # 2026-07-01..2029-06-30
+    first = agreement(line_store, acme["code"])  # 2024-07-01..2029-06-30
     # Any overlap with the exclusive reservation is refused, even a
     # single shared day at either edge.
     with pytest.raises(ConflictError):
         agreement(line_store, beta["code"], starts_on=date(2029, 6, 30))
     with pytest.raises(ConflictError):
-        agreement(line_store, beta["code"], starts_on=date(2026, 6, 2), years=3)
+        agreement(line_store, beta["code"], starts_on=date(2024, 6, 2), years=3)
     # Touching terms are fine: start the day after the first ends.
     successor = agreement(line_store, beta["code"], starts_on=date(2029, 7, 1))
     assert successor["starts_on"] == "2029-07-01"
@@ -549,7 +549,7 @@ def test_shared_cap_is_a_concurrency_sweep(line_store: Store):
         line_store,
         sponsors[4]["code"],
         "ALPSTN",
-        starts_on=date(2027, 7, 1),
+        starts_on=date(2025, 7, 1),
         years=2,
     )
     assert late["status"] == "draft"
@@ -562,7 +562,7 @@ def test_shared_cap_is_a_concurrency_sweep(line_store: Store):
             starts_on=date(2028, 7, 1),
             years=1,
         )
-    asset = sponsorships.show_asset(line_store, "ALPSTN", on=date(2026, 8, 1))
+    asset = sponsorships.show_asset(line_store, "ALPSTN", on=date(2024, 8, 1))
     assert asset["slots_used"] == 4
     assert asset["slots_free"] == 0
 
@@ -596,7 +596,7 @@ def test_activation_needs_first_instalment_paid(line_store: Store):
             ACTOR,
             first["code"],
             amount_cents=25_000,
-            paid_on=date(2026, 6, 2),
+            paid_on=date(2024, 6, 2),
             on=ON,
         )
     paid = sponsorships.record_payment(
@@ -611,7 +611,7 @@ def test_activation_needs_first_instalment_paid(line_store: Store):
     assert paid["status"] == "paid"
     live = sponsorships.activate_agreement(line_store, ACTOR, draft["code"], on=ON)
     assert live["status"] == "active"
-    assert live["activated_on"] == "2026-06-01"
+    assert live["activated_on"] == "2024-06-01"
     with pytest.raises(TransitionError):
         sponsorships.activate_agreement(line_store, ACTOR, draft["code"], on=ON)
     with pytest.raises(TransitionError):
@@ -627,11 +627,11 @@ def test_overdue_derivation_and_non_payment_termination(line_store: Store):
     setup_world(line_store)
     acme = sponsor(line_store)
     live = active_agreement(line_store, acme["code"])
-    second = live["instalments"][1]  # due 2027-07-01
-    on_due = sponsorships.show_agreement(line_store, live["code"], on=date(2027, 7, 1))
+    second = live["instalments"][1]  # due 2025-07-01
+    on_due = sponsorships.show_agreement(line_store, live["code"], on=date(2025, 7, 1))
     assert on_due["instalments"][1]["status"] == "due"
     assert on_due["overdue_cents"] == 0
-    grace_end = date(2027, 7, 31)  # exactly 30 days overdue
+    grace_end = date(2025, 7, 31)  # exactly 30 days overdue
     view = sponsorships.show_agreement(line_store, live["code"], on=grace_end)
     assert view["instalments"][1]["status"] == "overdue"
     assert view["instalments"][1]["days_overdue"] == 30
@@ -645,7 +645,7 @@ def test_overdue_derivation_and_non_payment_termination(line_store: Store):
             reason="unpaid",
             on=grace_end,
         )
-    past_grace = date(2027, 8, 1)
+    past_grace = date(2025, 8, 1)
     terminated = sponsorships.terminate_agreement(
         line_store,
         ACTOR,
@@ -694,9 +694,9 @@ def test_early_termination_fee(line_store: Store):
     acme = sponsor(line_store)
     live = active_agreement(line_store, acme["code"])
     # Terminate exactly halfway through the 3-year term by days:
-    # 2026-07-01..2029-06-30 is 1096 days; remaining after
-    # 2027-12-31 is 547 days... fee = ceil(1_500_000*547/1096*25%).
-    on = date(2027, 12, 31)
+    # 2024-07-01..2029-06-30 is 1096 days; remaining after
+    # 2025-12-31 is 547 days... fee = ceil(1_500_000*547/1096*25%).
+    on = date(2025, 12, 31)
     row = sponsorships.get_agreement(line_store, live["code"])
     expected = -(-(1_500_000 * 547 * 25) // (1096 * 100))
     assert sponsorships.termination_fee_cents(row, on) == expected
@@ -734,13 +734,13 @@ def test_expiry_derived_and_materialised(line_store: Store):
     setup_world(line_store)
     acme = sponsor(line_store)
     live = active_agreement(line_store, acme["code"], "ALPSTN", years=1)
-    after = date(2027, 7, 1)
+    after = date(2025, 7, 1)
     view = sponsorships.show_agreement(line_store, live["code"], on=after)
     assert view["status"] == "active"
     assert view["derived_status"] == "expired"
     assert view["days_remaining"] == 0
     swept = sponsorships.expire_agreements(line_store, ACTOR, on=after)
-    assert swept == {"on": "2027-07-01", "expired": [live["code"]], "count": 1}
+    assert swept == {"on": "2025-07-01", "expired": [live["code"]], "count": 1}
     again = sponsorships.expire_agreements(line_store, ACTOR, on=after)
     assert again["count"] == 0
     stored = sponsorships.show_agreement(line_store, live["code"], on=after)
@@ -832,12 +832,12 @@ def test_renewal_after_expiry_and_window_close(line_store: Store):
     setup_world(line_store)
     acme = sponsor(line_store)
     live = active_agreement(line_store, acme["code"], "ALPSTN", years=1)
-    # 90 days after the 2027-06-30 end is the last renewal day.
-    last_day = date(2027, 6, 30) + timedelta(days=90)
+    # 90 days after the 2025-06-30 end is the last renewal day.
+    last_day = date(2025, 6, 30) + timedelta(days=90)
     successor = sponsorships.renew_agreement(
         line_store, ACTOR, live["code"], on=last_day
     )
-    assert successor["starts_on"] == "2027-07-01"
+    assert successor["starts_on"] == "2025-07-01"
     other = active_agreement(
         line_store,
         sponsor(line_store, "Beta Ltd")["code"],
@@ -849,7 +849,7 @@ def test_renewal_after_expiry_and_window_close(line_store: Store):
             line_store,
             ACTOR,
             other["code"],
-            on=date(2027, 6, 30) + timedelta(days=91),
+            on=date(2025, 6, 30) + timedelta(days=91),
         )
     draft = agreement(
         line_store,
@@ -909,27 +909,27 @@ def test_plaque_workflow(line_store: Store):
     with pytest.raises(TransitionError):
         sponsorships.install_plaque(line_store, "B. Manager", plaque["code"], on=START)
     approved = sponsorships.approve_plaque(
-        line_store, "B. Manager", plaque["code"], on=date(2026, 7, 2)
+        line_store, "B. Manager", plaque["code"], on=date(2024, 7, 2)
     )
     assert approved["approver"] == "B. Manager"
     installed = sponsorships.install_plaque(
-        line_store, ACTOR, plaque["code"], on=date(2026, 7, 3)
+        line_store, ACTOR, plaque["code"], on=date(2024, 7, 3)
     )
     assert installed["status"] == "installed"
-    view = sponsorships.show_agreement(line_store, live["code"], on=date(2026, 7, 3))
+    view = sponsorships.show_agreement(line_store, live["code"], on=date(2024, 7, 3))
     assert view["plaque_text"].startswith("Acme Manor")
     # A replacement supersedes the installed plaque.
     second = sponsorships.propose_plaque(
         line_store,
         ACTOR,
         live["code"],
-        text="Acme Manor, restored 2027",
-        on=date(2027, 1, 10),
+        text="Acme Manor, restored 2025",
+        on=date(2025, 1, 10),
     )
     sponsorships.approve_plaque(
-        line_store, "B. Manager", second["code"], on=date(2027, 1, 11)
+        line_store, "B. Manager", second["code"], on=date(2025, 1, 11)
     )
-    sponsorships.install_plaque(line_store, ACTOR, second["code"], on=date(2027, 1, 12))
+    sponsorships.install_plaque(line_store, ACTOR, second["code"], on=date(2025, 1, 12))
     plaques = sponsorships.list_plaques(line_store, agreement_ref=live["code"])
     assert [p["status"] for p in plaques] == ["superseded", "installed"]
     # Rejection needs a reason and a different actor.
@@ -938,7 +938,7 @@ def test_plaque_workflow(line_store: Store):
         ACTOR,
         live["code"],
         text="Acme Manor v3",
-        on=date(2027, 2, 1),
+        on=date(2025, 2, 1),
     )
     with pytest.raises(ValidationError):
         sponsorships.reject_plaque(
@@ -946,14 +946,14 @@ def test_plaque_workflow(line_store: Store):
             "B. Manager",
             third["code"],
             reason="",
-            on=date(2027, 2, 2),
+            on=date(2025, 2, 2),
         )
     rejected = sponsorships.reject_plaque(
         line_store,
         "B. Manager",
         third["code"],
         reason="wording not agreed",
-        on=date(2027, 2, 2),
+        on=date(2025, 2, 2),
     )
     assert rejected["status"] == "rejected"
 
@@ -978,7 +978,7 @@ def test_plaque_install_needs_live_term(line_store: Store):
     with pytest.raises(ConflictError):
         sponsorships.install_plaque(line_store, ACTOR, plaque["code"], on=ON)
     installed = sponsorships.install_plaque(line_store, ACTOR, plaque["code"], on=START)
-    assert installed["installed_on"] == "2026-07-01"
+    assert installed["installed_on"] == "2024-07-01"
 
 
 def test_benefit_allowance_years_and_no_rollover(line_store: Store):
@@ -994,9 +994,9 @@ def test_benefit_allowance_years_and_no_rollover(line_store: Store):
         live["code"],
         kind="footplate_ride",
         quantity=3,
-        used_on=date(2026, 9, 1),
+        used_on=date(2024, 9, 1),
         guest_name="Guest",
-        on=date(2026, 9, 1),
+        on=date(2024, 9, 1),
     )
     assert use["remaining"] == 1
     assert use["agreement_year"] == 1
@@ -1007,20 +1007,20 @@ def test_benefit_allowance_years_and_no_rollover(line_store: Store):
             live["code"],
             kind="footplate_ride",
             quantity=2,
-            used_on=date(2026, 9, 2),
-            on=date(2026, 9, 2),
+            used_on=date(2024, 9, 2),
+            on=date(2024, 9, 2),
         )
     sponsorships.record_benefit_use(
         line_store,
         ACTOR,
         live["code"],
         kind="footplate_ride",
-        used_on=date(2027, 6, 30),
-        on=date(2027, 6, 30),
+        used_on=date(2025, 6, 30),
+        on=date(2025, 6, 30),
     )
     # Year two starts fresh: the unused year-one gala tickets do not
     # roll over, and footplate allowance is back to four.
-    view = sponsorships.show_agreement(line_store, live["code"], on=date(2027, 7, 1))
+    view = sponsorships.show_agreement(line_store, live["code"], on=date(2025, 7, 1))
     assert view["benefit_years"][0]["remaining"]["gala_ticket"] == 16
     assert view["benefit_years"][1]["remaining"]["footplate_ride"] == 4
     assert view["benefit_years"][1]["current"] is True
@@ -1030,8 +1030,8 @@ def test_benefit_allowance_years_and_no_rollover(line_store: Store):
         live["code"],
         kind="gala_ticket",
         quantity=16,
-        used_on=date(2027, 7, 1),
-        on=date(2027, 7, 1),
+        used_on=date(2025, 7, 1),
+        on=date(2025, 7, 1),
     )
     assert use2["agreement_year"] == 2
     assert use2["remaining"] == 0
@@ -1042,8 +1042,8 @@ def test_benefit_allowance_years_and_no_rollover(line_store: Store):
             ACTOR,
             live["code"],
             kind="cab_visit",
-            used_on=date(2026, 6, 30),
-            on=date(2026, 6, 30),
+            used_on=date(2024, 6, 30),
+            on=date(2024, 6, 30),
         )
     with pytest.raises(ValidationError):
         sponsorships.record_benefit_use(
@@ -1051,8 +1051,8 @@ def test_benefit_allowance_years_and_no_rollover(line_store: Store):
             ACTOR,
             live["code"],
             kind="cab_visit",
-            used_on=date(2027, 7, 2),
-            on=date(2027, 7, 1),
+            used_on=date(2025, 7, 2),
+            on=date(2025, 7, 1),
         )
     with pytest.raises(ValidationError):
         sponsorships.record_benefit_use(
@@ -1137,13 +1137,13 @@ def test_due_list_and_report(line_store: Store):
         loco["code"],
         kind="gala_ticket",
         quantity=4,
-        used_on=date(2026, 8, 1),
-        on=date(2026, 8, 1),
+        used_on=date(2024, 8, 1),
+        on=date(2024, 8, 1),
     )
-    # At 2027-08-15 the station deal has expired (ended 2027-06-30),
-    # the loco second instalment (due 2027-07-01) is 45 days overdue,
+    # At 2025-08-15 the station deal has expired (ended 2025-06-30),
+    # the loco second instalment (due 2025-07-01) is 45 days overdue,
     # and the coach draft still awaits its first payment.
-    on = date(2027, 8, 15)
+    on = date(2025, 8, 15)
     due = sponsorships.due_list(line_store, on=on)
     assert due["overdue_instalments"][0]["agreement"] == loco["code"]
     assert due["overdue_instalments"][0]["days_overdue"] == 45
@@ -1151,7 +1151,7 @@ def test_due_list_and_report(line_store: Store):
     assert due["drafts_awaiting_first_payment"][0]["agreement"] == draft["code"]
     assert due["plaques_awaiting_decision"][0]["plaque"] == plaque["code"]
     assert due["count"] >= 3
-    report = sponsorships.report(line_store, on=date(2026, 8, 1))
+    report = sponsorships.report(line_store, on=date(2024, 8, 1))
     assert report["active_agreements"] == 2
     assert report["annualised_income_cents"] == 600_000
     assert report["annualised_income"] == "$6,000.00"
@@ -1161,7 +1161,7 @@ def test_due_list_and_report(line_store: Store):
     assert report["naming_rights_in_force"][0]["display_name"] == "Acme Manor"
     assert report["benefit_usage_current_year"]["gala_ticket"] == 4
     assert report["plaques_pending"] == 1
-    expiring = sponsorships.report(line_store, on=date(2027, 6, 1), expiring_days=60)
+    expiring = sponsorships.report(line_store, on=date(2025, 6, 1), expiring_days=60)
     assert [e["agreement"] for e in expiring["expiring_agreements"]] == [
         station["code"]
     ]

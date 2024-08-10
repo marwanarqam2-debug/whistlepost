@@ -155,7 +155,7 @@ def test_next_code_never_reuses_a_surviving_code(store: Store) -> None:
         for code in ("C0001", "C0002", "C0007", "WALK-IN"):
             store.execute(
                 "INSERT INTO customers (code, name, kind, status, created_at)"
-                " VALUES (?, ?, 'individual', 'active', '2026-01-01T00:00:00+00:00')",
+                " VALUES (?, ?, 'individual', 'active', '2024-01-01T00:00:00+00:00')",
                 (code, code),
             )
     # Highest suffix wins, not the row count: C0008, never a collision.
@@ -191,11 +191,11 @@ def test_next_code_ignores_non_numeric_suffixes(store: Store) -> None:
         store.execute(
             "INSERT INTO customers (code, name, kind, status, created_at)"
             " VALUES ('C-OLD', 'Legacy', 'individual', 'active',"
-            " '2026-01-01T00:00:00+00:00')"
+            " '2024-01-01T00:00:00+00:00')"
         )
         store.execute(
             "INSERT INTO customers (code, name, kind, status, created_at)"
             " VALUES ('C0003', 'Third', 'individual', 'active',"
-            " '2026-01-01T00:00:00+00:00')"
+            " '2024-01-01T00:00:00+00:00')"
         )
     assert next_code(store, "customers", "C") == "C0004"

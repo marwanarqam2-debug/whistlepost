@@ -35,7 +35,7 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition",
             "55",
             "--on",
-            "2026-01-05",
+            "2024-01-05",
         )
         == 0
     )
@@ -55,14 +55,14 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--count",
             "12",
             "--observed-on",
-            "2026-04-10",
+            "2024-04-10",
             "--observer",
             "ECO01",
             "--evidence",
             "roost",
             "--breeding",
             "--on",
-            "2026-04-10",
+            "2024-04-10",
         )
         == 0
     )
@@ -75,9 +75,9 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "works-check",
             "ECO0001",
             "--from",
-            "2026-05-10",
+            "2024-05-10",
             "--to",
-            "2026-05-12",
+            "2024-05-12",
         )
         == 1
     )
@@ -91,9 +91,9 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "works-check",
             "ECO0001",
             "--from",
-            "2026-05-10",
+            "2024-05-10",
             "--to",
-            "2026-05-12",
+            "2024-05-12",
             "--kind",
             "inspection",
         )
@@ -107,19 +107,19 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--authority",
             "Natural England",
             "--reference",
-            "NE-2026-001",
+            "NE-2024-001",
             "--class",
             "bats",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
             "--site",
             "ECO0001",
             "--fee",
             "120.00",
             "--on",
-            "2026-01-05",
+            "2024-01-05",
         ),
         (
             "ecology",
@@ -130,13 +130,13 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--title",
             "Bat boxes",
             "--planned-on",
-            "2026-04-01",
+            "2024-04-01",
             "--estimated-cost",
             "450.00",
             "--licence",
             "ECL0001",
             "--on",
-            "2026-01-05",
+            "2024-01-05",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -149,9 +149,9 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "works-check",
             "ECO0001",
             "--from",
-            "2026-05-10",
+            "2024-05-10",
             "--to",
-            "2026-05-12",
+            "2024-05-12",
         )
         == 1
     )
@@ -168,7 +168,7 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--actual-cost",
             "512.40",
             "--on",
-            "2026-04-15",
+            "2024-04-15",
         )
         == 0
     )
@@ -181,9 +181,9 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "works-check",
             "ECO0001",
             "--from",
-            "2026-05-10",
+            "2024-05-10",
             "--to",
-            "2026-05-12",
+            "2024-05-12",
         )
         == 0
     )
@@ -201,29 +201,29 @@ def test_ecology_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--score",
             "72",
             "--surveyed-on",
-            "2026-03-01",
+            "2024-03-01",
             "--surveyor",
             "ECO01",
             "--method",
             "UKHab",
             "--on",
-            "2026-03-02",
+            "2024-03-02",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", "ecology", "site-show", "ECO0001", "--on", "2026-05-01") == 0
+        run(db, "--json", "ecology", "site-show", "ECO0001", "--on", "2024-05-01") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["condition_score"] == 72
     assert payload["management_review_on"] == "2028-03-01"
     assert payload["protected_classes"] == ["bats"]
-    assert run(db, "--json", "ecology", "restrictions", "--on", "2026-05-01") == 0
+    assert run(db, "--json", "ecology", "restrictions", "--on", "2024-05-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
     assert payload["restrictions"][0]["licence"] == "ECL0001"
-    assert run(db, "--json", "ecology", "report", "--on", "2026-05-01") == 0
+    assert run(db, "--json", "ecology", "report", "--on", "2024-05-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["mitigation_spend_cents"] == 51_240
     assert payload["licence_fees_cents"] == 12_000
@@ -295,7 +295,7 @@ def test_ecology_cli_invasive_and_errors(
         == 1
     )
     capsys.readouterr()
-    for checked in ("2024-06-01", "2024-12-01", "2025-06-01"):
+    for checked in ("2024-06-01", "2024-12-01", "2023-06-01"):
         assert (
             run(
                 db,
@@ -322,13 +322,13 @@ def test_ecology_cli_invasive_and_errors(
             "ECI0001",
             "eradicated",
             "--on",
-            "2025-06-02",
+            "2023-06-02",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", "ecology", "invasive-show", "ECI0001", "--on", "2025-06-02")
+        run(db, "--json", "ecology", "invasive-show", "ECI0001", "--on", "2023-06-02")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -367,13 +367,13 @@ def test_ecology_cli_invasive_and_errors(
             "--count",
             "1",
             "--observed-on",
-            "2026-04-01",
+            "2024-04-01",
             "--on",
-            "2026-04-01",
+            "2024-04-01",
         )
         == 2
     )
     capsys.readouterr()
-    assert run(db, "--json", "ecology", "due", "--on", "2025-06-02") == 0
+    assert run(db, "--json", "ecology", "due", "--on", "2023-06-02") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["invasive_treatment_due"] == []

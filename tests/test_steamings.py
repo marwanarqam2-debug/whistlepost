@@ -9,7 +9,7 @@ from whistlepost import maintenance, steamings, stock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_shed(store: Store) -> None:
@@ -44,7 +44,7 @@ def test_no_washout_no_steaming(line_store: Store) -> None:
         ACTOR,
         locomotive_ref="7802",
         washed_by_ref="SM01",
-        washed_on=date(2026, 6, 1),
+        washed_on=date(2024, 6, 1),
     )
     assert washout["washout_overdue"] is False
     assert steamings.check_steaming(line_store, "7802", on=ON)["may_steam"]
@@ -101,7 +101,7 @@ def test_crew_and_fitness_rules(line_store: Store) -> None:
         ACTOR,
         locomotive_ref="7802",
         washed_by_ref="SM01",
-        washed_on=date(2026, 6, 1),
+        washed_on=date(2024, 6, 1),
     )
     with pytest.raises(ValidationError):  # same person twice
         light(line_store, fireman_ref="DR01")
@@ -127,25 +127,25 @@ def test_washout_cycle_limits(line_store: Store) -> None:
         ACTOR,
         locomotive_ref="7802",
         washed_by_ref="SM01",
-        washed_on=date(2026, 1, 1),
+        washed_on=date(2024, 1, 1),
     )
     # Calendar limit: 42 days after 1 Jan is 12 Feb; 13 Feb is over.
-    check = steamings.check_steaming(line_store, "7802", on=date(2026, 2, 13))
+    check = steamings.check_steaming(line_store, "7802", on=date(2024, 2, 13))
     assert check["washout_overdue"] is True
-    due = steamings.washouts_due(line_store, on=date(2026, 2, 13))
+    due = steamings.washouts_due(line_store, on=date(2024, 2, 13))
     assert [d["locomotive"] for d in due] == ["7802"]
-    deadline = steamings.next_washout_deadline(line_store, "7802", on=date(2026, 1, 2))
-    assert deadline["calendar_deadline"] == "2026-02-12"
+    deadline = steamings.next_washout_deadline(line_store, "7802", on=date(2024, 1, 2))
+    assert deadline["calendar_deadline"] == "2024-02-12"
     # Steaming-days limit: 28 steamings since a washout stops the 29th.
     steamings.record_washout(
         line_store,
         ACTOR,
         locomotive_ref="7802",
         washed_by_ref="SM01",
-        washed_on=date(2026, 3, 1),
+        washed_on=date(2024, 3, 1),
     )
     for i in range(28):
-        day = date(2026, 3, 2) + timedelta(days=i)
+        day = date(2024, 3, 2) + timedelta(days=i)
         view = light(line_store, on=day)
         steamings.dispose(
             line_store,
@@ -157,9 +157,9 @@ def test_washout_cycle_limits(line_store: Store) -> None:
             water_litres=9000,
         )
     with pytest.raises(ConflictError, match="washout overdue"):
-        light(line_store, on=date(2026, 3, 30))
+        light(line_store, on=date(2024, 3, 30))
     report = steamings.steamings_report(
-        line_store, from_date=date(2026, 1, 1), to_date=date(2026, 12, 31)
+        line_store, from_date=date(2024, 1, 1), to_date=date(2024, 12, 31)
     )
     assert report["disposed"] == 28
     assert report["coal_kg"] == 28 * 500

@@ -50,9 +50,9 @@ def setup_line(db: Path) -> None:
             "SM01",
             "station_master",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SG01", "Sid Signalman"),
         (
@@ -61,9 +61,9 @@ def setup_line(db: Path) -> None:
             "SG01",
             "signalman",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "DR01", "Dan Driver"),
         (
@@ -72,11 +72,11 @@ def setup_line(db: Path) -> None:
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
-        ("person", "route-knowledge", "DR01", "S1", "--expires", "2027-06-01"),
+        ("person", "route-knowledge", "DR01", "S1", "--expires", "2025-06-01"),
         ("person", "add", "FT01", "Fred Fitter"),
         (
             "person",
@@ -84,9 +84,9 @@ def setup_line(db: Path) -> None:
             "FT01",
             "fitter",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         (
             "locomotive",
@@ -105,9 +105,9 @@ def setup_line(db: Path) -> None:
             "--tractive-effort-kn",
             "90",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
         ),
-        ("locomotive", "status", "8137", "operational", "--on", "2026-10-05"),
+        ("locomotive", "status", "8137", "operational", "--on", "2024-10-05"),
         (
             "vehicle",
             "add",
@@ -121,20 +121,20 @@ def setup_line(db: Path) -> None:
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--seats",
             "60",
         ),
-        ("vehicle", "status", "C1", "operational", "--on", "2026-10-05"),
+        ("vehicle", "status", "C1", "operational", "--on", "2024-10-05"),
         ("formation", "create", "F1", "--purpose", "passenger", "--locomotive", "8137"),
         ("formation", "add", "F1", "C1"),
-        ("formation", "status", "F1", "ready", "--on", "2026-10-05"),
+        ("formation", "status", "F1", "ready", "--on", "2024-10-05"),
         (
             "service",
             "plan",
             "SVC1",
             "--date",
-            "2026-10-05",
+            "2024-10-05",
             "--formation",
             "F1",
             "--from",
@@ -176,7 +176,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--overrun",
         "45",
         "--at",
-        "2026-10-05T10:20",
+        "2024-10-05T10:20",
     )
     # Mutations need an actor; a malformed moment is unusable input.
     assert run(db, *add_args) == 2
@@ -216,7 +216,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--max-speed",
             "10",
             "--at",
-            "2026-10-05T10:30",
+            "2024-10-05T10:30",
         )
         == 1
     )
@@ -232,7 +232,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--recommended-max",
         "10",
         "--at",
-        "2026-10-05T10:35",
+        "2024-10-05T10:35",
     )
     assert payload["status"] == "assessed"
     payload = call(
@@ -248,7 +248,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--valid-minutes",
         "720",
         "--at",
-        "2026-10-05T10:40",
+        "2024-10-05T10:40",
     )
     assert payload["status"] == "restricted"
     assert payload["imposed_restriction"]["code"] == "ADHR0001"
@@ -260,7 +260,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "restrictions",
         "--in-force",
         "--at",
-        "2026-10-05T11:00",
+        "2024-10-05T11:00",
     )
     assert payload["count"] == 1
     assert payload["slowest_kmh"] == 10
@@ -278,9 +278,9 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--driver",
             "DR01",
             "--planned-at",
-            "2026-10-05T13:00",
+            "2024-10-05T13:00",
             "--at",
-            "2026-10-05T11:00",
+            "2024-10-05T11:00",
         )
         == 1
     )
@@ -296,7 +296,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--level-before",
         "80",
         "--at",
-        "2026-10-05T11:05",
+        "2024-10-05T11:05",
     )
     assert payload["result"] == "passed"
     payload = call(
@@ -306,7 +306,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "sander-status",
         "8137",
         "--at",
-        "2026-10-05T11:10",
+        "2024-10-05T11:10",
     )
     assert payload["ready"] is True
 
@@ -321,13 +321,13 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--driver",
         "DR01",
         "--planned-at",
-        "2026-10-05T13:00",
+        "2024-10-05T13:00",
         "--gel-price",
         "4.50",
         "--loco-rate",
         "85.00",
         "--at",
-        "2026-10-05T11:15",
+        "2024-10-05T11:15",
     )
     treatment = payload["planned_treatment"]
     assert treatment["code"] == "ADHT0001"
@@ -349,7 +349,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "SG01",
         "--at",
-        "2026-10-05T11:30",
+        "2024-10-05T11:30",
     )
     assert payload["delay_minutes"] == 18
 
@@ -362,7 +362,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--duration",
         "90",
         "--at",
-        "2026-10-05T14:30",
+        "2024-10-05T14:30",
     )
     assert payload["status"] == "treated"
     assert payload["completed_treatment"]["total_cost_cents"] == 19_950
@@ -376,13 +376,13 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "DR01",
         "--at",
-        "2026-10-05T15:00",
+        "2024-10-05T15:00",
     )
     assert payload["status"] == "cleared"
     assert payload["lifted_restrictions"] == ["ADHR0001"]
 
     payload = call(
-        db, capsys, "adhesion", "close", "ADH0001", "--at", "2026-10-05T15:30"
+        db, capsys, "adhesion", "close", "ADH0001", "--at", "2024-10-05T15:30"
     )
     assert payload["status"] == "closed"
 
@@ -394,9 +394,9 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     payload = call(db, capsys, "adhesion", "delays")
     assert payload["worst_section"] == "S1"
     assert payload["total_delay_minutes"] == 18
-    payload = call(db, capsys, "adhesion", "report", "--at", "2026-10-05T16:00")
+    payload = call(db, capsys, "adhesion", "report", "--at", "2024-10-05T16:00")
     assert payload["treatment_cost_cents"] == 19_950
-    payload = call(db, capsys, "adhesion", "due", "--at", "2026-10-05T16:00")
+    payload = call(db, capsys, "adhesion", "due", "--at", "2024-10-05T16:00")
     assert payload["awaiting_assessment"] == []
 
     # Unknown report is unusable input; cancelling a closed one is not.
@@ -412,7 +412,7 @@ def test_adhesion_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--reason",
             "too late",
             "--at",
-            "2026-10-05T16:30",
+            "2024-10-05T16:30",
         )
         == 1
     )

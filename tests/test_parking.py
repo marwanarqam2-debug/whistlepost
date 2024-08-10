@@ -7,7 +7,7 @@ from whistlepost import billing, parking
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def make_park(store: Store) -> dict:
@@ -80,11 +80,11 @@ def test_permits_park_free_but_take_a_bay(line_store: Store) -> None:
         vehicle_reg="XY99ZZZ",
         holder="Season Holder",
         kind="season",
-        from_on=date(2026, 4, 1),
-        to_on=date(2026, 10, 31),
+        from_on=date(2024, 4, 1),
+        to_on=date(2024, 10, 31),
         fee_cents=12_000,
         customer_ref=customer["code"],
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
     )
     assert permit["invoice"] is not None
     with pytest.raises(ConflictError):  # one live permit per reg per park
@@ -95,8 +95,8 @@ def test_permits_park_free_but_take_a_bay(line_store: Store) -> None:
             vehicle_reg="XY99ZZZ",
             holder="Season Holder",
             kind="season",
-            from_on=date(2026, 5, 1),
-            to_on=date(2026, 6, 1),
+            from_on=date(2024, 5, 1),
+            to_on=date(2024, 6, 1),
         )
     stay = parking.enter(
         line_store,
@@ -112,7 +112,7 @@ def test_permits_park_free_but_take_a_bay(line_store: Store) -> None:
     )
     assert left["fee_cents"] == 0
     report = parking.parking_report(
-        line_store, from_date=date(2026, 4, 1), to_date=date(2026, 10, 31)
+        line_store, from_date=date(2024, 4, 1), to_date=date(2024, 10, 31)
     )
     assert report["permit_fees_cents"] == 12_000
     assert report["permit_stays"] == 1

@@ -12,11 +12,11 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-DAY = date(2026, 10, 5)  # leaf-fall season
+DAY = date(2024, 10, 5)  # leaf-fall season
 
 
 def at(hour: int, minute: int, day: int = 5) -> datetime:
-    return datetime(2026, 10, day, hour, minute)
+    return datetime(2024, 10, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -35,13 +35,13 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 6, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 6, 1),
         )
     crew.add_person(store, ACTOR, code="XX01", name="Xan Nobody")
     for section in ("S1", "S2"):
         crew.grant_route_knowledge(
-            store, ACTOR, "DR01", section_ref=section, expires_on=date(2027, 6, 1)
+            store, ACTOR, "DR01", section_ref=section, expires_on=date(2025, 6, 1)
         )
 
 
@@ -53,7 +53,7 @@ def add_loco(store: Store, number: str, **kw: object) -> None:
         "max_trailing_kg": 150_000,
         "max_speed_kmh": 60,
         "tractive_effort_deci_kn": 900,
-        "exam_due": date(2027, 12, 1),
+        "exam_due": date(2025, 12, 1),
     }
     args.update(kw)
     stock.add_locomotive(store, ACTOR, number=number, **args)  # type: ignore[arg-type]
@@ -70,7 +70,7 @@ def setup_railway(store: Store) -> None:
         wheel_arrangement="4-6-0",
         weight_kg=64_500,
         max_trailing_kg=200_000,
-        boiler_cert_expires=date(2027, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     add_loco(store, "D98")
     stock.set_locomotive_status(store, ACTOR, "D98", "maintenance", on=DAY)
@@ -82,7 +82,7 @@ def setup_railway(store: Store) -> None:
         weight_kg=30_000,
         length_m=17,
         brake_type="vacuum",
-        exam_due=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
         seats=60,
     )
     stock.set_vehicle_status(store, ACTOR, "C1", "operational", on=DAY)
@@ -246,7 +246,7 @@ def test_assessment_and_restriction_caps(line_store: Store) -> None:
     imposed = view["imposed_restriction"]
     assert imposed["code"] == "ADHR0001"
     assert imposed["in_force"] is True
-    assert imposed["valid_until"] == "2026-10-05T22:40"
+    assert imposed["valid_until"] == "2024-10-05T22:40"
 
 
 def test_restriction_overlap_and_supersede(line_store: Store) -> None:
@@ -316,7 +316,7 @@ def test_sander_check_derivation_and_gating(line_store: Store) -> None:
     assess(line_store)
     restrict(line_store)
     add_loco(line_store, "D97")
-    sander_ok(line_store, loco="D97", at=datetime(2026, 9, 27, 8, 0))
+    sander_ok(line_store, loco="D97", at=datetime(2024, 9, 27, 8, 0))
     with pytest.raises(FitnessError, match="days old"):
         plan(line_store, locomotive_ref="D97")
     # A fresh pass unblocks planning.
@@ -591,7 +591,7 @@ def test_full_lifecycle_digest_money(line_store: Store) -> None:
     assert digest["gel_used_ml"] == 16_000
     assert digest["treatment_cost"] == "$199.50"
     assert digest["average_minutes_to_clear"] == 280.0
-    assert adhesion.season_of(date(2026, 1, 15)) == "winter"
-    assert adhesion.parse_moment("2026-10-05 10:20") == at(10, 20)
+    assert adhesion.season_of(date(2024, 1, 15)) == "winter"
+    assert adhesion.parse_moment("2024-10-05 10:20") == at(10, 20)
     with pytest.raises(ValidationError, match="invalid moment"):
         adhesion.parse_moment("next Tuesday")

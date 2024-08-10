@@ -51,7 +51,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--funding-cap",
             "12000.00",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 2
     )
@@ -74,7 +74,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--standard-ref",
             "ST-HER-3",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 0
     )
@@ -110,7 +110,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--funding-cap",
             "6000.00",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 0
     )
@@ -126,7 +126,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--reason",
             "standard withdrawn",
             "--on",
-            "2025-01-03",
+            "2023-01-03",
         )
         == 0
     )
@@ -146,7 +146,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--employer",
             "Whistlepost Railway",
             "--planned-start",
-            "2025-01-06",
+            "2023-01-06",
             "--mentor",
             "MEN1",
             "--co-investment-percent",
@@ -154,15 +154,15 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--contracted-hours",
             "37.5",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 0
     )
     applied = _json(capsys)
     assert applied["code"] == "APPT0001"
-    assert applied["planned_end_on"] == "2026-01-05"
+    assert applied["planned_end_on"] == "2024-01-05"
 
-    assert run(db, *ACTOR, "apprentice", "start", "APPT0001", "--on", "2025-01-06") == 0
+    assert run(db, *ACTOR, "apprentice", "start", "APPT0001", "--on", "2023-01-06") == 0
     capsys.readouterr()
 
     # Gateway is blocked early, as a negative answer (exit 1) in JSON.
@@ -175,7 +175,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "gateway",
             "APPT0001",
             "--on",
-            "2025-06-01",
+            "2023-06-01",
         )
         == 1
     )
@@ -188,7 +188,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "gateway-check",
             "APPT0001",
             "--on",
-            "2025-06-01",
+            "2023-06-01",
         )
         == 0
     )
@@ -197,9 +197,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     assert any("boiler_shop" in blocker for blocker in check["blockers"])
 
     for area, starts, ends in (
-        ("boiler_shop", "2025-01-06", "2025-04-04"),
-        ("machine_shop", "2025-04-07", "2025-07-04"),
-        ("carriage_wagon", "2025-07-07", "2025-10-03"),
+        ("boiler_shop", "2023-01-06", "2023-04-04"),
+        ("machine_shop", "2023-04-07", "2023-07-04"),
+        ("carriage_wagon", "2023-07-07", "2023-10-03"),
     ):
         assert (
             run(
@@ -218,7 +218,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
                 "--ends-on",
                 ends,
                 "--on",
-                "2025-01-06",
+                "2023-01-06",
             )
             == 0
         )
@@ -275,13 +275,13 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "otj-log",
             "APPT0001",
             "--period",
-            "2025-01-01",
+            "2023-01-01",
             "--contracted-hours",
             "160",
             "--otj-hours",
             "24",
             "--on",
-            "2025-02-01",
+            "2023-02-01",
         )
         == 0
     )
@@ -295,7 +295,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "otj-amend",
             "APPT0001",
             "--period",
-            "2025-01-01",
+            "2023-01-01",
             "--contracted-hours",
             "160",
             "--otj-hours",
@@ -303,7 +303,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--reason",
             "college day added",
             "--on",
-            "2025-02-03",
+            "2023-02-03",
         )
         == 0
     )
@@ -316,13 +316,13 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "otj-log",
             "APPT0001",
             "--period",
-            "2025-02-01",
+            "2023-02-01",
             "--contracted-hours",
             "160",
             "--otj-hours",
             "40",
             "--on",
-            "2025-03-01",
+            "2023-03-01",
         )
         == 0
     )
@@ -344,7 +344,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--maths-level",
             "2",
             "--on",
-            "2025-06-01",
+            "2023-06-01",
         )
         == 0
     )
@@ -366,11 +366,11 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--targets",
             "gateway portfolio",
             "--on",
-            "2025-12-15",
+            "2023-12-15",
         )
         == 0
     )
-    assert _json(capsys)["next_due_on"] == "2026-03-09"
+    assert _json(capsys)["next_due_on"] == "2024-03-09"
     assert (
         run(db, "--json", "apprentice", "review-list", "--apprentice", "APPT0001") == 0
     )
@@ -384,7 +384,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "funding-schedule",
             "APPT0001",
             "--on",
-            "2025-02-01",
+            "2023-02-01",
         )
         == 0
     )
@@ -400,9 +400,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "funding-claim",
             "APPT0001",
             "--period",
-            "2025-01-01",
+            "2023-01-01",
             "--on",
-            "2025-02-01",
+            "2023-02-01",
         )
         == 0
     )
@@ -418,9 +418,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "funding-claim",
             "APPT0001",
             "--period",
-            "2025-01-01",
+            "2023-01-01",
             "--on",
-            "2025-02-02",
+            "2023-02-02",
         )
         == 1
     )
@@ -433,9 +433,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "funding-pay",
             claim["code"],
             "--payment-ref",
-            "LEVY-2025-01",
+            "LEVY-2023-01",
             "--on",
-            "2025-02-05",
+            "2023-02-05",
         )
         == 0
     )
@@ -450,7 +450,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--reason",
             "wrong levy account",
             "--on",
-            "2025-02-06",
+            "2023-02-06",
         )
         == 0
     )
@@ -464,9 +464,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "funding-claim",
             "APPT0001",
             "--period",
-            "2025-01-01",
+            "2023-01-01",
             "--on",
-            "2025-02-07",
+            "2023-02-07",
         )
         == 0
     )
@@ -479,9 +479,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "funding-pay",
             reclaimed["code"],
             "--payment-ref",
-            "LEVY-2025-01B",
+            "LEVY-2023-01B",
             "--on",
-            "2025-02-10",
+            "2023-02-10",
         )
         == 0
     )
@@ -499,13 +499,13 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "gateway-check",
             "APPT0001",
             "--on",
-            "2026-01-05",
+            "2024-01-05",
         )
         == 0
     )
     assert _json(capsys)["ready"] is True
     assert (
-        run(db, *ACTOR, "apprentice", "gateway", "APPT0001", "--on", "2026-01-05") == 0
+        run(db, *ACTOR, "apprentice", "gateway", "APPT0001", "--on", "2024-01-05") == 0
     )
     capsys.readouterr()
     # The mentor cannot assess their own apprentice.
@@ -519,9 +519,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--assessor",
             "M. Mentor",
             "--scheduled-on",
-            "2026-01-20",
+            "2024-01-20",
             "--on",
-            "2026-01-06",
+            "2024-01-06",
         )
         == 1
     )
@@ -539,9 +539,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--assessor-org",
             "Heritage Assessment Ltd",
             "--scheduled-on",
-            "2026-01-20",
+            "2024-01-20",
             "--on",
-            "2026-01-06",
+            "2024-01-06",
         )
         == 0
     )
@@ -556,7 +556,7 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--reason",
             "assessor ill",
             "--on",
-            "2026-01-07",
+            "2024-01-07",
         )
         == 0
     )
@@ -572,9 +572,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--assessor",
             "I. Independent",
             "--scheduled-on",
-            "2026-01-27",
+            "2024-01-27",
             "--on",
-            "2026-01-08",
+            "2024-01-08",
         )
         == 0
     )
@@ -591,9 +591,9 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--result",
             "merit",
             "--certificate-ref",
-            "CERT-HER-2026-001",
+            "CERT-HER-2024-001",
             "--on",
-            "2026-01-27",
+            "2024-01-27",
         )
         == 0
     )
@@ -614,14 +614,14 @@ def test_apprentice_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--kind",
             "completion",
             "--on",
-            "2026-01-28",
+            "2024-01-28",
         )
         == 0
     )
     assert _json(capsys)["amount_cents"] == 240_000
 
     assert (
-        run(db, "--json", "apprentice", "show", "APPT0001", "--on", "2026-01-28") == 0
+        run(db, "--json", "apprentice", "show", "APPT0001", "--on", "2024-01-28") == 0
     )
     shown = _json(capsys)
     assert shown["status"] == "completed"
@@ -655,7 +655,7 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--required-areas",
             "boiler_shop,machine_shop",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 0
     )
@@ -674,16 +674,16 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--employer",
             "Whistlepost Railway",
             "--planned-start",
-            "2025-01-06",
+            "2023-01-06",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 0
     )
     applied = _json(capsys)
     assert applied["mentor"] is None
     # Starting without a mentor is a negative answer.
-    assert run(db, *ACTOR, "apprentice", "start", "APPT0001", "--on", "2025-01-06") == 1
+    assert run(db, *ACTOR, "apprentice", "start", "APPT0001", "--on", "2023-01-06") == 1
     capsys.readouterr()
     assert (
         run(
@@ -695,12 +695,12 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--mentor",
             "MEN1",
             "--on",
-            "2025-01-03",
+            "2023-01-03",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, *ACTOR, "apprentice", "start", "APPT0001", "--on", "2025-01-06") == 0
+    assert run(db, *ACTOR, "apprentice", "start", "APPT0001", "--on", "2023-01-06") == 0
     capsys.readouterr()
     assert (
         run(
@@ -715,11 +715,11 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--supervisor",
             "SUP1",
             "--starts-on",
-            "2025-06-02",
+            "2023-06-02",
             "--ends-on",
-            "2025-06-27",
+            "2023-06-27",
             "--on",
-            "2025-01-06",
+            "2023-01-06",
         )
         == 0
     )
@@ -734,7 +734,7 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--reason",
             "boiler out of service",
             "--on",
-            "2025-01-07",
+            "2023-01-07",
         )
         == 0
     )
@@ -751,9 +751,9 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--reason",
             "parental leave",
             "--expected-return",
-            "2025-03-17",
+            "2023-03-17",
             "--on",
-            "2025-03-01",
+            "2023-03-01",
         )
         == 0
     )
@@ -769,13 +769,13 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--notes",
             "back on the tools",
             "--on",
-            "2025-03-16",
+            "2023-03-16",
         )
         == 0
     )
     returned = _json(capsys)
     assert returned["break_days"] == 15
-    assert returned["planned_end_on"] == "2026-01-20"
+    assert returned["planned_end_on"] == "2024-01-20"
 
     assert (
         run(
@@ -784,7 +784,7 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "apprentice",
             "due",
             "--on",
-            "2025-04-01",
+            "2023-04-01",
             "--within-days",
             "90",
         )
@@ -793,13 +793,13 @@ def test_apprentice_cli_break_withdraw_and_reports(
     due = _json(capsys)
     assert due["overdue_reviews"] == 1
     assert due["reviews_due"][0]["apprentice"] == "APPT0001"
-    assert run(db, "--json", "apprentice", "report", "--on", "2025-04-01") == 0
+    assert run(db, "--json", "apprentice", "report", "--on", "2023-04-01") == 0
     report = _json(capsys)
     assert report["apprentices"] == 1
     assert report["by_status"]["on_programme"] == 1
     assert report["overdue_reviews"][0]["apprentice"] == "APPT0001"
     # Plain rendering works too.
-    assert run(db, "apprentice", "report", "--on", "2025-04-01") == 0
+    assert run(db, "apprentice", "report", "--on", "2023-04-01") == 0
     assert "apprentices" in capsys.readouterr().out
 
     assert (
@@ -813,7 +813,7 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--reason",
             "moved away",
             "--on",
-            "2025-04-10",
+            "2023-04-10",
         )
         == 0
     )
@@ -836,7 +836,7 @@ def test_apprentice_cli_break_withdraw_and_reports(
             "--planned-start",
             "not-a-date",
             "--on",
-            "2025-01-02",
+            "2023-01-02",
         )
         == 2
     )

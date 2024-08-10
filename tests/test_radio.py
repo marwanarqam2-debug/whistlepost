@@ -7,7 +7,7 @@ from whistlepost import crew, radio
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_world(store: Store) -> None:
@@ -98,9 +98,9 @@ def test_fitness_is_derived_from_checks(line_store: Store):
     pass_check(line_store, "HAND-01")
     view = radio.show_set(line_store, "HAND-01", on=ON)
     assert view["fit"] is True
-    assert view["check_due_on"] == "2026-06-13"
+    assert view["check_due_on"] == "2024-06-13"
     # A week later the check has lapsed.
-    view = radio.show_set(line_store, "HAND-01", on=date(2026, 6, 20))
+    view = radio.show_set(line_store, "HAND-01", on=date(2024, 6, 20))
     assert view["fit"] is False
     # A flat battery at the check is not fit to start a shift.
     pass_check(line_store, "HAND-02", battery=10)
@@ -119,7 +119,7 @@ def test_issue_only_fit_handsets_to_one_person(line_store: Store):
         radio.issue_set(line_store, ACTOR, "HAND-01", holder_ref="GRD01", on=ON)
     pass_check(line_store, "HAND-01")
     view = radio.issue_set(line_store, ACTOR, "HAND-01", holder_ref="GRD01", on=ON)
-    assert view["issued_to"] == {"person": "GRD01", "since": "2026-06-06"}
+    assert view["issued_to"] == {"person": "GRD01", "since": "2024-06-06"}
     with pytest.raises(ConflictError, match="already issued"):
         radio.issue_set(line_store, ACTOR, "HAND-01", holder_ref="SIG01", on=ON)
     view = radio.return_set(line_store, ACTOR, "HAND-01", on=ON)
@@ -145,7 +145,7 @@ def test_returned_damaged_raises_a_fault(line_store: Store):
     )
     assert view["status"] == "faulty"
     assert view["open_faults"][0]["severity"] == "major"
-    assert view["open_faults"][0]["due_on"] == "2026-06-13"
+    assert view["open_faults"][0]["due_on"] == "2024-06-13"
     assert view["fit"] is False
 
 
@@ -176,7 +176,7 @@ def test_failed_check_faults_and_repair_needs_proving(line_store: Store):
         by_ref="SIG01",
         remedy_note="aerial socket resoldered",
         cost_cents=1500,
-        on=date(2026, 6, 8),
+        on=date(2024, 6, 8),
     )
     # Repaired is not proved: still faulty until a check passes.
     assert view["status"] == "faulty"
@@ -189,7 +189,7 @@ def test_failed_check_faults_and_repair_needs_proving(line_store: Store):
         result="pass",
         signal_bars=5,
         battery_percent=95,
-        on=date(2026, 6, 8),
+        on=date(2024, 6, 8),
     )
     assert view["status"] == "in_service"
     assert view["fit"] is True
@@ -200,7 +200,7 @@ def test_failed_check_faults_and_repair_needs_proving(line_store: Store):
             fault_code,
             by_ref="SIG01",
             remedy_note="again",
-            on=date(2026, 6, 9),
+            on=date(2024, 6, 9),
         )
 
 
@@ -245,7 +245,7 @@ def test_coverage_dead_spots_and_retest_clock(line_store: Store):
     assert report["dead_spots"] == ["S2"]
     assert report["tests_overdue"] == []
     # Half a year on, both sections owe a retest.
-    report = radio.coverage_report(line_store, on=date(2027, 1, 1))
+    report = radio.coverage_report(line_store, on=date(2025, 1, 1))
     assert report["tests_overdue"] == ["S1", "S2"]
     # A better retest clears the dead spot verdict.
     radio.record_coverage(
@@ -254,10 +254,10 @@ def test_coverage_dead_spots_and_retest_clock(line_store: Store):
         "S2",
         by_ref="SIG01",
         signal_bars=4,
-        on=date(2026, 9, 1),
+        on=date(2024, 9, 1),
         note="repeater moved to the hill",
     )
-    report = radio.coverage_report(line_store, on=date(2026, 9, 2))
+    report = radio.coverage_report(line_store, on=date(2024, 9, 2))
     assert report["dead_spots"] == []
 
 

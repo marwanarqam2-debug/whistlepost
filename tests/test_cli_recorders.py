@@ -36,9 +36,9 @@ def setup_line(db: Path) -> None:
             "FT01",
             "fitter",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SM01", "Stan Stationmaster"),
         (
@@ -47,9 +47,9 @@ def setup_line(db: Path) -> None:
             "SM01",
             "station_master",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SH01", "Sam Shedhand"),
         (
@@ -69,11 +69,11 @@ def setup_line(db: Path) -> None:
             "--tractive-effort-kn",
             "120",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--boiler-cert",
-            "2027-12-01",
+            "2025-12-01",
         ),
-        ("locomotive", "status", "7820", "operational", "--on", "2026-09-01"),
+        ("locomotive", "status", "7820", "operational", "--on", "2024-09-01"),
     )
     for args in setup:
         assert run(db, *ACTOR, *args) == 0, args
@@ -94,7 +94,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "add",
             "OTMR-001",
             "--calibration-due",
-            "2027-03-01",
+            "2025-03-01",
         )
         == 2
     )
@@ -106,11 +106,11 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "add",
         "OTMR-001",
         "--calibration-due",
-        "2027-03-01",
+        "2025-03-01",
         "--manufacturer",
         "Hasler",
         "--at",
-        "2026-08-01T08:00",
+        "2024-08-01T08:00",
     )
     assert payload["code"] == "RCR0001"
     assert payload["status"] == "spare"
@@ -123,9 +123,9 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "add",
         "OTMR-OLD",
         "--calibration-due",
-        "2026-08-01",
+        "2024-08-01",
         "--at",
-        "2026-08-01T08:05",
+        "2024-08-01T08:05",
     )
     assert (
         run(
@@ -139,7 +139,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--by",
             "FT01",
             "--at",
-            "2026-09-01T08:00",
+            "2024-09-01T08:00",
         )
         == 1
     )
@@ -155,7 +155,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "FT01",
         "--at",
-        "2026-09-01T08:00",
+        "2024-09-01T08:00",
     )
     assert payload["status"] == "fitted"
     assert payload["locomotive"] == "7820"
@@ -173,7 +173,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--by",
             "FT01",
             "--at",
-            "2026-09-03T09:00",
+            "2024-09-03T09:00",
         )
         == 1
     )
@@ -187,9 +187,9 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "download",
             "RCR0001",
             "--period-start",
-            "2026-09-01T09:00",
+            "2024-09-01T09:00",
             "--period-end",
-            "2026-09-08T09:00",
+            "2024-09-08T09:00",
             "--file",
             "7820.otmr",
             "--checksum",
@@ -199,7 +199,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--by",
             "SH01",
             "--at",
-            "2026-09-08T10:00",
+            "2024-09-08T10:00",
         )
         == 2
     )
@@ -211,9 +211,9 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "download",
         "RCR0001",
         "--period-start",
-        "2026-09-01T09:00",
+        "2024-09-01T09:00",
         "--period-end",
-        "2026-09-08T09:00",
+        "2024-09-08T09:00",
         "--file",
         "7820.otmr",
         "--checksum",
@@ -223,7 +223,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SH01",
         "--at",
-        "2026-09-08T10:00",
+        "2024-09-08T10:00",
     )
     assert payload["code"] == "RDL0001"
     assert payload["calibration_in_date"] is True
@@ -244,7 +244,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--description",
             "fast through the limit",
             "--occurred",
-            "2026-09-02T10:10",
+            "2024-09-02T10:10",
             "--section",
             "S1",
             "--speed",
@@ -252,7 +252,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--by",
             "SM01",
             "--at",
-            "2026-09-08T11:00",
+            "2024-09-08T11:00",
         )
         == 2
     )
@@ -270,7 +270,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--description",
         "45.5 km/h through the 40 limit",
         "--occurred",
-        "2026-09-02T10:10",
+        "2024-09-02T10:10",
         "--section",
         "S1",
         "--speed",
@@ -278,7 +278,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SM01",
         "--at",
-        "2026-09-08T11:00",
+        "2024-09-08T11:00",
     )
     # Claimed minor; 5.5 km/h over the section limit is major.
     assert payload["code"] == "REV0001"
@@ -298,7 +298,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SH01",
         "--at",
-        "2026-09-08T12:00",
+        "2024-09-08T12:00",
     )
     assert payload["checksum_matched"] is False
     assert payload["status"] == "quarantined"
@@ -313,7 +313,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SH01",
         "--at",
-        "2026-09-08T13:00",
+        "2024-09-08T13:00",
     )
     assert payload["checksum_matched"] is True
     assert payload["status"] == "received"
@@ -326,7 +326,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SM01",
         "--at",
-        "2026-09-08T14:00",
+        "2024-09-08T14:00",
     )
     assert payload["status"] == "analysed"
 
@@ -343,7 +343,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--by",
             "SH01",
             "--at",
-            "2026-09-09T09:00",
+            "2024-09-09T09:00",
         )
         == 1
     )
@@ -359,7 +359,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SM01",
         "--at",
-        "2026-09-09T10:00",
+        "2024-09-09T10:00",
     )
     call(
         db,
@@ -372,11 +372,11 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--owner",
         "SM01",
         "--due",
-        "2026-09-20",
+        "2024-09-20",
         "--by",
         "SM01",
         "--at",
-        "2026-09-09T11:00",
+        "2024-09-09T11:00",
     )
     payload = call(
         db,
@@ -389,7 +389,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SM01",
         "--at",
-        "2026-09-10T09:00",
+        "2024-09-10T09:00",
     )
     assert payload["status"] == "closed"
     payload = call(
@@ -403,7 +403,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "SH01",
         "--at",
-        "2026-09-10T10:00",
+        "2024-09-10T10:00",
     )
     assert payload["status"] == "archived"
 
@@ -421,7 +421,7 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "FT01",
         "--at",
-        "2026-09-12T09:00",
+        "2024-09-12T09:00",
     )
     assert payload["calibration"]["result"] == "fail"
     assert payload["status"] == "faulty"
@@ -439,15 +439,15 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--by",
         "FT01",
         "--at",
-        "2026-09-13T09:00",
+        "2024-09-13T09:00",
     )
     assert payload["calibration"]["result"] == "pass"
-    assert payload["calibration"]["next_due_on"] == "2027-09-13"
+    assert payload["calibration"]["next_due_on"] == "2025-09-13"
     assert payload["status"] == "fitted"
 
     payload = call(db, capsys, "recorder", "list", "--status", "fitted")
     assert payload["count"] == 1
-    payload = call(db, capsys, "recorder", "show", "RCR0001", "--on", "2026-09-14")
+    payload = call(db, capsys, "recorder", "show", "RCR0001", "--on", "2024-09-14")
     assert payload["downloads"] == 1
     assert payload["events"] == 1
     assert payload["download_rows"][0]["status"] == "archived"
@@ -462,18 +462,18 @@ def test_recorder_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     payload = call(db, capsys, "recorder", "calibrations", "--unit", "RCR0001")
     assert payload["count"] == 2
     payload = call(
-        db, capsys, "recorder", "compliance", "RCR0001", "--on", "2026-09-14"
+        db, capsys, "recorder", "compliance", "RCR0001", "--on", "2024-09-14"
     )
     assert payload["compliant"] is True
-    payload = call(db, capsys, "recorder", "locomotive", "7820", "--on", "2026-09-14")
+    payload = call(db, capsys, "recorder", "locomotive", "7820", "--on", "2024-09-14")
     assert payload["recorder"]["code"] == "RCR0001"
     assert payload["reliance_blocked"] == []
-    payload = call(db, capsys, "recorder", "due", "--on", "2026-10-10")
+    payload = call(db, capsys, "recorder", "due", "--on", "2024-10-10")
     assert payload["overdue_download_count"] == 1
     payload = call(db, capsys, "recorder", "league")
     assert payload["by_locomotive"][0]["name"] == "7820"
     assert payload["by_locomotive"][0]["worst_excess_kmh"] == 5.5
-    payload = call(db, capsys, "recorder", "report", "--on", "2026-09-14")
+    payload = call(db, capsys, "recorder", "report", "--on", "2024-09-14")
     assert payload["units"] == 2
     assert payload["events"] == 1
     assert payload["calibrations_failed"] == 1

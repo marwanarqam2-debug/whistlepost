@@ -28,13 +28,13 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--tractive-effort-kn",
             "85",
             "--exam-due",
-            "2026-12-01",
+            "2024-12-01",
             "--boiler-cert",
-            "2027-03-31",
+            "2025-03-31",
             "--home",
             "ALP",
         ),
-        ("locomotive", "status", "7802", "operational", "--on", "2026-06-01"),
+        ("locomotive", "status", "7802", "operational", "--on", "2024-06-01"),
         ("person", "add", "DR01", "Dee Driver"),
         (
             "person",
@@ -42,9 +42,9 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
     )
     for args in setup:
@@ -68,7 +68,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--age",
             "40",
             "--date",
-            "2026-07-04",
+            "2024-07-04",
             "--start",
             "10:00",
             "--end",
@@ -76,7 +76,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--price",
             "400",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -99,7 +99,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--age",
             "40",
             "--date",
-            "2026-07-04",
+            "2024-07-04",
             "--start",
             "10:00",
             "--end",
@@ -109,7 +109,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--station",
             "ALP",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -132,7 +132,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--amount",
             "100",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -148,7 +148,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "confirm",
             "FXP0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -165,7 +165,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--method",
             "card",
             "--on",
-            "2026-06-02",
+            "2024-06-02",
         )
         == 0
     )
@@ -182,7 +182,7 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "3",
             "--briefing-signed",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 0
     )
@@ -190,13 +190,13 @@ def test_footplate_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     assert payload["status"] == "completed"
     assert payload["trips"] == 3
 
-    assert run(db, "--json", "footplate", "list", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "footplate", "list", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
-    assert run(db, "--json", "footplate", "report", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "footplate", "report", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["taken_cents"] == 40000
     assert payload["completed_trips"] == 3
-    assert run(db, "--json", "footplate", "due", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "footplate", "due", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["past_unresolved"] == []

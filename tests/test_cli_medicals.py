@@ -21,7 +21,7 @@ def test_medical_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--role",
             "driver",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -39,7 +39,7 @@ def test_medical_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--examiner",
             "Dr E. Sight",
             "--examined",
-            "2026-01-10",
+            "2024-01-10",
             "--result",
             "fit_with_restrictions",
             "--restriction",
@@ -60,7 +60,7 @@ def test_medical_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--role",
             "driver",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -68,16 +68,16 @@ def test_medical_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert payload["fit"] is True
     assert payload["restrictions"] == ["glasses"]
     assert run(db, "medical", "list", "--person", "DR01") == 0
-    assert run(db, "medical", "due", "--on", "2026-06-06") == 0
+    assert run(db, "medical", "due", "--on", "2024-06-06") == 0
     assert (
         run(
             db,
             "medical",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

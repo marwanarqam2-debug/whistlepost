@@ -152,7 +152,7 @@ def test_revenue_report(line_store: Store) -> None:
         line_store, ACTOR, gone["reference"], "cancelled", on=ON - timedelta(days=10)
     )
     report = tickets.revenue_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30)
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30)
     )
     assert report["passengers"] == 3
     assert report["gross_cents"] == 3600 + 900

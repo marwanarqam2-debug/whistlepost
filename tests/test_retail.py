@@ -7,7 +7,7 @@ from whistlepost import membership, retail
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def _stocked(store: Store) -> None:
@@ -66,7 +66,7 @@ def test_sale_stock_and_member_discount(line_store: Store) -> None:
     with pytest.raises(ConflictError, match="stocked at ALP"):
         retail.record_sale(line_store, ACTOR, station="BEX", lines=[("TEA", 1)], on=ON)
     # Lapsed member: discount refused loudly.
-    membership.lapse_sweep(line_store, ACTOR, on=date(2027, 7, 1))
+    membership.lapse_sweep(line_store, ACTOR, on=date(2025, 7, 1))
     with pytest.raises(ConflictError, match="not in date"):
         retail.record_sale(
             line_store,
@@ -74,7 +74,7 @@ def test_sale_stock_and_member_discount(line_store: Store) -> None:
             station="ALP",
             lines=[("TEA", 1)],
             member="M0001",
-            on=date(2027, 7, 1),
+            on=date(2025, 7, 1),
         )
 
 
@@ -160,7 +160,7 @@ def test_cash_up_and_report(line_store: Store) -> None:
     assert cash_up["variance_cents"] == -50
     with pytest.raises(ConflictError, match="already cashed up"):
         retail.cash_up(line_store, ACTOR, station="ALP", on=ON, counted_cents=700)
-    report = retail.retail_report(line_store, from_date=ON, to_date=date(2026, 6, 30))
+    report = retail.retail_report(line_store, from_date=ON, to_date=date(2024, 6, 30))
     assert report["sales"] == 2
     assert report["takings_cents"] == 700 + 895
     # Margin: tea (350-80)*2 + guide (895-400) = 540 + 495.

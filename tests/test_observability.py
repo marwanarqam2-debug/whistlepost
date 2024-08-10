@@ -13,7 +13,7 @@ from whistlepost.schema import SCHEMA_VERSION, TABLES
 from whistlepost.store import Store
 
 CLERK = "B. Booking Clerk"
-AS_OF = date(2026, 6, 20)
+AS_OF = date(2024, 6, 20)
 
 
 def _seed(store: Store) -> None:
@@ -30,36 +30,36 @@ def _seed(store: Store) -> None:
     with store.write():
         store.execute(
             "UPDATE audit_log SET created_at = ? WHERE entity = 'station'",
-            ("2026-06-01T09:00:00+00:00",),
+            ("2024-06-01T09:00:00+00:00",),
         )
         store.execute(
             "UPDATE audit_log SET created_at = ? WHERE entity = 'section'",
-            ("2026-06-02T09:00:00+00:00",),
+            ("2024-06-02T09:00:00+00:00",),
         )
         store.execute(
             "UPDATE audit_log SET created_at = ?"
             " WHERE entity = 'person' AND actor = ?",
-            ("2026-06-10T09:00:00+00:00", ACTOR),
+            ("2024-06-10T09:00:00+00:00", ACTOR),
         )
         store.execute(
             "UPDATE audit_log SET created_at = ?"
             " WHERE entity = 'person' AND actor = ?",
-            ("2026-06-03T09:00:00+00:00", CLERK),
+            ("2024-06-03T09:00:00+00:00", CLERK),
         )
 
 
 def test_report_counts_activity_exactly(line_store: Store) -> None:
     _seed(line_store)
     report = observability.observability_report(line_store, as_of=AS_OF, stale_days=15)
-    assert report["as_of"] == "2026-06-20"
+    assert report["as_of"] == "2024-06-20"
     summary = report["summary"]
     assert summary["entries"] == 8
     assert summary["actors"] == 2
     assert summary["entity_types"] == 3
     assert summary["active_days"] == 4
     assert summary["entries_per_active_day"] == 2.0
-    assert summary["first_activity_at"] == "2026-06-01T09:00:00+00:00"
-    assert summary["last_activity_at"] == "2026-06-10T09:00:00+00:00"
+    assert summary["first_activity_at"] == "2024-06-01T09:00:00+00:00"
+    assert summary["last_activity_at"] == "2024-06-10T09:00:00+00:00"
 
     entities = {row["entity"]: row for row in report["entities"]}
     assert [row["entity"] for row in report["entities"]] == [
@@ -98,33 +98,33 @@ def test_report_counts_activity_exactly(line_store: Store) -> None:
     assert actors[CLERK]["entries"] == 2
     assert actors[CLERK]["share_percent"] == 25.0
     assert actors[CLERK]["entity_types_touched"] == 2
-    assert actors[CLERK]["last_activity_at"] == "2026-06-03T09:00:00+00:00"
+    assert actors[CLERK]["last_activity_at"] == "2024-06-03T09:00:00+00:00"
     assert actors[CLERK]["days_since_last_activity"] == 17
 
     assert report["busiest_days"] == [
         {
-            "day": "2026-06-01",
+            "day": "2024-06-01",
             "entries": 4,
             "share_percent": 50.0,
             "distinct_actors": 2,
             "entity_types": 1,
         },
         {
-            "day": "2026-06-02",
+            "day": "2024-06-02",
             "entries": 2,
             "share_percent": 25.0,
             "distinct_actors": 1,
             "entity_types": 1,
         },
         {
-            "day": "2026-06-03",
+            "day": "2024-06-03",
             "entries": 1,
             "share_percent": 12.5,
             "distinct_actors": 1,
             "entity_types": 1,
         },
         {
-            "day": "2026-06-10",
+            "day": "2024-06-10",
             "entries": 1,
             "share_percent": 12.5,
             "distinct_actors": 1,
@@ -166,14 +166,14 @@ def test_coverage_names_rows_the_trail_never_mentions(
         line_store.execute(
             "INSERT INTO membership_types"
             " (code, name, price_cents, duration_months, created_at)"
-            " VALUES ('STD', 'Standard', 2500, 12, '2026-06-01T09:00:00+00:00')"
+            " VALUES ('STD', 'Standard', 2500, 12, '2024-06-01T09:00:00+00:00')"
         )
         line_store.audit(
             ACTOR, "portability.export", "database", None, {"path": "x.json"}
         )
         line_store.execute(
             "UPDATE audit_log SET created_at = ? WHERE entity = 'database'",
-            ("2026-06-05T09:00:00+00:00",),
+            ("2024-06-05T09:00:00+00:00",),
         )
     report = observability.observability_report(line_store, as_of=AS_OF)
     coverage = report["coverage"]
@@ -189,7 +189,7 @@ def test_as_of_bounds_the_trail_and_stale_boundary(
     line_store: Store,
 ) -> None:
     _seed(line_store)
-    early = observability.observability_report(line_store, as_of=date(2026, 6, 2))
+    early = observability.observability_report(line_store, as_of=date(2024, 6, 2))
     assert early["summary"]["entries"] == 6
     assert {row["entity"] for row in early["entities"]} == {
         "station",
@@ -208,8 +208,8 @@ def test_as_of_bounds_the_trail_and_stale_boundary(
         line_store, as_of=AS_OF, busiest_days=2
     )
     assert [row["day"] for row in limited["busiest_days"]] == [
-        "2026-06-01",
-        "2026-06-02",
+        "2024-06-01",
+        "2024-06-02",
     ]
 
 
@@ -236,25 +236,25 @@ def test_actor_detail(line_store: Store) -> None:
     assert detail["entity_types_touched"] == 3
     assert detail["active_days"] == 3
     assert detail["days_since_last_activity"] == 10
-    assert detail["busiest_day"] == {"day": "2026-06-01", "entries": 3}
+    assert detail["busiest_day"] == {"day": "2024-06-01", "entries": 3}
     assert detail["entities"] == [
         {
             "entity": "station",
             "table": "stations",
             "entries": 3,
-            "last_activity_at": "2026-06-01T09:00:00+00:00",
+            "last_activity_at": "2024-06-01T09:00:00+00:00",
         },
         {
             "entity": "section",
             "table": "sections",
             "entries": 2,
-            "last_activity_at": "2026-06-02T09:00:00+00:00",
+            "last_activity_at": "2024-06-02T09:00:00+00:00",
         },
         {
             "entity": "person",
             "table": "people",
             "entries": 1,
-            "last_activity_at": "2026-06-10T09:00:00+00:00",
+            "last_activity_at": "2024-06-10T09:00:00+00:00",
         },
     ]
     assert detail["actions"] == [
@@ -265,7 +265,7 @@ def test_actor_detail(line_store: Store) -> None:
     with pytest.raises(NotFoundError, match="no audit entries"):
         observability.actor_activity(line_store, "N. Nobody", as_of=AS_OF)
     with pytest.raises(NotFoundError, match="no audit entries"):
-        observability.actor_activity(line_store, ACTOR, as_of=date(2026, 5, 31))
+        observability.actor_activity(line_store, ACTOR, as_of=date(2024, 5, 31))
 
 
 def test_parameters_are_checked(line_store: Store) -> None:
@@ -277,7 +277,7 @@ def test_parameters_are_checked(line_store: Store) -> None:
     with pytest.raises(ValidationError, match="as_of must be a date"):
         observability.observability_report(
             line_store,
-            as_of=datetime(2026, 6, 20, tzinfo=timezone.utc),  # type: ignore[arg-type]
+            as_of=datetime(2024, 6, 20, tzinfo=timezone.utc),  # type: ignore[arg-type]
         )
     with pytest.raises(ValidationError, match="actor name"):
         observability.actor_activity(line_store, "  ", as_of=AS_OF)

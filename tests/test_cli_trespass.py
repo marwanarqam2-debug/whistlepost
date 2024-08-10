@@ -57,7 +57,7 @@ def test_trespass_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--delay-minutes",
         "12",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     view = json.loads(capsys.readouterr().out)
@@ -78,15 +78,15 @@ def test_trespass_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--owner",
         "PW",
         "--due",
-        "2026-06-10",
+        "2024-06-10",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     action = json.loads(capsys.readouterr().out)
     assert action["code"] == "TRA0001"
 
-    code = run(db, "--json", "trespass", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "trespass", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["open_incidents"] == 1

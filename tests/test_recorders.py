@@ -19,7 +19,7 @@ CHECKSUM_C = "c" * 64
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 9) -> datetime:
-    return datetime(2026, month, day, hour, minute)
+    return datetime(2024, month, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -45,13 +45,13 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 6, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 6, 1),
         )
     for code in ("DR01", "DR02"):
         for section in ("S1", "S2"):
             crew.grant_route_knowledge(
-                store, ACTOR, code, section_ref=section, expires_on=date(2027, 6, 1)
+                store, ACTOR, code, section_ref=section, expires_on=date(2025, 6, 1)
             )
 
 
@@ -63,15 +63,15 @@ def add_loco(store: Store, number: str, **kw: object) -> None:
         "max_trailing_kg": 200_000,
         "max_speed_kmh": 80,
         "tractive_effort_deci_kn": 1200,
-        "exam_due": date(2027, 12, 1),
-        "boiler_cert_expires": date(2027, 12, 1),
+        "exam_due": date(2025, 12, 1),
+        "boiler_cert_expires": date(2025, 12, 1),
     }
     args.update(kw)
     if args["kind"] == "diesel":
         args["boiler_cert_expires"] = None
     stock.add_locomotive(store, ACTOR, number=number, **args)  # type: ignore[arg-type]
     stock.set_locomotive_status(
-        store, ACTOR, number, "operational", on=date(2026, 9, 1)
+        store, ACTOR, number, "operational", on=date(2024, 9, 1)
     )
 
 
@@ -85,7 +85,7 @@ def setup_fleet(store: Store) -> None:
 def add_unit(store: Store, serial: str = "OTMR-001", **kw: object) -> dict:
     args: dict = {
         "serial": serial,
-        "calibration_due_on": date(2027, 3, 1),
+        "calibration_due_on": date(2025, 3, 1),
         "at": at(1, 8, month=8),
     }
     args.update(kw)
@@ -104,7 +104,7 @@ def download(store: Store, unit: str = "RCR0001", **kw: object) -> dict:
         "by_ref": "SH01",
         "period_start": at(1, 9),
         "period_end": at(8, 9),
-        "file_name": "7820-2026-09-08.otmr",
+        "file_name": "7820-2024-09-08.otmr",
         "checksum_sha256": CHECKSUM_A,
         "size_bytes": 10_000_000,
         "at": at(8, 10),
@@ -127,18 +127,18 @@ def setup_service(store: Store) -> None:
             weight_kg=32_000,
             length_m=18,
             brake_type="vacuum",
-            exam_due=date(2027, 11, 1),
+            exam_due=date(2025, 11, 1),
         )
         stock.set_vehicle_status(
-            store, ACTOR, number, "operational", on=date(2026, 9, 1)
+            store, ACTOR, number, "operational", on=date(2024, 9, 1)
         )
         trains.add_vehicle_to_formation(store, ACTOR, "SET-A", number)
-    trains.set_formation_status(store, ACTOR, "SET-A", "ready", on=date(2026, 9, 1))
+    trains.set_formation_status(store, ACTOR, "SET-A", "ready", on=date(2024, 9, 1))
     trains.plan_service(
         store,
         ACTOR,
         code="2A01",
-        service_date=date(2026, 9, 2),
+        service_date=date(2024, 9, 2),
         formation_ref="SET-A",
         from_station="ALP",
         to_station="CIN",
@@ -151,7 +151,7 @@ def setup_service(store: Store) -> None:
         service_ref="2A01",
         person_ref="DR01",
         role="driver",
-        on=date(2026, 9, 2),
+        on=date(2024, 9, 2),
     )
 
 
@@ -219,7 +219,7 @@ def test_register_and_fit_rules(line_store: Store) -> None:
         add_unit(line_store, "x")
     with pytest.raises(ValidationError, match="actor"):
         recorders.register_unit(
-            line_store, None, serial="OTMR-002", calibration_due_on=date(2027, 1, 1)
+            line_store, None, serial="OTMR-002", calibration_due_on=date(2025, 1, 1)
         )
     # Fitting is technician work, and the calibration must be in date.
     with pytest.raises(ConflictError, match="cannot fit a recorder"):
@@ -231,7 +231,7 @@ def test_register_and_fit_rules(line_store: Store) -> None:
             by_ref="SH01",
             at=at(1, 8),
         )
-    expired = add_unit(line_store, "OTMR-OLD", calibration_due_on=date(2026, 8, 1))
+    expired = add_unit(line_store, "OTMR-OLD", calibration_due_on=date(2024, 8, 1))
     with pytest.raises(FitnessError, match="calibration expired"):
         recorders.fit_unit(
             line_store,
@@ -323,12 +323,12 @@ def test_download_rules(line_store: Store) -> None:
         checksum_sha256=CHECKSUM_B,
         period_start=at(10, 9),
         period_end=at(15, 9),
-        file_name="7820-2026-09-15.otmr",
+        file_name="7820-2024-09-15.otmr",
         at=at(15, 10),
     )
     assert second["coverage_gap_minutes"] == 2879
     assert second["complete"] is False
-    show = recorders.show_unit(line_store, "RCR0001", on=date(2026, 9, 16))
+    show = recorders.show_unit(line_store, "RCR0001", on=date(2024, 9, 16))
     assert show["due"]["coverage_gaps"][0]["gap_minutes"] == 2879
     assert any("coverage gap" in p for p in show["problems"])
 
@@ -394,7 +394,7 @@ def test_verify_analyse_archive_chain(line_store: Store) -> None:
         event["code"],
         action="brief the driver",
         owner_ref="SM01",
-        due_on=date(2026, 9, 20),
+        due_on=date(2024, 9, 20),
         by_ref="SM01",
         at=at(9, 11),
     )
@@ -438,7 +438,7 @@ def test_overspeed_event_and_service_checks(line_store: Store) -> None:
     assert view["limit_kmh"] == 40.0
     assert view["excess_kmh"] == 5.5
     assert view["driver"] == "DR01"
-    assert view["service"] == "2A01 2026-09-02"
+    assert view["service"] == "2A01 2024-09-02"
     assert view["incident"] is None
     with pytest.raises(ConflictError, match="already REV0001"):
         overspeed(line_store, service_ref="2A01", driver_ref="DR01")
@@ -551,7 +551,7 @@ def test_review_workflow_guards(line_store: Store) -> None:
             event["code"],
             action="brief",
             owner_ref="SM01",
-            due_on=date(2026, 9, 20),
+            due_on=date(2024, 9, 20),
             by_ref="SM01",
             at=at(9, 9),
         )
@@ -599,7 +599,7 @@ def test_review_workflow_guards(line_store: Store) -> None:
         event["code"],
         action="driver briefed, route refresher booked",
         owner_ref="SM01",
-        due_on=date(2026, 9, 20),
+        due_on=date(2024, 9, 20),
         by_ref="SM01",
         at=at(9, 12),
     )
@@ -642,7 +642,7 @@ def test_critical_event_waits_for_incident(line_store: Store) -> None:
         event["code"],
         action="formal investigation",
         owner_ref="SM01",
-        due_on=date(2026, 9, 30),
+        due_on=date(2024, 9, 30),
         by_ref="SM01",
         at=at(9, 11),
     )
@@ -656,14 +656,14 @@ def test_critical_event_waits_for_incident(line_store: Store) -> None:
             at=at(10, 9),
         )
     incidents.notify_regulator(
-        line_store, ACTOR, event["incident"], on=date(2026, 9, 10)
+        line_store, ACTOR, event["incident"], on=date(2024, 9, 10)
     )
     incidents.close_incident(
         line_store,
         ACTOR,
         event["incident"],
         root_cause="driver misread the restriction board",
-        on=date(2026, 9, 20),
+        on=date(2024, 9, 20),
     )
     view = recorders.close_event(
         line_store,
@@ -721,7 +721,7 @@ def test_event_defect_links(line_store: Store) -> None:
     defect = maintenance.show_defect(line_store, view["defect_id"])
     assert defect["severity"] == "safety"
     assert (
-        stock.show_locomotive(line_store, "7820", on=date(2026, 9, 9))["status"]
+        stock.show_locomotive(line_store, "7820", on=date(2024, 9, 9))["status"]
         == "maintenance"
     )
     with pytest.raises(ConflictError, match="already raised defect"):
@@ -736,7 +736,7 @@ def test_event_defect_links(line_store: Store) -> None:
         title="loose handrail",
         severity="minor",
         locomotive="5555",
-        reported_on=date(2026, 9, 9),
+        reported_on=date(2024, 9, 9),
     )
     with pytest.raises(ValidationError, match="not on 7820"):
         recorders.link_defect(
@@ -757,7 +757,7 @@ def test_event_defect_links(line_store: Store) -> None:
             title="speedometer reading low",
             severity="major",
             locomotive="7820",
-            reported_on=date(2026, 9, 9),
+            reported_on=date(2024, 9, 9),
         )["id"],
         by_ref="FT01",
         at=at(9, 12),
@@ -806,9 +806,9 @@ def test_calibration_verdict_is_derived(line_store: Store) -> None:
         at=at(12, 9),
     )
     assert view["calibration"]["result"] == "pass"
-    assert view["calibration"]["next_due_on"] == "2027-09-12"
+    assert view["calibration"]["next_due_on"] == "2025-09-12"
     assert view["status"] == "fitted"
-    assert view["due"]["calibration_due_on"] == "2027-09-12"
+    assert view["due"]["calibration_due_on"] == "2025-09-12"
     rows = recorders.list_calibrations(line_store, unit_ref="RCR0001", result="fail")
     assert len(rows) == 1
 
@@ -885,11 +885,11 @@ def test_out_of_calibration_download_cannot_close_alone(
     line_store: Store,
 ) -> None:
     setup_fleet(line_store)
-    fitted_unit(line_store, calibration_due_on=date(2026, 9, 5))
+    fitted_unit(line_store, calibration_due_on=date(2024, 9, 5))
     view = download(line_store)
     # The period runs three days past the calibration due date.
     assert view["calibration_in_date"] is False
-    assert view["calibration_due_on"] == "2026-09-05"
+    assert view["calibration_due_on"] == "2024-09-05"
     event = overspeed(line_store)
     assert event["calibration_in_date"] is False
     recorders.review_event(
@@ -901,7 +901,7 @@ def test_out_of_calibration_download_cannot_close_alone(
         event["code"],
         action="brief the driver",
         owner_ref="SM01",
-        due_on=date(2026, 9, 20),
+        due_on=date(2024, 9, 20),
         by_ref="SM01",
         at=at(9, 10),
     )
@@ -919,11 +919,11 @@ def test_out_of_calibration_download_cannot_close_alone(
         ACTOR,
         kind="other",
         severity="major",
-        occurred_on=date(2026, 9, 2),
+        occurred_on=date(2024, 9, 2),
         title="overspeed under investigation",
         locomotive="7820",
         section="S1",
-        on=date(2026, 9, 10),
+        on=date(2024, 9, 10),
     )
     recorders.link_incident(
         line_store,
@@ -947,7 +947,7 @@ def test_out_of_calibration_download_cannot_close_alone(
         ACTOR,
         incident["code"],
         root_cause="speedometer under-reading, now recalibrated",
-        on=date(2026, 9, 15),
+        on=date(2024, 9, 15),
     )
     view = recorders.close_event(
         line_store, ACTOR, event["code"], closure="done", by_ref="SM01", at=at(16, 9)
@@ -979,7 +979,7 @@ def test_due_list_league_and_report(line_store: Store) -> None:
     )
     # 10 Oct: download clock ran out 6 Oct (period end + 28 days),
     # retention ran out 8 Oct, 5555 and D1 run with no recorder.
-    due = recorders.due_list(line_store, on=date(2026, 10, 10))
+    due = recorders.due_list(line_store, on=date(2024, 10, 10))
     assert due["overdue_download_count"] == 1
     assert due["overdue_downloads"][0]["code"] == "RCR0001"
     assert due["overdue_calibration_count"] == 0
@@ -987,9 +987,9 @@ def test_due_list_league_and_report(line_store: Store) -> None:
     assert due["retention_due_count"] == 1
     assert due["unreviewed_events"] == 2
     assert due["unreviewed_critical_events"] == 1
-    loco = recorders.locomotive_recorder(line_store, "7820", on=date(2026, 10, 10))
+    loco = recorders.locomotive_recorder(line_store, "7820", on=date(2024, 10, 10))
     assert any("download overdue" in r for r in loco["reliance_blocked"])
-    bare = recorders.locomotive_recorder(line_store, "5555", on=date(2026, 10, 10))
+    bare = recorders.locomotive_recorder(line_store, "5555", on=date(2024, 10, 10))
     assert bare["recorder"] is None
     assert bare["reliance_blocked"] == ["5555 carries no recorder"]
     league = recorders.overspeed_league(line_store)
@@ -998,24 +998,24 @@ def test_due_list_league_and_report(line_store: Store) -> None:
     assert league["by_locomotive"][0]["worst_excess_kmh"] == 13.0
     assert league["by_driver"][0]["name"] == "DR01"
     assert league["by_driver"][0]["critical"] == 1
-    report = recorders.report(line_store, on=date(2026, 10, 10))
+    report = recorders.report(line_store, on=date(2024, 10, 10))
     assert report["units"] == 1
     assert report["downloads"] == 1
     assert report["events_by_kind"] == {"overspeed": 2}
     assert report["open_critical_events"] == 1
     assert report["calibrations_passed"] == 1
     assert report["calibration_cost"] == "$95.00"
-    compliance = recorders.compliance(line_store, "RCR0001", on=date(2026, 10, 10))
+    compliance = recorders.compliance(line_store, "RCR0001", on=date(2024, 10, 10))
     assert compliance["compliant"] is False
     assert any("download overdue" in p for p in compliance["problems"])
-    show = recorders.show_unit(line_store, "RCR0001", on=date(2026, 10, 10))
+    show = recorders.show_unit(line_store, "RCR0001", on=date(2024, 10, 10))
     assert show["due"]["projected_memory_full_on"] is not None
     assert [e["stage"] for e in show["log"]][:3] == [
         "registered",
         "fitted",
         "downloaded",
     ]
-    rows = recorders.list_units(line_store, status="fitted", on=date(2026, 10, 10))
+    rows = recorders.list_units(line_store, status="fitted", on=date(2024, 10, 10))
     assert [r["code"] for r in rows] == ["RCR0001"]
     recorders.log_note(
         line_store,
@@ -1075,10 +1075,10 @@ def test_manual_quarantine_and_link_guards(line_store: Store) -> None:
         ACTOR,
         kind="other",
         severity="major",
-        occurred_on=date(2026, 9, 3),
+        occurred_on=date(2024, 9, 3),
         title="unrelated occurrence",
         locomotive="5555",
-        on=date(2026, 9, 8),
+        on=date(2024, 9, 8),
     )
     with pytest.raises(ValidationError, match="not 7820"):
         recorders.link_incident(
@@ -1094,11 +1094,11 @@ def test_manual_quarantine_and_link_guards(line_store: Store) -> None:
         ACTOR,
         kind="near_miss",
         severity="major",
-        occurred_on=date(2026, 9, 3),
+        occurred_on=date(2024, 9, 3),
         title="AWS intervention under review",
         locomotive="7820",
         section="S1",
-        on=date(2026, 9, 8),
+        on=date(2024, 9, 8),
     )
     view = recorders.link_incident(
         line_store,
@@ -1119,7 +1119,7 @@ def test_manual_quarantine_and_link_guards(line_store: Store) -> None:
             at=at(8, 16),
         )
     rows = recorders.list_events(
-        line_store, kind="aws_intervention", locomotive_ref="7820", on=date(2026, 9, 3)
+        line_store, kind="aws_intervention", locomotive_ref="7820", on=date(2024, 9, 3)
     )
     assert [r["code"] for r in rows] == [aws["code"]]
     assert recorders.show_event(line_store, aws["code"])["kind"] == "aws_intervention"

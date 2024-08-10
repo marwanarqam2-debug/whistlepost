@@ -27,15 +27,15 @@ def test_appeal_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--target",
             "1000",
             "--opens",
-            "2026-01-01",
+            "2024-01-01",
             "--closes",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--actor", ACTOR, "appeal", "open", "BOILER", "--on", "2026-01-01") == 0
+        run(db, "--actor", ACTOR, "appeal", "open", "BOILER", "--on", "2024-01-01") == 0
     )
     capsys.readouterr()
     assert (
@@ -53,7 +53,7 @@ def test_appeal_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "800",
             "--gift-aid",
             "--on",
-            "2026-01-02",
+            "2024-01-02",
         )
         == 0
     )
@@ -72,7 +72,7 @@ def test_appeal_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--method",
             "card",
             "--on",
-            "2026-01-03",
+            "2024-01-03",
         )
         == 0
     )
@@ -88,7 +88,7 @@ def test_appeal_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "close",
             "BOILER",
             "--on",
-            "2026-02-01",
+            "2024-02-01",
         )
         == 0
     )
@@ -106,9 +106,9 @@ def test_appeal_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "appeal",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

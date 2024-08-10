@@ -67,7 +67,7 @@ def test_observability_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "observability",
         "report",
         "--as-of",
-        "2026-06-20",
+        "2024-06-20",
         "--stale-days",
         "15",
     )
@@ -81,12 +81,12 @@ def test_observability_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     assert report["metrics"]["healthy"] is True
     assert report["coverage"]["uncovered_tables"] == []
 
-    code = run(db, "--json", "observability", "actor", ACTOR, "--as-of", "2026-06-20")
+    code = run(db, "--json", "observability", "actor", ACTOR, "--as-of", "2024-06-20")
     assert code == 0
     detail = json.loads(capsys.readouterr().out)
     assert detail["entries"] == 6
     assert detail["share_percent"] == 75.0
-    assert detail["busiest_day"] == {"day": "2026-06-01", "entries": 3}
+    assert detail["busiest_day"] == {"day": "2024-06-01", "entries": 3}
 
     # Unknown actor and a bad stale threshold are unusable input.
     code = run(db, "--json", "observability", "actor", "N. Nobody")

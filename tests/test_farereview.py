@@ -12,8 +12,8 @@ from whistlepost import farereview, tickets
 from whistlepost.errors import ConflictError, TransitionError, ValidationError
 from whistlepost.store import Store
 
-FROM = date(2026, 6, 1)
-TO = date(2026, 6, 30)
+FROM = date(2024, 6, 1)
+TO = date(2024, 6, 30)
 
 
 def paid_baseline(store: Store) -> None:
@@ -34,7 +34,7 @@ def test_baseline_projection_and_sensitivity(line_store: Store) -> None:
     review = farereview.create_review(
         line_store,
         ACTOR,
-        title="2027 fares",
+        title="2025 fares",
         baseline_from=FROM,
         baseline_to=TO,
         proposals={"AD-RTN": 1980},
@@ -115,7 +115,7 @@ def test_apply_requires_approval_and_fresh_snapshot(
     review = farereview.create_review(
         line_store,
         ACTOR,
-        title="2027 fares",
+        title="2025 fares",
         baseline_from=FROM,
         baseline_to=TO,
         proposals={"AD-RTN": 1980},
@@ -129,10 +129,10 @@ def test_apply_requires_approval_and_fresh_snapshot(
         farereview.set_review_status(line_store, ACTOR, review["code"], "applied")
     tickets.set_fare_price(line_store, ACTOR, "AD-RTN", 1800)
     applied = farereview.set_review_status(
-        line_store, ACTOR, review["code"], "applied", on=date(2026, 7, 1)
+        line_store, ACTOR, review["code"], "applied", on=date(2024, 7, 1)
     )
     assert applied["status"] == "applied"
-    assert applied["applied_on"] == "2026-07-01"
+    assert applied["applied_on"] == "2024-07-01"
     assert tickets.get_fare(line_store, "AD-RTN")["price_cents"] == 1980
     # Sold tickets keep their snapshot price.
     assert tickets.show_booking(line_store, "WP-000001")["total_cents"] == (10 * 1800)

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from test_store_cli import run
 
-ON = "2026-03-02"
+ON = "2024-03-02"
 
 
 def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -100,9 +100,9 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--dogs",
             "1",
             "--checkin",
-            "2026-04-10",
+            "2024-04-10",
             "--checkout",
-            "2026-04-12",
+            "2024-04-12",
             "--on",
             ON,
         )
@@ -136,9 +136,9 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--guest",
             "Second",
             "--checkin",
-            "2026-04-11",
+            "2024-04-11",
             "--checkout",
-            "2026-04-13",
+            "2024-04-13",
             "--on",
             ON,
         )
@@ -196,8 +196,8 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert payload["price_cents"] == 19_000
     assert payload["deposit_cents"] == 4_750
     assert payload["total_due_cents"] == 34_000
-    assert payload["deposit_due_on"] == "2026-03-09"
-    assert payload["balance_due_on"] == "2026-03-27"
+    assert payload["deposit_due_on"] == "2024-03-09"
+    assert payload["balance_due_on"] == "2024-03-27"
 
     # Check-in is gated on the bill being settled.
     assert (
@@ -209,7 +209,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "booking-check-in",
             "CBK0001",
             "--on",
-            "2026-04-10",
+            "2024-04-10",
         )
         == 1
     )
@@ -262,7 +262,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "292.50",
             "--on",
-            "2026-03-20",
+            "2024-03-20",
         )
         == 0
     )
@@ -296,7 +296,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "booking-check-in",
             "CBK0001",
             "--on",
-            "2026-04-10",
+            "2024-04-10",
         )
         == 0
     )
@@ -308,7 +308,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "camping",
             "due",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
             "--within-days",
             "0",
         )
@@ -329,7 +329,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition",
             "broken mug",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -342,7 +342,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "booking-show",
             "CBK0001",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -363,7 +363,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "turnaround-complete",
             "CTA0001",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 1
     )
@@ -379,7 +379,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
                 "CTA0001",
                 task,
                 "--on",
-                "2026-04-12",
+                "2024-04-12",
             )
             == 0
         ), task
@@ -393,7 +393,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "turnaround-complete",
             "CTA0001",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -409,11 +409,11 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--coach",
             "CAMP2",
             "--due-on",
-            "2026-04-20",
+            "2024-04-20",
             "--notes",
             "deep clean",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -429,7 +429,7 @@ def test_camping_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "not needed",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -453,9 +453,9 @@ def test_camping_cli_closures_no_show_and_report(
             "--kind",
             "maintenance",
             "--starts-on",
-            "2026-05-01",
+            "2024-05-01",
             "--ends-on",
-            "2026-05-08",
+            "2024-05-08",
             "--reason",
             "roof repairs",
             "--on",
@@ -481,9 +481,9 @@ def test_camping_cli_closures_no_show_and_report(
             "--guest",
             "Hopeful",
             "--checkin",
-            "2026-05-02",
+            "2024-05-02",
             "--checkout",
-            "2026-05-04",
+            "2024-05-04",
             "--on",
             ON,
         )
@@ -562,7 +562,7 @@ def test_camping_cli_closures_no_show_and_report(
             "--reason",
             "never arrived",
             "--on",
-            "2026-05-03",
+            "2024-05-03",
         )
         == 0
     )
@@ -575,7 +575,7 @@ def test_camping_cli_closures_no_show_and_report(
             "booking-show",
             "CBK0001",
             "--on",
-            "2026-05-03",
+            "2024-05-03",
         )
         == 0
     )
@@ -583,10 +583,10 @@ def test_camping_cli_closures_no_show_and_report(
     assert payload["status"] == "no_show"
     assert payload["refund_cents"] == 15_000
 
-    assert run(db, "--json", "camping", "report", "--year", "2026", "--on", ON) == 0
+    assert run(db, "--json", "camping", "report", "--year", "2024", "--on", ON) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["revenue_cents"] == 16_000
-    may = next(m for m in payload["by_month"] if m["month"] == "2026-05")
+    may = next(m for m in payload["by_month"] if m["month"] == "2024-05")
     assert may["nights_booked"] == 2
     assert run(db, "--json", "camping", "due", "--on", ON) == 0
     payload = json.loads(capsys.readouterr().out)
@@ -715,9 +715,9 @@ def test_camping_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--guest",
             "Peak Weekend",
             "--checkin",
-            "2026-07-10",
+            "2024-07-10",
             "--checkout",
-            "2026-07-12",
+            "2024-07-12",
             "--on",
             ON,
         )
@@ -738,9 +738,9 @@ def test_camping_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--adults",
             "7",
             "--checkin",
-            "2026-04-10",
+            "2024-04-10",
             "--checkout",
-            "2026-04-12",
+            "2024-04-12",
             "--on",
             ON,
         )
@@ -775,9 +775,9 @@ def test_camping_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--kind",
             "demolition",
             "--starts-on",
-            "2026-06-01",
+            "2024-06-01",
             "--ends-on",
-            "2026-06-03",
+            "2024-06-03",
             "--reason",
             "no",
             "--on",

@@ -33,7 +33,7 @@ def test_retention_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             name="Mabel Mentor",
             joined_on=date(2018, 1, 1),
         )
-    code = run(db, "--json", "retention", "milestones", "--on", "2026-06-01")
+    code = run(db, "--json", "retention", "milestones", "--on", "2024-06-01")
     assert code == 0
     due = json.loads(capsys.readouterr().out)
     assert due["count"] == 5  # OLD 1/5/10, MEN 1/5
@@ -49,7 +49,7 @@ def test_retention_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--years",
         "10",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     award = json.loads(capsys.readouterr().out)
@@ -68,7 +68,7 @@ def test_retention_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--outcome",
         "continuing",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
         "--mentor",
         "MEN",
     )
@@ -76,14 +76,14 @@ def test_retention_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     checkin = json.loads(capsys.readouterr().out)
     assert checkin["mentor"] == "MEN"
 
-    code = run(db, "--json", "retention", "person", "OLD", "--on", "2026-06-01")
+    code = run(db, "--json", "retention", "person", "OLD", "--on", "2024-06-01")
     assert code == 0
     view = json.loads(capsys.readouterr().out)
     assert view["years_of_service"] == 10
     assert view["awards"] == [10]
     assert view["standing"] == "never_active"
 
-    code = run(db, "--json", "retention", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "retention", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["people"] == 2
@@ -107,7 +107,7 @@ def test_retention_cli_errors(
         "--years",
         "5",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 2
     capsys.readouterr()

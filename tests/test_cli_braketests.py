@@ -51,7 +51,7 @@ def test_braketest_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--vehicle",
         "C102:140:ok:ok",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     view = json.loads(capsys.readouterr().out)
@@ -64,7 +64,7 @@ def test_braketest_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     shown = json.loads(capsys.readouterr().out)
     assert [v["vehicle"] for v in shown["vehicles"]] == ["C101", "C102"]
 
-    code = run(db, "--json", "braketest", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "braketest", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["stale_passes"] == ["D101"]

@@ -26,10 +26,10 @@ def test_waste_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--licence",
             "CBDU-789012",
             "--licence-expires",
-            "2027-12-31",
+            "2025-12-31",
             "--hazardous",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -52,7 +52,7 @@ def test_waste_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--capacity-kg",
             "1000",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -72,7 +72,7 @@ def test_waste_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--source",
             "7802 oil change",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -91,7 +91,7 @@ def test_waste_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--destination",
             "Oil reprocessor",
             "--on",
-            "2026-06-20",
+            "2024-06-20",
         )
         == 2
     )
@@ -113,16 +113,16 @@ def test_waste_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--cost-cents",
             "22000",
             "--on",
-            "2026-06-20",
+            "2024-06-20",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "waste", "show", "OIL-ALP", "--on", "2026-06-21") == 0
+    assert run(db, "--json", "waste", "show", "OIL-ALP", "--on", "2024-06-21") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["stored_kg"] == 0
     assert payload["collections"][0]["consignment_note"] == "HAZ-001"
-    assert run(db, "--json", "waste", "report", "--on", "2026-06-21") == 0
+    assert run(db, "--json", "waste", "report", "--on", "2024-06-21") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["hazardous_collections"] == 1
     assert payload["collection_cost_cents"] == 22000

@@ -15,7 +15,7 @@ def record(store: Store, person: str = "DR01", **kw: object) -> dict:
         "person_ref": person,
         "kind": "initial",
         "examiner": "Dr E. Sight",
-        "examined_on": date(2026, 1, 10),
+        "examined_on": date(2024, 1, 10),
         "result": "fit",
     }
     args.update(kw)
@@ -34,13 +34,13 @@ def test_fit_expiry_and_restrictions(line_store: Store) -> None:
         valid_months=12,
     )
     assert view["code"] == "MED0001"
-    assert view["valid_until"] == "2027-01-09"
+    assert view["valid_until"] == "2025-01-09"
     status = medicals.medical_status(line_store, "DR01", on=ON, role="driver")
     assert status["fit"] is True
     assert status["restrictions"] == ["glasses"]
     # The day after validity runs out, the driver is grounded.
     status = medicals.medical_status(
-        line_store, "DR01", on=date(2027, 1, 10), role="driver"
+        line_store, "DR01", on=date(2025, 1, 10), role="driver"
     )
     assert status["fit"] is False
     assert any("expired" in r for r in status["reasons"])
@@ -57,14 +57,14 @@ def test_unfit_grounds_until_return_to_work(line_store: Store) -> None:
         record(
             line_store,
             kind="return_to_work",
-            examined_on=date(2026, 2, 1),
+            examined_on=date(2024, 2, 1),
         )
     with pytest.raises(ConflictError):  # initial happens once
-        record(line_store, examined_on=date(2026, 2, 1))
+        record(line_store, examined_on=date(2024, 2, 1))
     record(
         line_store,
         kind="periodic",
-        examined_on=date(2026, 3, 1),
+        examined_on=date(2024, 3, 1),
         result="unfit",
         reason="blood pressure",
     )
@@ -76,7 +76,7 @@ def test_unfit_grounds_until_return_to_work(line_store: Store) -> None:
     record(
         line_store,
         kind="return_to_work",
-        examined_on=date(2026, 5, 1),
+        examined_on=date(2024, 5, 1),
         result="fit_with_restrictions",
         restrictions=["no_night_work"],
     )
@@ -133,7 +133,7 @@ def test_service_check_names_problems_and_restrictions(
     due = medicals.medicals_due(line_store, on=ON, within_days=90)
     assert due["missing_medical"] == []
     report = medicals.medicals_report(
-        line_store, from_date=date(2026, 1, 1), to_date=date(2026, 12, 31)
+        line_store, from_date=date(2024, 1, 1), to_date=date(2024, 12, 31)
     )
     assert report["exams"] == 3
     assert report["fit_with_restrictions"] == 1

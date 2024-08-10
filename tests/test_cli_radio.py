@@ -44,7 +44,7 @@ def test_radio_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--channel",
             "1",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -61,7 +61,7 @@ def test_radio_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--to",
             "GRD01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 1
     )
@@ -83,7 +83,7 @@ def test_radio_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--battery-percent",
             "90",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -99,7 +99,7 @@ def test_radio_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--to",
             "GRD01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -121,15 +121,15 @@ def test_radio_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--note",
             "dies in the cutting",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "radio", "coverage-report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "radio", "coverage-report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["dead_spots"] == ["S1"]
-    assert run(db, "--json", "radio", "report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "radio", "report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["sets"] == 1
     assert payload["issued_out"] == 1

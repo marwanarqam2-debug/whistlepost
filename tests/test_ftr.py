@@ -9,7 +9,7 @@ from whistlepost import ftr, maintenance, stock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_shed(store: Store) -> None:
@@ -139,7 +139,7 @@ def test_only_fitters_sign(line_store: Store) -> None:
     setup_shed(line_store)
     with pytest.raises(ConflictError):
         exam(line_store, examiner_ref="DR01")
-    qualified(line_store, "FT02", "fitter", expires=date(2026, 6, 1))
+    qualified(line_store, "FT02", "fitter", expires=date(2024, 6, 1))
     with pytest.raises(ConflictError):  # competency expired
         exam(line_store, examiner_ref="FT02")
 
@@ -190,6 +190,6 @@ def test_due_list_and_report(line_store: Store) -> None:
     assert len(ftr.list_exams(line_store, result="fail")) == 1
     assert len(ftr.list_exams(line_store, on=ON)) == 2
     with pytest.raises(ValidationError):
-        ftr.ftr_report(line_store, from_date=ON, to_date=date(2026, 6, 1))
+        ftr.ftr_report(line_store, from_date=ON, to_date=date(2024, 6, 1))
     with pytest.raises(ValidationError):
         ftr.list_exams(line_store, result="scrapped")

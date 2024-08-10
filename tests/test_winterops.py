@@ -15,7 +15,7 @@ from whistlepost.store import Store
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 12) -> datetime:
-    return datetime(2026, month, day, hour, minute)
+    return datetime(2024, month, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -38,8 +38,8 @@ def setup_people(store: Store) -> None:
                 ACTOR,
                 code,
                 role=role,
-                assessed_on=date(2026, 1, 1),
-                expires_on=date(2027, 6, 1),
+                assessed_on=date(2024, 1, 1),
+                expires_on=date(2025, 6, 1),
             )
 
 
@@ -56,11 +56,11 @@ def setup_assets(store: Store) -> None:
         max_trailing_kg=200_000,
         max_speed_kmh=80,
         tractive_effort_deci_kn=1200,
-        exam_due=date(2027, 12, 1),
-        boiler_cert_expires=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     stock.set_locomotive_status(
-        store, ACTOR, "7820", "operational", on=date(2026, 10, 1)
+        store, ACTOR, "7820", "operational", on=date(2024, 10, 1)
     )
     winterops.add_plough(
         store,
@@ -71,7 +71,7 @@ def setup_assets(store: Store) -> None:
         home_station_ref="ALP",
         blade_width_mm=2800,
         max_depth_mm=400,
-        exam_due_on=date(2026, 10, 20),
+        exam_due_on=date(2024, 10, 20),
         locomotive_ref="7820",
         at=at(1, 9, month=10),
     )
@@ -82,7 +82,7 @@ def setup_assets(store: Store) -> None:
         examiner_ref="FT01",
         result="pass",
         blade_wear_mm=12,
-        next_due_on=date(2027, 10, 1),
+        next_due_on=date(2025, 10, 1),
         cost_cents=15_000,
         at=at(2, 9, month=10),
     )
@@ -92,7 +92,7 @@ def setup_assets(store: Store) -> None:
         code="HT01",
         station_ref="ALP",
         points_label="No 3 points",
-        installed_on=date(2025, 9, 1),
+        installed_on=date(2023, 9, 1),
         at=at(1, 10, month=10),
     )
     winterops.add_heater(
@@ -102,7 +102,7 @@ def setup_assets(store: Store) -> None:
         station_ref="BEX",
         points_label="Loop points",
         kind="gas",
-        installed_on=date(2025, 9, 1),
+        installed_on=date(2023, 9, 1),
         at=at(1, 10, month=10),
     )
     winterops.record_heater_test(
@@ -153,9 +153,9 @@ def setup_plan(store: Store, *, ready: bool = True) -> dict:
         store,
         ACTOR,
         code="W2627",
-        season_label="2026/27 winter",
-        starts_on=date(2026, 11, 1),
-        ends_on=date(2027, 3, 31),
+        season_label="2024/27 winter",
+        starts_on=date(2024, 11, 1),
+        ends_on=date(2025, 3, 31),
         coordinator_ref="SM01",
         budget_cents=500_000,
         at=at(5, 9, month=10),
@@ -175,7 +175,7 @@ def setup_plan(store: Store, *, ready: bool = True) -> dict:
             kind=kind,
             description=description,
             owner_ref=owner,
-            due_on=date(2026, 10, 31),
+            due_on=date(2024, 10, 31),
             at=at(5, 10, month=10),
         )
     if ready:
@@ -224,8 +224,8 @@ def test_plan_registration_rules(line_store: Store) -> None:
             ACTOR,
             code="W2627",
             season_label="Winter",
-            starts_on=date(2026, 11, 1),
-            ends_on=date(2027, 3, 31),
+            starts_on=date(2024, 11, 1),
+            ends_on=date(2025, 3, 31),
             coordinator_ref="SH01",
             at=at(1, 9, month=10),
         )
@@ -235,8 +235,8 @@ def test_plan_registration_rules(line_store: Store) -> None:
             ACTOR,
             code="W2627",
             season_label="Winter",
-            starts_on=date(2026, 11, 1),
-            ends_on=date(2027, 3, 31),
+            starts_on=date(2024, 11, 1),
+            ends_on=date(2025, 3, 31),
             coordinator_ref="SM01",
             suspend_depth_mm=100,
             reopen_depth_mm=100,
@@ -248,8 +248,8 @@ def test_plan_registration_rules(line_store: Store) -> None:
             None,
             code="W2627",
             season_label="Winter",
-            starts_on=date(2026, 11, 1),
-            ends_on=date(2027, 3, 31),
+            starts_on=date(2024, 11, 1),
+            ends_on=date(2025, 3, 31),
             coordinator_ref="SM01",
             at=at(1, 9, month=10),
         )
@@ -257,9 +257,9 @@ def test_plan_registration_rules(line_store: Store) -> None:
         line_store,
         ACTOR,
         code="W2627",
-        season_label="2026/27 winter",
-        starts_on=date(2026, 11, 1),
-        ends_on=date(2027, 3, 31),
+        season_label="2024/27 winter",
+        starts_on=date(2024, 11, 1),
+        ends_on=date(2025, 3, 31),
         coordinator_ref="SM01",
         budget_cents=500_000,
         at=at(1, 9, month=10),
@@ -279,8 +279,8 @@ def test_plan_registration_rules(line_store: Store) -> None:
             ACTOR,
             code="W2628",
             season_label="Overlap",
-            starts_on=date(2027, 1, 1),
-            ends_on=date(2027, 4, 30),
+            starts_on=date(2025, 1, 1),
+            ends_on=date(2025, 4, 30),
             coordinator_ref="SM01",
             at=at(2, 9, month=10),
         )
@@ -368,7 +368,7 @@ def test_readiness_is_derived_not_asserted(line_store: Store) -> None:
         kind="salt_bin",
         description="Fill platform salt bins",
         owner_ref="SM01",
-        due_on=date(2026, 10, 31),
+        due_on=date(2024, 10, 31),
         station_ref="ALP",
         at=at(25, 9, month=10),
     )
@@ -423,7 +423,7 @@ def test_plan_item_rules(line_store: Store) -> None:
             kind="snowplough",
             description="Examine PL01 blade",
             owner_ref="FT01",
-            due_on=date(2026, 10, 31),
+            due_on=date(2024, 10, 31),
         )
 
 
@@ -438,7 +438,7 @@ def test_plough_exam_rules(line_store: Store) -> None:
         home_station_ref="ALP",
         blade_width_mm=1200,
         max_depth_mm=150,
-        exam_due_on=date(2026, 10, 20),
+        exam_due_on=date(2024, 10, 20),
         at=at(1, 9, month=10),
     )
     view = winterops.show_plough(line_store, "PL09", at=at(21, 9, month=10))
@@ -452,7 +452,7 @@ def test_plough_exam_rules(line_store: Store) -> None:
             "PL09",
             examiner_ref="SG01",
             result="pass",
-            next_due_on=date(2027, 10, 1),
+            next_due_on=date(2025, 10, 1),
             at=at(21, 10, month=10),
         )
     with pytest.raises(ConflictError, match="exceeds the 40mm limit"):
@@ -463,7 +463,7 @@ def test_plough_exam_rules(line_store: Store) -> None:
             examiner_ref="FT01",
             result="pass",
             blade_wear_mm=55,
-            next_due_on=date(2027, 10, 1),
+            next_due_on=date(2025, 10, 1),
             at=at(21, 10, month=10),
         )
     failed = winterops.record_plough_exam(
@@ -503,12 +503,12 @@ def test_plough_exam_rules(line_store: Store) -> None:
         examiner_ref="FT01",
         result="pass",
         blade_wear_mm=5,
-        next_due_on=date(2027, 10, 1),
+        next_due_on=date(2025, 10, 1),
         at=at(23, 9, month=10),
     )
     view = winterops.show_plough(line_store, "PL09", at=at(24, 9, month=10))
     assert view["fit"] is True
-    assert view["exam_days_left"] == (date(2027, 10, 1) - date(2026, 10, 24)).days
+    assert view["exam_days_left"] == (date(2025, 10, 1) - date(2024, 10, 24)).days
 
 
 def test_heater_test_failure_opens_fault(line_store: Store) -> None:
@@ -997,7 +997,7 @@ def test_standby_roster_and_stand_down(line_store: Store) -> None:
         at=at(11, 6, 30),
     )
     driver = [c for c in standby["crew"] if c["person"] == "DR01"][0]
-    assert driver["reported_at"] == "2026-12-11T06:30"
+    assert driver["reported_at"] == "2024-12-11T06:30"
     # The trigger is live: the roster cannot be stood down.
     with pytest.raises(ConflictError, match="trigger is still active"):
         winterops.stand_down_standby(
@@ -1664,7 +1664,7 @@ def test_review_costs_and_actions(line_store: Store) -> None:
         review["code"],
         title="Lag Bexhill pipe run",
         owner_ref="FT01",
-        due_on=date(2027, 1, 31),
+        due_on=date(2025, 1, 31),
         at=at(13, 10),
     )
     action = review["actions"][0]
@@ -1686,7 +1686,7 @@ def test_review_costs_and_actions(line_store: Store) -> None:
             review["code"],
             title="Late idea",
             owner_ref="FT01",
-            due_on=date(2027, 2, 1),
+            due_on=date(2025, 2, 1),
             at=at(13, 12),
         )
     review = winterops.complete_review_action(
@@ -1695,7 +1695,7 @@ def test_review_costs_and_actions(line_store: Store) -> None:
         "WRVA0001",
         by_ref="FT01",
         completion="Lagging fitted",
-        at=datetime(2027, 1, 20, 9, 0),
+        at=datetime(2025, 1, 20, 9, 0),
     )
     assert review["actions_open"] == 0
 
@@ -1759,7 +1759,7 @@ def test_reading_with_weather_observation(line_store: Store) -> None:
         line_store,
         ACTOR,
         condition="snow",
-        observed_on=date(2026, 12, 11),
+        observed_on=date(2024, 12, 11),
         observed_min=480,
         section="S1",
         temperature_c_x10=-55,
@@ -1816,7 +1816,7 @@ def test_plan_close_blocked_by_live_work(line_store: Store) -> None:
             "closed",
             by_ref="SM01",
             reason="season over",
-            at=datetime(2027, 3, 31, 18, 0),
+            at=datetime(2025, 3, 31, 18, 0),
         )
 
 

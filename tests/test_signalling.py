@@ -7,7 +7,7 @@ from whistlepost import crew, incidents, signalling
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_people(store: Store) -> None:
@@ -22,7 +22,7 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "ST01",
         role="signalling_technician",
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=date(2028, 1, 1),
     )
     crew.grant_competency(
@@ -30,7 +30,7 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "SG01",
         role="signalman",
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=date(2028, 1, 1),
     )
 
@@ -45,7 +45,7 @@ def add_assets(store: Store) -> None:
         station_ref="ALP",
         milepost_m=50,
         levers=21,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     signalling.add_asset(
         store,
@@ -55,7 +55,7 @@ def add_assets(store: Store) -> None:
         kind="semaphore_signal",
         section_ref="S1",
         milepost_m=800,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     signalling.add_asset(
         store,
@@ -65,7 +65,7 @@ def add_assets(store: Store) -> None:
         kind="track_circuit",
         section_ref="S1",
         milepost_m=2000,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
 
 
@@ -107,7 +107,7 @@ def test_registration_rules(line_store: Store) -> None:
     view = signalling.show_asset(line_store, "S1-HOME", on=ON)
     assert view["reliable"] is False
     assert view["reliance_reasons"] == ["never tested"]
-    assert view["test_due_on"] == "2026-04-01"  # 90 days from registration
+    assert view["test_due_on"] == "2024-04-01"  # 90 days from registration
 
 
 def test_test_clocks_and_who_may_test(line_store: Store) -> None:
@@ -118,15 +118,15 @@ def test_test_clocks_and_who_may_test(line_store: Store) -> None:
         line_store, ACTOR, "S1-HOME", tester_ref="SG01", on=ON
     )
     assert home["reliable"] is True
-    assert home["test_due_on"] == "2026-09-04"
+    assert home["test_due_on"] == "2024-09-04"
     with pytest.raises(ConflictError, match="signalling_technician"):
         signalling.record_test(line_store, ACTOR, "S1-TC", tester_ref="SG01", on=ON)
     tc = signalling.record_test(line_store, ACTOR, "S1-TC", tester_ref="ST01", on=ON)
-    assert tc["test_due_on"] == "2026-12-03"  # 180 days
+    assert tc["test_due_on"] == "2024-12-03"  # 180 days
     reliance = signalling.section_reliance(line_store, "S1", on=ON)
     assert reliance["reliable"] is True
     # By October the signal's quarterly test has lapsed.
-    later = signalling.section_reliance(line_store, "S1", on=date(2026, 10, 1))
+    later = signalling.section_reliance(line_store, "S1", on=date(2024, 10, 1))
     assert later["reliable"] is False
     assert later["unreliable"][0]["asset"] == "S1-HOME"
 
@@ -171,7 +171,7 @@ def test_failed_test_raises_fault_and_blocks_reliance(
     # Restored, but reliance still needs a passed test after the fail.
     assert restored["reliable"] is False
     passed = signalling.record_test(
-        line_store, ACTOR, "S1-HOME", tester_ref="SG01", on=date(2026, 6, 7)
+        line_store, ACTOR, "S1-HOME", tester_ref="SG01", on=date(2024, 6, 7)
     )
     assert passed["reliable"] is True
     report = signalling.report(line_store, on=ON)

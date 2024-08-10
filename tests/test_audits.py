@@ -8,7 +8,7 @@ from whistlepost import audits
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def people(store: Store) -> None:
@@ -70,7 +70,7 @@ def test_audit_lifecycle_and_derived_outcome(line_store: Store) -> None:
     assert view["outcome"] == "serious_concerns"
     assert view["successor"] == "AUD0002"
     successor = audits.show(line_store, "AUD0002")
-    assert successor["scheduled_on"] == "2026-12-06"
+    assert successor["scheduled_on"] == "2024-12-06"
     assert successor["status"] == "planned"
     # Somebody else can close it after completion.
     view = audits.close_finding(

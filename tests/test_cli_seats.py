@@ -58,7 +58,7 @@ def test_seat_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             ref,
             "--auto",
             "--on",
-            "2026-05-30",
+            "2024-05-30",
         )
         == 0
     )
@@ -75,12 +75,12 @@ def test_seat_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--amount",
             "6.00",
             "--on",
-            "2026-05-30",
+            "2024-05-30",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "seat", "map", "2A01", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "seat", "map", "2A01", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["reserved"] == 3
     assert payload["carriages"][0]["reserved"] == [1, 2, 3]
@@ -92,9 +92,9 @@ def test_seat_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "seat",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
@@ -109,7 +109,7 @@ def test_seat_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--booking",
             ref,
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )

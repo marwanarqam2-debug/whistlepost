@@ -9,8 +9,8 @@ from whistlepost import crew, shifts
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-SAT = date(2026, 6, 6)
-SUN = date(2026, 6, 7)
+SAT = date(2024, 6, 6)
+SUN = date(2024, 6, 7)
 
 
 def people(store: Store, *codes: str, **kw: object) -> None:
@@ -46,12 +46,12 @@ def test_create_and_series(line_store: Store) -> None:
         end_min=16 * 60,
         station_ref="BEX",
         repeat_weekdays_mask=0b1100000,
-        repeat_until=date(2026, 6, 21),
+        repeat_until=date(2024, 6, 21),
     )
     assert series["created_count"] == 6  # three weekends
     assert [s["shift_date"] for s in series["shifts"]][:2] == [
-        "2026-06-06",
-        "2026-06-07",
+        "2024-06-06",
+        "2024-06-07",
     ]
     lineside = make_shift(line_store, role="lineside", station_ref=None)
     assert lineside["station"] is None
@@ -141,7 +141,7 @@ def test_signup_against_roster_and_weekly_cap(line_store: Store) -> None:
         shifts.sign_up(line_store, ACTOR, evening["code"], "DRV1")
     # Next week is a fresh cap.
     next_week = make_shift(
-        line_store, shift_date=date(2026, 6, 13), start_min=13 * 60, end_min=17 * 60
+        line_store, shift_date=date(2024, 6, 13), start_min=13 * 60, end_min=17 * 60
     )
     assert (
         shifts.sign_up(line_store, ACTOR, next_week["code"], "DRV1")["signup_status"]
@@ -155,7 +155,7 @@ def test_complete_no_show_and_hours(line_store: Store) -> None:
     for code in ("VOL1", "VOL2", "VOL3"):
         shifts.sign_up(line_store, ACTOR, shift["code"], code)
     with pytest.raises(ConflictError):  # cannot complete before the day
-        shifts.complete_shift(line_store, ACTOR, shift["code"], on=date(2026, 6, 5))
+        shifts.complete_shift(line_store, ACTOR, shift["code"], on=date(2024, 6, 5))
     shifts.mark_no_show(line_store, ACTOR, shift["code"], "VOL2")
     view = shifts.complete_shift(line_store, ACTOR, shift["code"], on=SAT)
     assert view["credited"] == ["VOL1"]

@@ -19,9 +19,9 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "DP01",
             "drone_pilot",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SM01", "Sue Master"),
         (
@@ -30,9 +30,9 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "SM01",
             "station_master",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
     )
     for args in setup:
@@ -56,9 +56,9 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--insurance-ref",
             "INS-1",
             "--insurance-expires",
-            "2026-12-31",
+            "2024-12-31",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -80,7 +80,7 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--station",
             "ALP",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--start",
             "07:00",
             "--end",
@@ -96,7 +96,7 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--fee-cents",
             "25000",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -115,7 +115,7 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--by",
             "DP01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -131,7 +131,7 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--by",
             "SM01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -150,23 +150,23 @@ def test_drones_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--note",
             "footage delivered",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "flown"
 
-    assert run(db, "--json", "drones", "pilot-list", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "drones", "pilot-list", "--on", "2024-06-06") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 1
     assert run(db, "--json", "drones", "list", "--status", "flown") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 1
     assert run(db, "--json", "drones", "show", "DRF0001") == 0
     assert json.loads(capsys.readouterr().out)["fee_cents"] == 25000
-    assert run(db, "--json", "drones", "due", "--on", "2026-11-15") == 0
+    assert run(db, "--json", "drones", "due", "--on", "2024-11-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["insurance_expiring"][0]["pilot"] == "DRP0001"
-    assert run(db, "--json", "drones", "report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "drones", "report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["flights"] == 1
     assert payload["fees_flown_cents"] == 25000

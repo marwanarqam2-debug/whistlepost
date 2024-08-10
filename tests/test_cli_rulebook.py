@@ -35,7 +35,7 @@ def test_rulebook_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--role",
         "guard",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     amendment = json.loads(capsys.readouterr().out)
@@ -51,9 +51,9 @@ def test_rulebook_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "issue",
         "RULE0001",
         "--effective",
-        "2026-06-15",
+        "2024-06-15",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     issued = json.loads(capsys.readouterr().out)
@@ -69,13 +69,13 @@ def test_rulebook_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--person",
         "DRV1",
         "--on",
-        "2026-06-02",
+        "2024-06-02",
     )
     assert code == 0
     acked = json.loads(capsys.readouterr().out)
     assert acked["outstanding"] == ["DRV2", "GRD1"]
 
-    code = run(db, "--json", "rulebook", "report", "--on", "2026-06-16")
+    code = run(db, "--json", "rulebook", "report", "--on", "2024-06-16")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["in_force_with_outstanding"][0]["code"] == "RULE0001"

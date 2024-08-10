@@ -46,7 +46,7 @@ def test_event_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "publish",
             "EVT0001",
             "--on",
-            "2026-05-01",
+            "2024-05-01",
         )
         == 0
     )
@@ -66,7 +66,7 @@ def test_event_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--party",
             "4",
             "--on",
-            "2026-05-02",
+            "2024-05-02",
         )
         == 0
     )
@@ -83,8 +83,8 @@ def test_event_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "EVB-000001",
             "paid",
             "--on",
-            "2026-05-02",
+            "2024-05-02",
         )
         == 0
     )
-    assert run(db, "event", "report", "--from", "2026-06-06", "--to", "2026-06-06") == 0
+    assert run(db, "event", "report", "--from", "2024-06-06", "--to", "2024-06-06") == 0

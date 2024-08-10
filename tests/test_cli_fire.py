@@ -31,7 +31,7 @@ def test_fire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--capacity",
             "9l",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
@@ -52,7 +52,7 @@ def test_fire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
                 "--by",
                 "FS01",
                 "--on",
-                "2026-06-01",
+                "2024-06-01",
             )
             == 0
         )
@@ -77,7 +77,7 @@ def test_fire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--minutes",
             "3",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 2
     )
@@ -102,7 +102,7 @@ def test_fire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--minutes",
             "4",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -125,13 +125,13 @@ def test_fire_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--note",
             "new volunteer practice",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "discharged"
-    assert run(db, "fire", "due", "--on", "2026-06-07") == 0
-    assert run(db, "fire", "report", "--on", "2026-06-07") == 0
+    assert run(db, "fire", "due", "--on", "2024-06-07") == 0
+    assert run(db, "fire", "report", "--on", "2024-06-07") == 0
     assert run(db, "fire", "list", "--station", "ALP") == 0
-    assert run(db, "fire", "readiness", "ALP", "--on", "2026-06-07") == 0
+    assert run(db, "fire", "readiness", "ALP", "--on", "2024-06-07") == 0

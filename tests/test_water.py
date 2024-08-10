@@ -9,7 +9,7 @@ from whistlepost import crew, steamings, stock, water
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_water(store: Store) -> None:
@@ -78,19 +78,19 @@ def test_sample_verdicts_and_fill_gating(line_store: Store) -> None:
         )
     # A warning sample fills, at a dose scaled by hardness:
     # 4000l at 250ml/kl and 300mg/l -> 4000*250*300/200000 = 1500ml.
-    sample(line_store, hardness=300, on=date(2026, 6, 7))
+    sample(line_store, hardness=300, on=date(2024, 6, 7))
     fill = water.fill_locomotive(
         line_store,
         ACTOR,
         "ALP-WC",
         locomotive_ref="7802",
         litres=4000,
-        on=date(2026, 6, 7),
+        on=date(2024, 6, 7),
     )
     assert fill["code"] == "WFL0001"
     assert fill["dose_ml"] == 1500
     assert fill["chemical_stock_ml"] == 18_500
-    column = water.show_column(line_store, "ALP-WC", on=date(2026, 6, 7))
+    column = water.show_column(line_store, "ALP-WC", on=date(2024, 6, 7))
     assert column["tank_level_litres"] == 11_000
     assert column["litres_supplied"] == 4000
     # Stale sample blocks again.
@@ -101,9 +101,9 @@ def test_sample_verdicts_and_fill_gating(line_store: Store) -> None:
             "ALP-WC",
             locomotive_ref="7802",
             litres=1000,
-            on=date(2026, 8, 1),
+            on=date(2024, 8, 1),
         )
-    due = water.due_list(line_store, on=date(2026, 8, 1))
+    due = water.due_list(line_store, on=date(2024, 8, 1))
     assert [c["code"] for c in due["sample_overdue"]] == ["ALP-WC"]
 
 
@@ -161,7 +161,7 @@ def test_column_rules_and_out_of_service(line_store: Store) -> None:
         "ALP-WC",
         status="out_of_service",
         reason="Bag split",
-        on=date(2026, 6, 10),
+        on=date(2024, 6, 10),
     )
     assert out["status"] == "out_of_service"
     with pytest.raises(ConflictError, match="out_of_service"):
@@ -171,7 +171,7 @@ def test_column_rules_and_out_of_service(line_store: Store) -> None:
             "ALP-WC",
             locomotive_ref="7802",
             litres=1000,
-            on=date(2026, 6, 11),
+            on=date(2024, 6, 11),
         )
     # The pre-outage sample does not reopen it.
     with pytest.raises(ConflictError, match="fresh passing sample"):
@@ -180,11 +180,11 @@ def test_column_rules_and_out_of_service(line_store: Store) -> None:
             ACTOR,
             "ALP-WC",
             status="active",
-            on=date(2026, 6, 12),
+            on=date(2024, 6, 12),
         )
-    sample(line_store, on=date(2026, 6, 12))
+    sample(line_store, on=date(2024, 6, 12))
     back = water.set_column_status(
-        line_store, ACTOR, "ALP-WC", status="active", on=date(2026, 6, 12)
+        line_store, ACTOR, "ALP-WC", status="active", on=date(2024, 6, 12)
     )
     assert back["status"] == "active"
     assert back["may_fill"] is True
@@ -206,7 +206,7 @@ def test_fill_tied_to_steaming(line_store: Store) -> None:
         ACTOR,
         locomotive_ref="7802",
         washed_by_ref="SM01",
-        washed_on=date(2026, 6, 1),
+        washed_on=date(2024, 6, 1),
     )
     steaming = steamings.light_up(
         line_store,
@@ -235,7 +235,7 @@ def test_fill_tied_to_steaming(line_store: Store) -> None:
             locomotive_ref="7802",
             litres=1000,
             steaming_ref=steaming["code"],
-            on=date(2026, 6, 7),
+            on=date(2024, 6, 7),
         )
     report = water.report(line_store, on=ON)
     assert report["litres"] == 3000
@@ -254,7 +254,7 @@ def test_fill_tied_to_steaming(line_store: Store) -> None:
         max_trailing_kg=200000,
         max_speed_kmh=50,
         tractive_effort_deci_kn=600,
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
     )
     with pytest.raises(ConflictError, match="only steam"):
         water.fill_locomotive(

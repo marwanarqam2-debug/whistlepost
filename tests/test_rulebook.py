@@ -11,16 +11,16 @@ from whistlepost import crew, rulebook
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def world(store: Store) -> None:
     for code, name, role, expires in (
-        ("DRV1", "Dan Driver", "driver", date(2027, 1, 1)),
-        ("DRV2", "Dee Driver", "driver", date(2027, 1, 1)),
-        ("GRD1", "Gwen Guard", "guard", date(2027, 1, 1)),
-        ("OLD1", "Ollie Lapsed", "driver", date(2026, 1, 1)),
-        ("SHOP", "Sue Shop", "ticket_inspector", date(2027, 1, 1)),
+        ("DRV1", "Dan Driver", "driver", date(2025, 1, 1)),
+        ("DRV2", "Dee Driver", "driver", date(2025, 1, 1)),
+        ("GRD1", "Gwen Guard", "guard", date(2025, 1, 1)),
+        ("OLD1", "Ollie Lapsed", "driver", date(2024, 1, 1)),
+        ("SHOP", "Sue Shop", "ticket_inspector", date(2025, 1, 1)),
     ):
         crew.add_person(store, ACTOR, code=code, name=name, joined_on=date(2020, 1, 1))
         crew.grant_competency(
@@ -28,7 +28,7 @@ def world(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2025, 1, 1),
+            assessed_on=date(2023, 1, 1),
             expires_on=expires,
         )
 
@@ -48,7 +48,7 @@ def draft(store: Store, **overrides: object) -> dict:
 def issued(store: Store) -> dict:
     draft(store)
     return rulebook.issue_amendment(
-        store, ACTOR, "RULE0001", effective_on=date(2026, 6, 15), on=ON
+        store, ACTOR, "RULE0001", effective_on=date(2024, 6, 15), on=ON
     )
 
 
@@ -61,7 +61,7 @@ def test_outstanding_is_derived_from_live_competencies(
     assert view["bound_people"] == 3
     assert view["outstanding"] == ["DRV1", "DRV2", "GRD1"]
     view = rulebook.acknowledge(
-        line_store, ACTOR, "RULE0001", person_ref="DRV1", on=date(2026, 6, 2)
+        line_store, ACTOR, "RULE0001", person_ref="DRV1", on=date(2024, 6, 2)
     )
     assert view["acknowledged"] == 1
     assert view["outstanding"] == ["DRV2", "GRD1"]
@@ -91,7 +91,7 @@ def test_newly_qualified_driver_joins_the_outstanding_list(
         rulebook.acknowledge(line_store, ACTOR, "RULE0001", person_ref=code, on=ON)
     assert rulebook.show_amendment(line_store, "RULE0001", on=ON)["outstanding"] == []
     crew.add_person(
-        line_store, ACTOR, code="DRV3", name="New Driver", joined_on=date(2026, 6, 1)
+        line_store, ACTOR, code="DRV3", name="New Driver", joined_on=date(2024, 6, 1)
     )
     crew.grant_competency(
         line_store,
@@ -99,7 +99,7 @@ def test_newly_qualified_driver_joins_the_outstanding_list(
         "DRV3",
         role="driver",
         assessed_on=ON,
-        expires_on=date(2027, 6, 1),
+        expires_on=date(2025, 6, 1),
     )
     view = rulebook.show_amendment(line_store, "RULE0001", on=ON)
     assert view["outstanding"] == ["DRV3"]
@@ -110,7 +110,7 @@ def test_issue_needs_a_future_effective_date(line_store: Store) -> None:
     draft(line_store)
     with pytest.raises(ValidationError, match="before it is issued"):
         rulebook.issue_amendment(
-            line_store, ACTOR, "RULE0001", effective_on=date(2026, 5, 1), on=ON
+            line_store, ACTOR, "RULE0001", effective_on=date(2024, 5, 1), on=ON
         )
     with pytest.raises(ConflictError, match="only an issued amendment"):
         rulebook.acknowledge(line_store, ACTOR, "RULE0001", person_ref="DRV1", on=ON)
@@ -134,7 +134,7 @@ def test_acknowledged_amendment_is_superseded_not_withdrawn(
         line_store,
         ACTOR,
         replacement["code"],
-        effective_on=date(2026, 7, 1),
+        effective_on=date(2024, 7, 1),
         on=ON,
     )
     assert (
@@ -151,7 +151,7 @@ def test_late_acknowledgement_is_flagged(line_store: Store) -> None:
         "RULE0001",
         person_ref="DRV2",
         method="briefed",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     assert view["acknowledgements"][0]["late"] is True
     assert view["in_force"] is True
@@ -161,20 +161,20 @@ def test_report_in_force_gaps_and_effective_soon(line_store: Store) -> None:
     world(line_store)
     issued(line_store)
     draft(line_store, title="Shunting limit", section="5.1")
-    report = rulebook.rulebook_report(line_store, on=date(2026, 6, 10))
+    report = rulebook.rulebook_report(line_store, on=date(2024, 6, 10))
     assert report["drafts"] == ["RULE0002"]
     assert report["in_force_with_outstanding"] == []
     assert [a["code"] for a in report["effective_soon"]] == ["RULE0001"]
     # Once effective with people outstanding, it is an in-force gap.
-    report = rulebook.rulebook_report(line_store, on=date(2026, 6, 16))
+    report = rulebook.rulebook_report(line_store, on=date(2024, 6, 16))
     gaps = report["in_force_with_outstanding"]
     assert gaps[0]["code"] == "RULE0001"
     assert gaps[0]["outstanding"] == ["DRV1", "DRV2", "GRD1"]
     for code in ("DRV1", "DRV2", "GRD1"):
         rulebook.acknowledge(
-            line_store, ACTOR, "RULE0001", person_ref=code, on=date(2026, 6, 16)
+            line_store, ACTOR, "RULE0001", person_ref=code, on=date(2024, 6, 16)
         )
-    report = rulebook.rulebook_report(line_store, on=date(2026, 6, 16))
+    report = rulebook.rulebook_report(line_store, on=date(2024, 6, 16))
     assert report["fully_acknowledged"] == ["RULE0001"]
 
 

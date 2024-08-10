@@ -103,7 +103,7 @@ def test_signalman_competency_required(line_store: Store) -> None:
         accept(line_store, signalman_ref="DR01")
     from datetime import date
 
-    qualified(line_store, "SG02", "signalman", expires=date(2026, 1, 1))
+    qualified(line_store, "SG02", "signalman", expires=date(2024, 1, 1))
     with pytest.raises(ConflictError):  # expired before ON
         accept(line_store, signalman_ref="SG02")
 

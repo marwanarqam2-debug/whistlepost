@@ -8,7 +8,7 @@ from whistlepost import crew, lamps, trains
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_world(store: Store) -> None:
@@ -118,9 +118,9 @@ def test_fitness_is_derived_from_services(line_store: Store):
     pass_service(line_store, "TAIL-01")
     view = lamps.show_lamp(line_store, "TAIL-01", on=ON)
     assert view["fit"] is True
-    assert view["service_due_on"] == "2026-06-13"  # tail lamps weekly
+    assert view["service_due_on"] == "2024-06-13"  # tail lamps weekly
     # A week later the wick clock has run out.
-    view = lamps.show_lamp(line_store, "TAIL-01", on=date(2026, 6, 20))
+    view = lamps.show_lamp(line_store, "TAIL-01", on=date(2024, 6, 20))
     assert view["fit"] is False
     assert any("fell due" in reason for reason in view["fitness_reasons"])
     # A near-empty tank at service is not fit to start a turn.
@@ -140,7 +140,7 @@ def test_fitness_is_derived_from_services(line_store: Store):
     )
     view = lamps.show_lamp(line_store, "HAND-01", on=ON)
     assert view["fit"] is False
-    assert view["service_due_on"] == "2026-07-06"
+    assert view["service_due_on"] == "2024-07-06"
     assert any("battery" in reason for reason in view["fitness_reasons"])
 
 
@@ -211,7 +211,7 @@ def test_issue_only_fit_lamps_and_draws_paraffin(line_store: Store):
     assert view["issued_to"] == {
         "person": "GRD01",
         "service": None,
-        "since": "2026-06-06",
+        "since": "2024-06-06",
         "fuel_ml": 250,
     }
     assert lamps.fuel_report(line_store, "ALP", on=ON)["balance_ml"] == 19_750
@@ -290,7 +290,7 @@ def test_returned_damaged_raises_a_defect(line_store: Store):
     )
     assert view["status"] == "out_of_service"
     assert view["open_defects"][0]["severity"] == "major"
-    assert view["open_defects"][0]["due_on"] == "2026-06-13"
+    assert view["open_defects"][0]["due_on"] == "2024-06-13"
     assert view["fit"] is False
 
 
@@ -309,8 +309,8 @@ def test_returned_empty_waits_for_a_service(line_store: Store):
     assert view["open_defects"] == []
     with pytest.raises(ConflictError, match="not fit to issue"):
         lamps.issue_lamp(line_store, ACTOR, "TAIL-01", holder_ref="GRD01", on=ON)
-    pass_service(line_store, "TAIL-01", on=date(2026, 6, 7))
-    view = lamps.show_lamp(line_store, "TAIL-01", on=date(2026, 6, 7))
+    pass_service(line_store, "TAIL-01", on=date(2024, 6, 7))
+    view = lamps.show_lamp(line_store, "TAIL-01", on=date(2024, 6, 7))
     assert view["status"] == "in_service"
     assert view["fit"] is True
 
@@ -341,13 +341,13 @@ def test_failed_service_defects_and_repair_needs_proving(line_store: Store):
         by_ref="SIG01",
         remedy_note="burner stripped and cleaned",
         cost_cents=900,
-        on=date(2026, 6, 8),
+        on=date(2024, 6, 8),
     )
     # Repaired is not proved: still out until a service passes.
     assert view["status"] == "out_of_service"
     assert view["open_defects"] == []
-    pass_service(line_store, "TAIL-01", on=date(2026, 6, 8))
-    view = lamps.show_lamp(line_store, "TAIL-01", on=date(2026, 6, 8))
+    pass_service(line_store, "TAIL-01", on=date(2024, 6, 8))
+    view = lamps.show_lamp(line_store, "TAIL-01", on=date(2024, 6, 8))
     assert view["status"] == "in_service"
     assert view["fit"] is True
     with pytest.raises(ConflictError, match="already remedied"):
@@ -357,7 +357,7 @@ def test_failed_service_defects_and_repair_needs_proving(line_store: Store):
             defect_code,
             by_ref="SIG01",
             remedy_note="again",
-            on=date(2026, 6, 9),
+            on=date(2024, 6, 9),
         )
 
 

@@ -8,7 +8,7 @@ from whistlepost import appeals, overhauls, stock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_fleet(store: Store) -> None:
@@ -23,7 +23,7 @@ def project(store: Store, **kw: object) -> dict:
         "kind": "boiler",
         "budget_cents": 4_500_000,
         "locomotive_ref": "7802",
-        "target_date": date(2027, 3, 31),
+        "target_date": date(2025, 3, 31),
     }
     args.update(kw)
     return overhauls.create_project(store, ACTOR, **args)  # type: ignore[arg-type]
@@ -74,7 +74,7 @@ def test_project_lifecycle_and_progress(line_store: Store) -> None:
     )
     assert view["progress_percent"] == 100.0
     view = overhauls.set_project_status(
-        line_store, ACTOR, "OVP0001", "completed", on=date(2027, 2, 1)
+        line_store, ACTOR, "OVP0001", "completed", on=date(2025, 2, 1)
     )
     assert view["status"] == "completed"
     assert stock.show_locomotive(line_store, "7802", on=ON)["status"] == "stored"
@@ -106,7 +106,7 @@ def test_costs_budget_and_overrun(line_store: Store) -> None:
     )
     assert view["over_budget"] is True
     assert view["remaining_cents"] == -15_000
-    report = overhauls.overhauls_report(line_store, on=date(2027, 4, 1))
+    report = overhauls.overhauls_report(line_store, on=date(2025, 4, 1))
     assert report["over_budget"] == ["OVP0001"]
     assert report["past_target"] == ["OVP0001"]
     assert report["live_spent_cents"] == 115_000
@@ -148,10 +148,10 @@ def test_appeal_funding_gap(line_store: Store) -> None:
         title="Boiler appeal",
         purpose="locomotive",
         target_cents=4_500_000,
-        opens_on=date(2026, 1, 1),
-        closes_on=date(2027, 1, 1),
+        opens_on=date(2024, 1, 1),
+        closes_on=date(2025, 1, 1),
     )
-    appeals.open_appeal(line_store, ACTOR, appeal_ref="BOILER", on=date(2026, 1, 2))
+    appeals.open_appeal(line_store, ACTOR, appeal_ref="BOILER", on=date(2024, 1, 2))
     pledge = appeals.pledge(
         line_store,
         ACTOR,

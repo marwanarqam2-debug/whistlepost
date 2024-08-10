@@ -13,8 +13,8 @@ from whistlepost import fuel, lifecycle, maintenance, overhauls, trains
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-FROM = date(2026, 6, 1)
-TO = date(2026, 6, 30)
+FROM = date(2024, 6, 1)
+TO = date(2024, 6, 30)
 
 
 def test_fund_pace_contributions_and_close_rules(line_store: Store) -> None:
@@ -24,11 +24,11 @@ def test_fund_pace_contributions_and_close_rules(line_store: Store) -> None:
         ACTOR,
         locomotive_ref="7802",
         target_cents=12_000_00,
-        cycle_start_on=date(2026, 1, 1),
+        cycle_start_on=date(2024, 1, 1),
         interval_months=12,
     )
     assert fund["code"] == "FND0001"
-    assert fund["cycle_end_on"] == "2027-01-01"
+    assert fund["cycle_end_on"] == "2025-01-01"
     assert fund["balance_cents"] == 0
     with pytest.raises(ConflictError, match="already has active fund"):
         lifecycle.create_fund(
@@ -36,7 +36,7 @@ def test_fund_pace_contributions_and_close_rules(line_store: Store) -> None:
             ACTOR,
             locomotive_ref="7802",
             target_cents=100,
-            cycle_start_on=date(2026, 1, 1),
+            cycle_start_on=date(2024, 1, 1),
             interval_months=12,
         )
     view = lifecycle.contribute(
@@ -44,14 +44,14 @@ def test_fund_pace_contributions_and_close_rules(line_store: Store) -> None:
         ACTOR,
         "FND0001",
         amount_cents=3_000_00,
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
         note="Q1 transfer",
     )
     assert view["balance_cents"] == 3_000_00
     assert view["funded_percent"] == 25.0
     # A quarter into the cycle with a quarter of the target: on pace.
     assert view["pace"] in ("ahead", "on_track")
-    behind = lifecycle.show_fund(line_store, "FND0001", on=date(2026, 10, 1))
+    behind = lifecycle.show_fund(line_store, "FND0001", on=date(2024, 10, 1))
     assert behind["pace"] == "behind"
     assert behind["expected_cents"] > 8_000_00
     assert behind["monthly_needed_cents"] > 0
@@ -61,14 +61,14 @@ def test_fund_pace_contributions_and_close_rules(line_store: Store) -> None:
             ACTOR,
             "FND0001",
             amount_cents=100,
-            on=date(2025, 12, 1),
+            on=date(2023, 12, 1),
         )
     with pytest.raises(ConflictError, match="still holds"):
         lifecycle.close_fund(
             line_store,
             ACTOR,
             "FND0001",
-            on=date(2026, 10, 1),
+            on=date(2024, 10, 1),
             reason="Cycle done",
         )
 
@@ -83,7 +83,7 @@ def test_release_pays_only_real_spend_on_same_engine(
         ACTOR,
         locomotive_ref="7802",
         target_cents=50_000_00,
-        cycle_start_on=date(2026, 1, 1),
+        cycle_start_on=date(2024, 1, 1),
         interval_months=60,
     )
     lifecycle.contribute(
@@ -91,7 +91,7 @@ def test_release_pays_only_real_spend_on_same_engine(
         ACTOR,
         "FND0001",
         amount_cents=10_000_00,
-        on=date(2026, 2, 1),
+        on=date(2024, 2, 1),
     )
     project = overhauls.create_project(
         line_store,
@@ -108,10 +108,10 @@ def test_release_pays_only_real_spend_on_same_engine(
             "FND0001",
             amount_cents=100_00,
             project_ref=project["code"],
-            on=date(2026, 3, 1),
+            on=date(2024, 3, 1),
         )
     overhauls.set_project_status(
-        line_store, ACTOR, project["code"], "active", on=date(2026, 3, 1)
+        line_store, ACTOR, project["code"], "active", on=date(2024, 3, 1)
     )
     overhauls.add_cost(
         line_store,
@@ -120,7 +120,7 @@ def test_release_pays_only_real_spend_on_same_engine(
         category="materials",
         description="Boiler tubes",
         amount_cents=4_000_00,
-        spent_on=date(2026, 3, 15),
+        spent_on=date(2024, 3, 15),
     )
     with pytest.raises(ConflictError, match="has not happened"):
         lifecycle.release(
@@ -129,7 +129,7 @@ def test_release_pays_only_real_spend_on_same_engine(
             "FND0001",
             amount_cents=4_000_01,
             project_ref=project["code"],
-            on=date(2026, 3, 20),
+            on=date(2024, 3, 20),
         )
     other = overhauls.create_project(
         line_store,
@@ -140,7 +140,7 @@ def test_release_pays_only_real_spend_on_same_engine(
         locomotive_ref="7803",
     )
     overhauls.set_project_status(
-        line_store, ACTOR, other["code"], "active", on=date(2026, 3, 1)
+        line_store, ACTOR, other["code"], "active", on=date(2024, 3, 1)
     )
     with pytest.raises(ConflictError, match="not an overhaul of"):
         lifecycle.release(
@@ -149,7 +149,7 @@ def test_release_pays_only_real_spend_on_same_engine(
             "FND0001",
             amount_cents=100_00,
             project_ref=other["code"],
-            on=date(2026, 3, 20),
+            on=date(2024, 3, 20),
         )
     view = lifecycle.release(
         line_store,
@@ -157,7 +157,7 @@ def test_release_pays_only_real_spend_on_same_engine(
         "FND0001",
         amount_cents=4_000_00,
         project_ref=project["code"],
-        on=date(2026, 3, 20),
+        on=date(2024, 3, 20),
     )
     assert view["balance_cents"] == 6_000_00
     assert view["released_cents"] == 4_000_00
@@ -169,7 +169,7 @@ def test_release_pays_only_real_spend_on_same_engine(
             "FND0001",
             amount_cents=6_000_01,
             project_ref=project["code"],
-            on=date(2026, 3, 21),
+            on=date(2024, 3, 21),
         )
 
 
@@ -194,27 +194,27 @@ def test_period_cost_folds_every_book(line_store: Store) -> None:
         commodity="coal",
         quantity=800,
         locomotive="7802",
-        on=date(2026, 6, 6),
+        on=date(2024, 6, 6),
     )
     job = maintenance.create_job(
         line_store,
         ACTOR,
         title="Annual exam",
         kind="exam",
-        scheduled_on=date(2026, 6, 10),
+        scheduled_on=date(2024, 6, 10),
         locomotive="7802",
         cost_cents=1_200_00,
     )
     maintenance.set_job_status(
-        line_store, ACTOR, job["id"], "in_progress", on=date(2026, 6, 10)
+        line_store, ACTOR, job["id"], "in_progress", on=date(2024, 6, 10)
     )
     maintenance.set_job_status(
         line_store,
         ACTOR,
         job["id"],
         "completed",
-        on=date(2026, 6, 12),
-        next_exam_due=date(2027, 6, 12),
+        on=date(2024, 6, 12),
+        next_exam_due=date(2025, 6, 12),
     )
     view = lifecycle.locomotive_cost(line_store, "7802", from_date=FROM, to_date=TO)
     assert view["fuel_cents"] == 800 * 30
@@ -230,8 +230,8 @@ def test_period_cost_folds_every_book(line_store: Store) -> None:
     empty = lifecycle.locomotive_cost(
         line_store,
         "7802",
-        from_date=date(2025, 1, 1),
-        to_date=date(2025, 1, 31),
+        from_date=date(2023, 1, 1),
+        to_date=date(2023, 1, 31),
     )
     assert empty["total_cents"] == 0
     assert empty["cost_per_km_cents"] is None
@@ -247,7 +247,7 @@ def test_report_league_table_and_behind_funds(line_store: Store) -> None:
         ACTOR,
         locomotive_ref="7803",
         target_cents=12_000_00,
-        cycle_start_on=date(2026, 1, 1),
+        cycle_start_on=date(2024, 1, 1),
         interval_months=12,
     )
     fuel.configure_stock(
@@ -266,10 +266,10 @@ def test_report_league_table_and_behind_funds(line_store: Store) -> None:
         commodity="coal",
         quantity=500,
         locomotive="7802",
-        on=date(2026, 6, 6),
+        on=date(2024, 6, 6),
     )
     report = lifecycle.lifecycle_report(
-        line_store, from_date=FROM, to_date=TO, on=date(2026, 10, 1)
+        line_store, from_date=FROM, to_date=TO, on=date(2024, 10, 1)
     )
     assert report["locomotives"][0]["locomotive"] == "7802"
     assert report["total_cents"] == 500 * 30

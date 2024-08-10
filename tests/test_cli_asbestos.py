@@ -26,7 +26,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--tractive-effort-kn",
             "200",
             "--exam-due",
-            "2027-01-01",
+            "2025-01-01",
             "--boiler-cert",
             "2030-01-01",
             "--name",
@@ -60,7 +60,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--ref",
             "ALP",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -82,7 +82,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--surveyor",
             "S. Surveyor",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -103,7 +103,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--surveyor",
             "S. Surveyor",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -117,7 +117,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "survey-start",
             "ASBS0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -156,7 +156,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--maintenance",
             "3",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -185,7 +185,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--surface",
             "unsealed",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -199,7 +199,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--risk-band",
             "very_high",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -208,7 +208,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert payload["materials"][0]["code"] == "ASBM0001"
     assert payload["materials"][0]["combined_score"] == 24
     assert (
-        run(db, "--json", "asbestos", "material-show", "ASBM0002", "--on", "2026-06-01")
+        run(db, "--json", "asbestos", "material-show", "ASBM0002", "--on", "2024-06-01")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -232,7 +232,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--result",
             "none_detected",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 0
     )
@@ -250,7 +250,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "clear",
             "--on",
-            "2026-06-04",
+            "2024-06-04",
         )
         == 1
     )
@@ -268,7 +268,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "clear",
             "--on",
-            "2026-06-04",
+            "2024-06-04",
         )
         == 0
     )
@@ -292,7 +292,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--maintenance",
             "0",
             "--on",
-            "2026-06-04",
+            "2024-06-04",
         )
         == 1
     )
@@ -312,9 +312,9 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--owner",
             "Estates",
             "--due-on",
-            "2026-12-01",
+            "2024-12-01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -332,9 +332,9 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--owner",
             "Estates",
             "--due-on",
-            "2026-06-10",
+            "2024-06-10",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -348,7 +348,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "action-start",
             "ASBA0002",
             "--on",
-            "2026-06-02",
+            "2024-06-02",
         )
         == 0
     )
@@ -362,7 +362,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "action-complete",
             "ASBA0002",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 0
     )
@@ -377,7 +377,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "action-complete",
             "ASBA0001",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 1
     )
@@ -391,7 +391,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--material",
             "ASBM0001",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 0
     )
@@ -410,7 +410,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--report-ref",
             "RPT-1",
             "--on",
-            "2026-06-08",
+            "2024-06-08",
         )
         == 0
     )
@@ -424,7 +424,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "survey-close",
             "ASBS0001",
             "--on",
-            "2026-06-09",
+            "2024-06-09",
         )
         == 1
     )
@@ -438,7 +438,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "survey-close",
             "ASBS0001",
             "--on",
-            "2026-06-09",
+            "2024-06-09",
         )
         == 0
     )
@@ -452,14 +452,14 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--status",
             "closed",
             "--on",
-            "2026-06-09",
+            "2024-06-09",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
     assert (
-        run(db, "--json", "asbestos", "survey-show", "ASBS0001", "--on", "2026-06-09")
+        run(db, "--json", "asbestos", "survey-show", "ASBS0001", "--on", "2024-06-09")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -477,7 +477,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--ref",
             "7802",
             "--on",
-            "2026-06-09",
+            "2024-06-09",
         )
         == 0
     )
@@ -502,7 +502,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--surface",
             "unsealed",
             "--on",
-            "2026-09-01",
+            "2024-09-01",
         )
         == 0
     )
@@ -522,9 +522,9 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--contractor",
             "Cheap & Co",
             "--planned-start",
-            "2026-10-01",
+            "2024-10-01",
             "--on",
-            "2026-09-01",
+            "2024-09-01",
         )
         == 1
     )
@@ -543,11 +543,11 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--licence-ref",
             "LIC-9",
             "--notified-on",
-            "2026-09-20",
+            "2024-09-20",
             "--planned-start",
-            "2026-10-01",
+            "2024-10-01",
             "--on",
-            "2026-09-01",
+            "2024-09-01",
         )
         == 1
     )
@@ -566,11 +566,11 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--licence-ref",
             "LIC-9",
             "--notified-on",
-            "2026-09-01",
+            "2024-09-01",
             "--planned-start",
-            "2026-09-15",
+            "2024-09-15",
             "--on",
-            "2026-09-01",
+            "2024-09-01",
         )
         == 0
     )
@@ -585,7 +585,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "removal-start",
             "ASBX0001",
             "--on",
-            "2026-09-15",
+            "2024-09-15",
         )
         == 1
     )
@@ -600,7 +600,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "ASBX0001",
             "--enclosure",
             "--on",
-            "2026-09-15",
+            "2024-09-15",
         )
         == 0
     )
@@ -623,7 +623,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--cost",
             "8500.00",
             "--on",
-            "2026-09-20",
+            "2024-09-20",
         )
         == 1
     )
@@ -645,7 +645,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--cost",
             "8500.00",
             "--on",
-            "2026-09-21",
+            "2024-09-21",
         )
         == 0
     )
@@ -659,14 +659,14 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--status",
             "completed",
             "--on",
-            "2026-09-21",
+            "2024-09-21",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["removals"][0]["cost_cents"] == 850_000
     assert (
-        run(db, "--json", "asbestos", "removal-show", "ASBX0001", "--on", "2026-09-21")
+        run(db, "--json", "asbestos", "removal-show", "ASBX0001", "--on", "2024-09-21")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -683,7 +683,7 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--ref",
             "7802",
             "--on",
-            "2026-09-22",
+            "2024-09-22",
         )
         == 0
     )
@@ -692,13 +692,13 @@ def test_asbestos_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
 
     assert (
         run(
-            db, "--json", "asbestos", "due", "--within-days", "90", "--on", "2026-09-22"
+            db, "--json", "asbestos", "due", "--within-days", "90", "--on", "2024-09-22"
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["overdue_actions"] == 0
-    assert run(db, "--json", "asbestos", "report", "--on", "2026-09-22") == 0
+    assert run(db, "--json", "asbestos", "report", "--on", "2024-09-22") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["materials_removed"] == 1
     assert payload["removal_spend_cents"] == 850_000
@@ -728,7 +728,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--surveyor",
             "S",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -744,7 +744,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--reason",
             "shed demolished already",
             "--on",
-            "2026-06-02",
+            "2024-06-02",
         )
         == 0
     )
@@ -758,7 +758,7 @@ def test_asbestos_cli_errors_and_cancel(
             "survey-start",
             "ASBS0001",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 1
     )
@@ -781,7 +781,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--surveyor",
             "S",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -795,7 +795,7 @@ def test_asbestos_cli_errors_and_cancel(
             "survey-start",
             "ASBS0002",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -825,7 +825,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--surface",
             "sealed",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -848,7 +848,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--maintenance",
             "0",
             "--on",
-            "2026-06-05",
+            "2024-06-05",
         )
         == 0
     )
@@ -868,9 +868,9 @@ def test_asbestos_cli_errors_and_cancel(
             "--owner",
             "Estates",
             "--due-on",
-            "2027-06-01",
+            "2025-06-01",
             "--on",
-            "2026-06-05",
+            "2024-06-05",
         )
         == 0
     )
@@ -886,7 +886,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--reason",
             "replaced by removal",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -902,9 +902,9 @@ def test_asbestos_cli_errors_and_cancel(
             "--contractor",
             "Estates gang",
             "--planned-start",
-            "2026-07-01",
+            "2024-07-01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -920,7 +920,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--reason",
             "postponed",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
@@ -949,7 +949,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--surface",
             "sealed",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -963,7 +963,7 @@ def test_asbestos_cli_errors_and_cancel(
             "--risk-band",
             "scary",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -981,7 +981,7 @@ def test_asbestos_cli_errors_and_cancel(
             "goods shed",
             "--non-intrusive",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )

@@ -9,7 +9,7 @@ from whistlepost import crew, stock, trains, yard
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_yard(store: Store) -> None:
@@ -121,7 +121,7 @@ def test_placement_capacity_kind_and_inspection(line_store: Store) -> None:
             "BEX-MX",
             vehicle_ref="M125",
             placed_by_ref="SH01",
-            on=date(2026, 12, 1),
+            on=date(2024, 12, 1),
         )
     with pytest.raises(ValidationError, match="kind must be"):
         yard.add_siding(
@@ -160,7 +160,7 @@ def test_shunt_move_lifecycle_and_brake_test(line_store: Store) -> None:
         vehicle_ref="W77",
         to_siding_ref="ALP-MX",
         shunter_ref="SH01",
-        planned_on=date(2026, 6, 7),
+        planned_on=date(2024, 6, 7),
         planned_min=8 * 60,
         reason="Make room for the goods",
     )
@@ -173,18 +173,18 @@ def test_shunt_move_lifecycle_and_brake_test(line_store: Store) -> None:
             vehicle_ref="W77",
             to_siding_ref="ALP-MX",
             shunter_ref="SH01",
-            planned_on=date(2026, 6, 8),
+            planned_on=date(2024, 6, 8),
         )
     with pytest.raises(ValidationError, match="before its planned day"):
         yard.complete_move(line_store, ACTOR, "SHN0001", brake_test_passed=True, on=ON)
     with pytest.raises(ConflictError, match="brake test"):
-        yard.complete_move(line_store, ACTOR, "SHN0001", on=date(2026, 6, 7))
+        yard.complete_move(line_store, ACTOR, "SHN0001", on=date(2024, 6, 7))
     done = yard.complete_move(
         line_store,
         ACTOR,
         "SHN0001",
         brake_test_passed=True,
-        on=date(2026, 6, 7),
+        on=date(2024, 6, 7),
     )
     assert done["status"] == "completed"
     assert yard.where_is(line_store, vehicle_ref="W77")["siding"] == "ALP-MX"
@@ -195,10 +195,10 @@ def test_shunt_move_lifecycle_and_brake_test(line_store: Store) -> None:
         ACTOR,
         vehicle_ref="W77",
         shunter_ref="SH01",
-        planned_on=date(2026, 6, 9),
+        planned_on=date(2024, 6, 9),
     )
     yard.complete_move(
-        line_store, ACTOR, out["code"], brake_test_passed=True, on=date(2026, 6, 9)
+        line_store, ACTOR, out["code"], brake_test_passed=True, on=date(2024, 6, 9)
     )
     assert yard.where_is(line_store, vehicle_ref="W77")["siding"] is None
     with pytest.raises(ConflictError, match="stands nowhere"):
@@ -207,7 +207,7 @@ def test_shunt_move_lifecycle_and_brake_test(line_store: Store) -> None:
             ACTOR,
             vehicle_ref="W77",
             shunter_ref="SH01",
-            planned_on=date(2026, 6, 10),
+            planned_on=date(2024, 6, 10),
         )
 
 
@@ -257,7 +257,7 @@ def test_projected_capacity_and_shunter_competency(line_store: Store) -> None:
         "SH02",
         role="shunter",
         assessed_on=date(2024, 1, 1),
-        expires_on=date(2025, 1, 1),
+        expires_on=date(2023, 1, 1),
     )
     with pytest.raises(ConflictError, match="expired"):
         yard.plan_move(
@@ -294,7 +294,7 @@ def test_failed_inspection_blocks_and_pass_clears(line_store: Store) -> None:
         "ALP-WS",
         inspector_ref="SM01",
         passed=False,
-        on=date(2026, 6, 10),
+        on=date(2024, 6, 10),
         note="failed inspection: broken fishplate",
     )
     assert view["status"] == "blocked"
@@ -305,7 +305,7 @@ def test_failed_inspection_blocks_and_pass_clears(line_store: Store) -> None:
             "ALP-WS",
             vehicle_ref="W77",
             placed_by_ref="SH01",
-            on=date(2026, 6, 11),
+            on=date(2024, 6, 11),
         )
     with pytest.raises(ConflictError, match="pass an inspection"):
         yard.unblock_siding(
@@ -313,7 +313,7 @@ def test_failed_inspection_blocks_and_pass_clears(line_store: Store) -> None:
             ACTOR,
             "ALP-WS",
             cleared_by_ref="SM01",
-            on=date(2026, 6, 11),
+            on=date(2024, 6, 11),
         )
     cleared = yard.inspect_siding(
         line_store,
@@ -321,12 +321,12 @@ def test_failed_inspection_blocks_and_pass_clears(line_store: Store) -> None:
         "ALP-WS",
         inspector_ref="SM01",
         passed=True,
-        on=date(2026, 6, 12),
+        on=date(2024, 6, 12),
     )
     assert cleared["status"] == "active"
     # A hand block is not cleared by an inspection pass.
     yard.block_siding(
-        line_store, ACTOR, "ALP-WS", reason="Sleeper renewal", on=date(2026, 6, 13)
+        line_store, ACTOR, "ALP-WS", reason="Sleeper renewal", on=date(2024, 6, 13)
     )
     still = yard.inspect_siding(
         line_store,
@@ -334,11 +334,11 @@ def test_failed_inspection_blocks_and_pass_clears(line_store: Store) -> None:
         "ALP-WS",
         inspector_ref="SM01",
         passed=True,
-        on=date(2026, 6, 14),
+        on=date(2024, 6, 14),
     )
     assert still["status"] == "blocked"
     reopened = yard.unblock_siding(
-        line_store, ACTOR, "ALP-WS", cleared_by_ref="SM01", on=date(2026, 6, 15)
+        line_store, ACTOR, "ALP-WS", cleared_by_ref="SM01", on=date(2024, 6, 15)
     )
     assert reopened["status"] == "active"
 
@@ -377,9 +377,9 @@ def test_ready_formation_stock_is_not_shunted(line_store: Store) -> None:
             placed_by_ref="SH01",
             on=ON,
         )
-    due = yard.due_list(line_store, on=date(2026, 6, 20))
+    due = yard.due_list(line_store, on=date(2024, 6, 20))
     assert "M123" in due["unplaced_operational"]
-    report = yard.report(line_store, on=date(2026, 6, 20))
+    report = yard.report(line_store, on=date(2024, 6, 20))
     assert report["sidings"] == 3
     assert report["occupied_m"] == 15  # the locomotive's length
     assert [s["code"] for s in yard.list_sidings(line_store, station_ref="ALP")] == [

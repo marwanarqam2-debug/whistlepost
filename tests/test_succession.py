@@ -11,7 +11,7 @@ from whistlepost import crew, succession
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def person(store: Store, code: str) -> None:
@@ -26,7 +26,7 @@ def grant(store: Store, code: str, role: str, expires: date) -> None:
         ACTOR,
         code,
         role=role,
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=expires,
     )
 
@@ -34,11 +34,11 @@ def grant(store: Store, code: str, role: str, expires: date) -> None:
 def seed(store: Store) -> None:
     for code in ("SIG", "DR1", "DR2", "DR3", "NEW", "OLD"):
         person(store, code)
-    grant(store, "SIG", "signalman", date(2027, 1, 1))
-    grant(store, "SIG", "shunter", date(2026, 7, 1))
+    grant(store, "SIG", "signalman", date(2025, 1, 1))
+    grant(store, "SIG", "shunter", date(2024, 7, 1))
     for code in ("DR1", "DR2", "DR3"):
-        grant(store, code, "driver", date(2027, 6, 1))
-    grant(store, "OLD", "guard", date(2026, 1, 1))  # expired
+        grant(store, code, "driver", date(2025, 6, 1))
+    grant(store, "OLD", "guard", date(2024, 1, 1))  # expired
 
 
 def test_depth_verdicts_and_key_people(store: Store) -> None:
@@ -52,7 +52,7 @@ def test_depth_verdicts_and_key_people(store: Store) -> None:
     assert roles["guard"]["depth"] == 0
     assert roles["guard"]["expired_holders"] == 1
     assert roles["shunter"]["expiring_soon"] == [
-        {"person": "SIG", "expires_on": "2026-07-01"}
+        {"person": "SIG", "expires_on": "2024-07-01"}
     ]
     assert {"person": "SIG", "sole_holder_of": ["shunter", "signalman"]} in (
         report["key_people"]
@@ -68,7 +68,7 @@ def test_plan_lifecycle_requires_competency(store: Store) -> None:
         role="signalman",
         candidate_ref="NEW",
         mentor_ref="SIG",
-        target_on=date(2026, 12, 1),
+        target_on=date(2024, 12, 1),
         on=ON,
     )
     assert plan["code"] == "SUC0001"
@@ -84,7 +84,7 @@ def test_plan_lifecycle_requires_competency(store: Store) -> None:
             role="signalman",
             candidate_ref="NEW",
             mentor_ref="SIG",
-            target_on=date(2027, 1, 1),
+            target_on=date(2025, 1, 1),
             on=ON,
         )
     succession.set_plan_status(store, ACTOR, "SUC0001", "in_training", on=ON)
@@ -92,10 +92,10 @@ def test_plan_lifecycle_requires_competency(store: Store) -> None:
         succession.set_plan_status(store, ACTOR, "SUC0001", "ready", on=ON)
     grant(store, "NEW", "signalman", date(2028, 1, 1))
     ready = succession.set_plan_status(
-        store, ACTOR, "SUC0001", "ready", on=date(2026, 11, 1)
+        store, ACTOR, "SUC0001", "ready", on=date(2024, 11, 1)
     )
     assert ready["status"] == "ready"
-    assert ready["closed_on"] == "2026-11-01"
+    assert ready["closed_on"] == "2024-11-01"
 
 
 def test_plan_validation(store: Store) -> None:
@@ -107,7 +107,7 @@ def test_plan_validation(store: Store) -> None:
             role="driver",
             candidate_ref="DR1",
             mentor_ref="DR2",
-            target_on=date(2026, 12, 1),
+            target_on=date(2024, 12, 1),
             on=ON,
         )
     with pytest.raises(ConflictError, match="does not hold"):
@@ -117,7 +117,7 @@ def test_plan_validation(store: Store) -> None:
             role="signalman",
             candidate_ref="NEW",
             mentor_ref="DR1",
-            target_on=date(2026, 12, 1),
+            target_on=date(2024, 12, 1),
             on=ON,
         )
     with pytest.raises(ValidationError, match="mentor themselves"):
@@ -127,7 +127,7 @@ def test_plan_validation(store: Store) -> None:
             role="signalman",
             candidate_ref="NEW",
             mentor_ref="NEW",
-            target_on=date(2026, 12, 1),
+            target_on=date(2024, 12, 1),
             on=ON,
         )
     with pytest.raises(ValidationError, match="in the future"):
@@ -150,8 +150,8 @@ def test_report_overdue_plans(store: Store) -> None:
         role="shunter",
         candidate_ref="NEW",
         mentor_ref="SIG",
-        target_on=date(2026, 5, 1),
-        on=date(2026, 1, 1),
+        target_on=date(2024, 5, 1),
+        on=date(2024, 1, 1),
     )
     report = succession.succession_report(store, on=ON)
     assert [p["code"] for p in report["overdue_plans"]] == ["SUC0001"]

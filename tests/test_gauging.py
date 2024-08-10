@@ -19,7 +19,7 @@ LOCO_POINTS = [(300, 1350), (1500, 1425), (3000, 1300), (3800, 900)]
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 9) -> datetime:
-    return datetime(2026, month, day, hour, minute)
+    return datetime(2024, month, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -35,16 +35,16 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "EX01",
         role="structures_examiner",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 6, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 6, 1),
     )
     crew.grant_competency(
         store,
         ACTOR,
         "DR01",
         role="driver",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 6, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 6, 1),
     )
 
 
@@ -59,11 +59,11 @@ def setup_stock(store: Store) -> None:
         max_trailing_kg=200_000,
         max_speed_kmh=80,
         tractive_effort_deci_kn=1200,
-        exam_due=date(2027, 12, 1),
-        boiler_cert_expires=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     stock.set_locomotive_status(
-        store, ACTOR, "7820", "operational", on=date(2026, 8, 1)
+        store, ACTOR, "7820", "operational", on=date(2024, 8, 1)
     )
     stock.add_vehicle(
         store,
@@ -73,10 +73,10 @@ def setup_stock(store: Store) -> None:
         weight_kg=32_000,
         length_m=17,
         brake_type="vacuum",
-        exam_due=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
         seats=48,
     )
-    stock.set_vehicle_status(store, ACTOR, "C1", "operational", on=date(2026, 8, 1))
+    stock.set_vehicle_status(store, ACTOR, "C1", "operational", on=date(2024, 8, 1))
 
 
 def setup_all(store: Store) -> None:
@@ -302,7 +302,7 @@ def test_new_profile_supersedes_and_stales(line_store: Store) -> None:
     assert stale["status"] == "stale"
     assert "superseded" in stale["stale_reason"]
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 5)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 5)
     )
     assert answer["cleared"] is False
     assert "never been assessed" in answer["reasons"][0]
@@ -319,7 +319,7 @@ def test_withdraw_profile_stales_assessments(line_store: Store) -> None:
     assert view["status"] == "withdrawn"
     assert view["assessments_staled"] == 1
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 5)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 5)
     )
     assert answer["cleared"] is False
     assert "no approved gauging profile" in answer["reasons"][0]
@@ -370,7 +370,7 @@ def test_survey_at_station_and_structure_link(line_store: Store) -> None:
         milepost_m=3000,
         span_m=12,
         max_axle_kg=20_000,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     view = survey(
         line_store,
@@ -454,7 +454,7 @@ def test_assessment_clear_restricted_foul_unknown(line_store: Store) -> None:
     assert foul["max_speed_kmh"] is None
     assert foul["lines"][0]["clearance_name"] == "Bexhill platform face"
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 4)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 4)
     )
     assert answer["cleared"] is False
     assert "foul by 25mm" in answer["reasons"][0]
@@ -463,7 +463,7 @@ def test_assessment_clear_restricted_foul_unknown(line_store: Store) -> None:
             line_store,
             section_ref="S1",
             locomotive_ref="7820",
-            on=date(2026, 9, 4),
+            on=date(2024, 9, 4),
         )
 
 
@@ -491,14 +491,14 @@ def test_assessment_needs_approved_profile_and_examiner(
 def test_overdue_survey_caps_verdict(line_store: Store) -> None:
     setup_all(line_store)
     approved_profile(line_store)
-    survey(line_store, resurvey_due_on=date(2026, 8, 1), at=at(1, 9, month=7))
+    survey(line_store, resurvey_due_on=date(2024, 8, 1), at=at(1, 9, month=7))
     view = assess(line_store)
     # Margins are clear but the survey is overdue: restricted.
     assert view["verdict"] == "restricted"
     assert view["max_speed_kmh"] == 25
     assert view["stale_clearances"] == 1
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 4)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 4)
     )
     assert answer["cleared"] is True
     assert answer["max_speed_kmh"] == 25
@@ -536,7 +536,7 @@ def test_invalidate_clearance(line_store: Store) -> None:
     assert view["status"] == "invalidated"
     assert view["assessments_staled"] == 1
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 6)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 6)
     )
     assert answer["cleared"] is False
     assert "stale" in answer["reasons"][0]
@@ -573,9 +573,9 @@ def test_track_work_pulls_surveys_in(line_store: Store) -> None:
     )
     assert view["clearances_affected"] == 2
     assert view["clearances_pulled_in"] == 2
-    assert view["resurvey_due_on"] == "2026-09-24"
+    assert view["resurvey_due_on"] == "2024-09-24"
     assert view["assessments_staled"] == 1
-    due = gauging.due_list(line_store, on=date(2026, 9, 25))
+    due = gauging.due_list(line_store, on=date(2024, 9, 25))
     assert due["overdue_count"] == 2
     assert due["stale_assessment_count"] == 1
 
@@ -598,7 +598,7 @@ def test_manual_restrictions_bind(line_store: Store) -> None:
     )
     assert view["code"] == "GRS0001"
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 5)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 5)
     )
     assert answer["cleared"] is True
     assert answer["max_speed_kmh"] == 15
@@ -608,7 +608,7 @@ def test_manual_restrictions_bind(line_store: Store) -> None:
             line_store,
             section_ref="S1",
             locomotive_ref="7820",
-            on=date(2026, 9, 5),
+            on=date(2024, 9, 5),
             speed_kmh=25,
         )
     lifted = gauging.lift_restriction(
@@ -621,7 +621,7 @@ def test_manual_restrictions_bind(line_store: Store) -> None:
     )
     assert lifted["status"] == "lifted"
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 7)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 7)
     )
     assert answer["max_speed_kmh"] == 40
     with pytest.raises(ConflictError, match="already lifted"):
@@ -671,17 +671,17 @@ def test_restriction_validation_and_prohibition(line_store: Store) -> None:
         reason="visiting vehicle not yet gauged",
         imposed_by_ref="EX01",
         locomotive_ref="7820",
-        expires_on=date(2026, 10, 1),
+        expires_on=date(2024, 10, 1),
         at=at(4, 9),
     )
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 9, 5)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 9, 5)
     )
     assert answer["cleared"] is False
     assert "manual prohibition" in answer["reasons"][0]
     # After expiry the prohibition no longer binds.
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", locomotive_ref="7820", on=date(2026, 10, 2)
+        line_store, section_ref="S1", locomotive_ref="7820", on=date(2024, 10, 2)
     )
     assert answer["cleared"] is True
 
@@ -696,7 +696,7 @@ def test_route_clearance_worst_section_wins(line_store: Store) -> None:
         from_station_ref="ALP",
         to_station_ref="CIN",
         locomotive_ref="7820",
-        on=date(2026, 9, 4),
+        on=date(2024, 9, 4),
     )
     assert route["cleared"] is False
     assert route["blocked_sections"] == ["S2"]
@@ -712,7 +712,7 @@ def test_route_clearance_worst_section_wins(line_store: Store) -> None:
         from_station_ref="ALP",
         to_station_ref="CIN",
         locomotive_ref="7820",
-        on=date(2026, 9, 4),
+        on=date(2024, 9, 4),
     )
     # S1 clear at 40, S2 restricted (75mm) at 25: route at 25.
     assert route["cleared"] is True
@@ -732,7 +732,7 @@ def plan_run(store: Store, **kw: object) -> dict:
         "section_ref": "S1",
         "planned_by_ref": "SH01",
         "lead_ref": "DR01",
-        "planned_for": date(2026, 9, 8),
+        "planned_for": date(2024, 9, 8),
         "frame_half_width_mm": 1500,
         "frame_height_mm": 3900,
         "locomotive_ref": "7820",
@@ -866,7 +866,7 @@ def test_foul_finding_raises_defect_and_invalidates(line_store: Store) -> None:
         finding["defect_id"],
         "resolved",
         resolution="hut moved back 300mm",
-        on=date(2026, 9, 8),
+        on=date(2024, 9, 8),
     )
     resolved = gauging.resolve_finding(
         line_store,
@@ -1022,21 +1022,21 @@ def test_lists_due_and_report(line_store: Store) -> None:
         section_ref="S2",
         milepost_m=9000,
         name="Cinderford hut",
-        resurvey_due_on=date(2026, 8, 1),
+        resurvey_due_on=date(2024, 8, 1),
         at=at(1, 9, month=7),
     )
     assess(line_store)
     assert len(gauging.list_profiles(line_store, status="active")) == 1
     assert len(gauging.list_clearances(line_store, section_ref="S1")) == 1
     overdue = gauging.list_clearances(
-        line_store, overdue_only=True, on=date(2026, 9, 4)
+        line_store, overdue_only=True, on=date(2024, 9, 4)
     )
     assert [c["code"] for c in overdue] == ["GCL0002"]
     assert len(gauging.list_assessments(line_store, verdict="clear")) == 1
-    due = gauging.due_list(line_store, on=date(2026, 9, 4))
+    due = gauging.due_list(line_store, on=date(2024, 9, 4))
     assert due["overdue_count"] == 1
     assert due["unsurveyed_sections"] == []
-    report = gauging.report(line_store, on=date(2026, 9, 4))
+    report = gauging.report(line_store, on=date(2024, 9, 4))
     assert report["active_profiles"] == 1
     assert report["assessments_by_verdict"]["clear"] == 1
     assert report["tightest_margin_mm"] == 275
@@ -1060,7 +1060,7 @@ def test_vehicle_profile_and_clearance(line_store: Store) -> None:
     assert result["asset_kind"] == "vehicle"
     assert result["verdict"] == "clear"
     answer = gauging.clearance_for(
-        line_store, section_ref="S1", vehicle_ref="C1", on=date(2026, 9, 4)
+        line_store, section_ref="S1", vehicle_ref="C1", on=date(2024, 9, 4)
     )
     assert answer["cleared"] is True
     assert answer["max_speed_kmh"] == 40
@@ -1108,5 +1108,5 @@ def test_unknown_references(line_store: Store) -> None:
     with pytest.raises(NotFoundError):
         gauging.show_run(line_store, "GRN9999")
     with pytest.raises(ValidationError):
-        gauging.parse_moment("2026-09-01 09:00:30")
-    assert gauging.parse_moment("2026-09-01 09:00") == at(1, 9)
+        gauging.parse_moment("2024-09-01 09:00:30")
+    assert gauging.parse_moment("2024-09-01 09:00") == at(1, 9)

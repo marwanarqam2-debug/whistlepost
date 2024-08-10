@@ -35,7 +35,7 @@ def test_lifting_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--max-radius-m",
             "20",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -62,7 +62,7 @@ def test_lifting_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--plan-ref",
             "LP-1",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 1
     )
@@ -80,7 +80,7 @@ def test_lifting_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--result",
             "pass",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -105,7 +105,7 @@ def test_lifting_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--operator",
             "OP01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 2
     )
@@ -132,7 +132,7 @@ def test_lifting_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--plan-ref",
             "LP-1",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -149,16 +149,16 @@ def test_lifting_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "complete",
             lift_code,
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "lifting", "report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "lifting", "report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["equipment"] == 1
     assert payload["lifts_completed"] == 1
     assert payload["kg_lifted"] == 9000
-    assert run(db, "--json", "lifting", "due", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "lifting", "due", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 0

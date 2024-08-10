@@ -15,7 +15,7 @@ from whistlepost.store import Store
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 9) -> datetime:
-    return datetime(2026, month, day, hour, minute)
+    return datetime(2024, month, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -35,8 +35,8 @@ def setup_people(store: Store) -> None:
                 ACTOR,
                 code,
                 role=role,
-                assessed_on=date(2026, 1, 1),
-                expires_on=date(2027, 6, 1),
+                assessed_on=date(2024, 1, 1),
+                expires_on=date(2025, 6, 1),
             )
 
 
@@ -61,8 +61,8 @@ def add_source(store: Store, code: str = "QRY1", **kw: Any) -> dict[str, Any]:
 def approve_source(store: Store, code: str = "QRY1", **kw: Any) -> dict[str, Any]:
     args: dict[str, Any] = {
         "approved_by_ref": "SM01",
-        "approved_on": date(2026, 1, 1),
-        "approval_expires_on": date(2027, 1, 1),
+        "approved_on": date(2024, 1, 1),
+        "approval_expires_on": date(2025, 1, 1),
         "at": at(1, 10),
     }
     args.update(kw)
@@ -122,7 +122,7 @@ def receive_sleepers(store: Store, **kw: Any) -> dict[str, Any]:
         "received_by_ref": "SH01",
         "unit_cost_cents": 4500,
         "expected_life_years": 30,
-        "received_on": date(2026, 8, 15),
+        "received_on": date(2024, 8, 15),
         "at": at(1, 11),
     }
     args.update(kw)
@@ -225,7 +225,7 @@ def test_source_registration_and_approval_rules(line_store: Store) -> None:
     with pytest.raises(ConflictError, match="no live station_master"):
         approve_source(line_store, approved_by_ref="GD01")
     with pytest.raises(ValidationError, match="expiry must be after"):
-        approve_source(line_store, approval_expires_on=date(2025, 12, 31))
+        approve_source(line_store, approval_expires_on=date(2023, 12, 31))
     with pytest.raises(ValidationError, match="five years"):
         approve_source(line_store, approval_expires_on=date(2032, 1, 1))
     view = approve_source(line_store)
@@ -234,16 +234,16 @@ def test_source_registration_and_approval_rules(line_store: Store) -> None:
     assert view["approved_by"] == "SM01"
     # Renewal must extend; a shorter renewal is refused.
     with pytest.raises(ValidationError, match="must extend"):
-        approve_source(line_store, approval_expires_on=date(2026, 12, 1), at=at(4, 9))
+        approve_source(line_store, approval_expires_on=date(2024, 12, 1), at=at(4, 9))
     view = approve_source(
         line_store,
-        approved_on=date(2026, 9, 4),
+        approved_on=date(2024, 9, 4),
         approval_expires_on=date(2028, 1, 1),
         at=at(4, 9),
     )
     assert view["approval_expires_on"] == "2028-01-01"
     # Expiring-soon is a warning inside ninety days.
-    view = ballast.show_source(line_store, "QRY1", on=date(2027, 11, 15))
+    view = ballast.show_source(line_store, "QRY1", on=date(2025, 11, 15))
     assert view["expiring_soon"] is True
     assert view["days_to_expiry"] == 47
     view = ballast.show_source(line_store, "QRY1", on=date(2028, 1, 2))
@@ -297,8 +297,8 @@ def test_source_suspension_and_price(line_store: Store) -> None:
     # Re-approval after suspension needs fresh dates.
     view = approve_source(
         line_store,
-        approved_on=date(2026, 9, 6),
-        approval_expires_on=date(2027, 9, 6),
+        approved_on=date(2024, 9, 6),
+        approval_expires_on=date(2025, 9, 6),
         at=at(6, 9),
     )
     assert view["status"] == "approved"
@@ -383,8 +383,8 @@ def test_delivery_booking_rules(line_store: Store) -> None:
     approve_source(
         line_store,
         code="QRY2",
-        approved_on=date(2025, 1, 1),
-        approval_expires_on=date(2026, 8, 31),
+        approved_on=date(2023, 1, 1),
+        approval_expires_on=date(2024, 8, 31),
         at=at(1, 10),
     )
     with pytest.raises(ConflictError, match="not live"):
@@ -438,7 +438,7 @@ def test_delivery_decision_and_cost_arithmetic(line_store: Store) -> None:
     assert view["cost_cents"] == 0
     pile = ballast.show_stockpile(line_store, "ALP1", at=at(2, 13))
     assert pile["balance_kg"] == 33_333  # rejection never touched stock
-    source = ballast.show_source(line_store, "QRY1", on=date(2026, 9, 2))
+    source = ballast.show_source(line_store, "QRY1", on=date(2024, 9, 2))
     assert source["accepted_kg"] == 33_333
     assert source["rejected_deliveries"] == 1
 
@@ -484,7 +484,7 @@ def test_sleeper_batch_rules(line_store: Store) -> None:
     with pytest.raises(ValidationError, match="plausible"):
         receive_sleepers(line_store, expected_life_years=60)
     with pytest.raises(ValidationError, match="dated in the future"):
-        receive_sleepers(line_store, received_on=date(2026, 9, 2))
+        receive_sleepers(line_store, received_on=date(2024, 9, 2))
     view = receive_sleepers(line_store)
     assert view["code"] == "SLPB0001"
     assert view["in_store"] == 200
@@ -893,7 +893,7 @@ def test_sleeper_issue_install_return_scrap(line_store: Store) -> None:
         at=at(4, 11, month=10),
     )
     assert view["sleepers_outstanding"] == 0
-    batch = ballast.show_sleeper_batch(line_store, "SLPB0001", on=date(2026, 10, 4))
+    batch = ballast.show_sleeper_batch(line_store, "SLPB0001", on=date(2024, 10, 4))
     assert batch["in_store"] == 47
     assert batch["installed"] == 150
     assert batch["accounted"] == 200
@@ -1336,7 +1336,7 @@ def finish_job(store: Store, job_code: str) -> dict[str, Any]:
         amount_cents=100_000,
         recorded_by_ref="SH01",
         supplier="PlantCo",
-        incurred_on=date(2026, 10, 4),
+        incurred_on=date(2024, 10, 4),
         at=at(4, 17, 30, month=10),
     )
     return ballast.show_job(store, job_code, at=at(4, 18, month=10))
@@ -1745,10 +1745,10 @@ def test_section_history_after_completion(line_store: Store) -> None:
 
 
 def test_moment_parsing_and_estimates() -> None:
-    assert ballast.parse_moment("2026-10-03 06:30") == datetime(2026, 10, 3, 6, 30)
+    assert ballast.parse_moment("2024-10-03 06:30") == datetime(2024, 10, 3, 6, 30)
     with pytest.raises(ValidationError, match="invalid moment"):
-        ballast.parse_moment("2026-10-03")
+        ballast.parse_moment("2024-10-03")
     with pytest.raises(ValidationError, match="naive"):
-        ballast.parse_moment("2026-10-03T06:30:00+01:00")
+        ballast.parse_moment("2024-10-03T06:30:00+01:00")
     assert ballast.estimated_ballast_kg(100, 250) == 136_000
     assert ballast.estimated_ballast_kg(1, 1) == 6

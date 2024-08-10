@@ -11,8 +11,8 @@ from whistlepost import fleetcast, maintenance, stock
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-FROM = date(2026, 6, 1)
-BEFORE = date(2026, 5, 1)
+FROM = date(2024, 6, 1)
+BEFORE = date(2024, 5, 1)
 
 
 def seed_fleet(store: Store) -> None:
@@ -27,8 +27,8 @@ def seed_fleet(store: Store) -> None:
         max_trailing_kg=300000,
         max_speed_kmh=40,
         tractive_effort_deci_kn=900,
-        exam_due=date(2027, 1, 1),
-        boiler_cert_expires=date(2026, 6, 17),
+        exam_due=date(2025, 1, 1),
+        boiler_cert_expires=date(2024, 6, 17),
     )
     stock.set_locomotive_status(store, ACTOR, "5521", "operational", on=BEFORE)
     stock.add_locomotive(
@@ -41,7 +41,7 @@ def seed_fleet(store: Store) -> None:
         max_trailing_kg=250000,
         max_speed_kmh=40,
         tractive_effort_deci_kn=700,
-        exam_due=date(2026, 6, 10),
+        exam_due=date(2024, 6, 10),
     )
     stock.set_locomotive_status(store, ACTOR, "D101", "operational", on=BEFORE)
     maintenance.report_defect(
@@ -62,13 +62,13 @@ def seed_fleet(store: Store) -> None:
         max_trailing_kg=200000,
         max_speed_kmh=25,
         tractive_effort_deci_kn=600,
-        exam_due=date(2027, 6, 1),
-        boiler_cert_expires=date(2027, 6, 1),
+        exam_due=date(2025, 6, 1),
+        boiler_cert_expires=date(2025, 6, 1),
     )
     for number, seats, exam in (
-        ("C1", 64, date(2027, 1, 1)),
-        ("C2", 64, date(2026, 6, 20)),
-        ("C3", 48, date(2027, 1, 1)),
+        ("C1", 64, date(2025, 1, 1)),
+        ("C2", 64, date(2024, 6, 20)),
+        ("C3", 48, date(2025, 1, 1)),
     ):
         stock.add_vehicle(
             store,
@@ -91,14 +91,14 @@ def seed_fleet(store: Store) -> None:
         weight_kg=20000,
         length_m=10,
         brake_type="vacuum",
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
     )
     maintenance.create_job(
         store,
         ACTOR,
         title="body overhaul",
         kind="overhaul",
-        scheduled_on=date(2026, 6, 23),
+        scheduled_on=date(2024, 6, 23),
         vehicle="C1",
     )
 
@@ -123,7 +123,7 @@ def test_verdicts_follow_papers_defects_and_jobs(store: Store) -> None:
     view = make(store)
     assert view["code"] == "FC0001"
     assert view["status"] == "draft"
-    assert view["to_date"] == "2026-06-28"
+    assert view["to_date"] == "2024-06-28"
     # Boiler certificate expires inside week three.
     assert verdicts(view, "5521") == [
         "available",
@@ -157,15 +157,15 @@ def test_verdicts_follow_papers_defects_and_jobs(store: Store) -> None:
     reasons = [
         line["reasons"]
         for line in view["lines"]
-        if line["asset_number"] == "5521" and line["week_start"] == "2026-06-15"
+        if line["asset_number"] == "5521" and line["week_start"] == "2024-06-15"
     ][0]
-    assert any("boiler certificate expires 2026-06-17" in r for r in reasons)
+    assert any("boiler certificate expires 2024-06-17" in r for r in reasons)
 
 
 def test_shortfall_weeks_are_counted(store: Store) -> None:
     seed_fleet(store)
     view = make(store)
-    assert view["short_weeks"] == ["2026-06-15", "2026-06-22"]
+    assert view["short_weeks"] == ["2024-06-15", "2024-06-22"]
     week_three = view["summary"][2]
     assert week_three["locomotives"] == {
         "available": 0,
@@ -210,7 +210,7 @@ def test_publish_supersedes_same_horizon(store: Store) -> None:
     ]
     with pytest.raises(Exception, match="already|can go"):
         fleetcast.set_forecast_status(store, ACTOR, second["code"], "published")
-    draft = make(store, from_date=date(2026, 7, 1))
+    draft = make(store, from_date=date(2024, 7, 1))
     discarded = fleetcast.set_forecast_status(store, ACTOR, draft["code"], "discarded")
     assert discarded["status"] == "discarded"
     with pytest.raises(NotFoundError):
@@ -221,7 +221,7 @@ def test_compare_names_drift(store: Store) -> None:
     seed_fleet(store)
     before = make(store)
     # The diesel gets a fresh exam and its defect is resolved.
-    stock.renew_locomotive_papers(store, ACTOR, "D101", exam_due=date(2027, 6, 10))
+    stock.renew_locomotive_papers(store, ACTOR, "D101", exam_due=date(2025, 6, 10))
     defect = maintenance.list_defects(store)[0]
     maintenance.set_defect_status(
         store, ACTOR, defect["id"], "resolved", resolution="tyre turned", on=BEFORE
@@ -234,7 +234,7 @@ def test_compare_names_drift(store: Store) -> None:
     assert drift["changes"][0]["from"] == "at_risk"
     assert drift["changes"][0]["to"] == "available"
     assert drift["assets_joined"] == []
-    assert drift["short_weeks_after"] == ["2026-06-15", "2026-06-22"]
+    assert drift["short_weeks_after"] == ["2024-06-15", "2024-06-22"]
     with pytest.raises(ValidationError, match="itself"):
         fleetcast.compare_forecasts(store, before["code"], before["code"])
     other = make(store, weeks=2)
@@ -245,11 +245,11 @@ def test_compare_names_drift(store: Store) -> None:
 def test_report_needs_a_published_forecast(store: Store) -> None:
     seed_fleet(store)
     with pytest.raises(NotFoundError, match="no published"):
-        fleetcast.fleetcast_report(store, on=date(2026, 6, 16))
+        fleetcast.fleetcast_report(store, on=date(2024, 6, 16))
     view = make(store)
     fleetcast.set_forecast_status(store, ACTOR, view["code"], "published")
-    report = fleetcast.fleetcast_report(store, on=date(2026, 6, 16))
+    report = fleetcast.fleetcast_report(store, on=date(2024, 6, 16))
     assert report["forecast"] == view["code"]
-    assert report["current_week"]["week_start"] == "2026-06-15"
+    assert report["current_week"]["week_start"] == "2024-06-15"
     assert report["current_week"]["short"] is True
     assert report["short_week_count"] == 2

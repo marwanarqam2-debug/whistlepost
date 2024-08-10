@@ -26,7 +26,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--kind",
             "mainline_link",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "feeder",
@@ -37,7 +37,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "0",
             "--interchange",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "feeder",
@@ -48,7 +48,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "30",
             "--at-station",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "feeder",
@@ -60,11 +60,11 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "2",
             "--step-free",
             "--test-expires",
-            "2027-06-01",
+            "2025-06-01",
             "--insurance-expires",
-            "2027-06-01",
+            "2025-06-01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "feeder",
@@ -73,18 +73,18 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--licence-category",
             "D",
             "--licence-expires",
-            "2027-06-01",
+            "2025-06-01",
             "--medical-expires",
-            "2027-06-01",
+            "2025-06-01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "feeder",
             "trip-schedule",
             "F1",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--departs",
             "09:00",
             "--bus",
@@ -92,7 +92,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--driver",
             "FDR0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -106,7 +106,7 @@ def test_feeder_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     payload = json.loads(capsys.readouterr().out)
     assert payload["ready"] is True
     assert payload["adult_fare_cents"] == 500
-    assert run(db, "--json", "feeder", "trip-list", "--date", "2026-06-06") == 0
+    assert run(db, "--json", "feeder", "trip-list", "--date", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
     assert payload["trips"][0]["departs"] == "09:00"
@@ -171,20 +171,20 @@ def test_feeder_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "feeder",
             "revenue",
             "--from",
-            "2026-06-06",
+            "2024-06-06",
             "--to",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["totals"]["revenue_cents"] == 2000
     assert payload["totals"]["load_factor_percent"] == 20.0
-    assert run(db, "--json", "feeder", "report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "feeder", "report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["routes_active"] == 1
     assert payload["trips_today"] == 1
-    assert run(db, "--json", "feeder", "expiring", "--on", "2027-05-15") == 0
+    assert run(db, "--json", "feeder", "expiring", "--on", "2025-05-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 4
     assert (
@@ -195,7 +195,7 @@ def test_feeder_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "driver-day",
             "FDR0001",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -243,7 +243,7 @@ def test_feeder_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "roadworks",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -257,16 +257,16 @@ def test_feeder_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "trip-schedule",
             "F1",
             "--date",
-            "2026-06-07",
+            "2024-06-07",
             "--departs",
             "09:00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
     capsys.readouterr()
     # Human rendering works for lists.
-    assert run(db, "feeder", "bus-list", "--on", "2026-06-01") == 0
+    assert run(db, "feeder", "bus-list", "--on", "2024-06-01") == 0
     out = capsys.readouterr().out
     assert "AB12 CDE" in out

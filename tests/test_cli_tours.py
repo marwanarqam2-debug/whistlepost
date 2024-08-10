@@ -18,9 +18,9 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "FT01",
             "fitter",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
     )
     for args in setup:
@@ -40,7 +40,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--station",
             "ALP",
             "--date",
-            "2026-07-04",
+            "2024-07-04",
             "--start",
             "10:00",
             "--end",
@@ -48,7 +48,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--price",
             "15",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -67,7 +67,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--station",
             "ALP",
             "--date",
-            "2026-07-04",
+            "2024-07-04",
             "--start",
             "10:00",
             "--end",
@@ -75,7 +75,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--price",
             "15",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -99,7 +99,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--youngest",
             "30",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -125,7 +125,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--amount",
             "15",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -133,7 +133,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert payload["paid_cents"] == 1500
     assert payload["balance_cents"] == 4500
     assert (
-        run(db, "--json", *actor, "tour", "confirm", "TOBK0001", "--on", "2026-06-01")
+        run(db, "--json", *actor, "tour", "confirm", "TOBK0001", "--on", "2024-06-01")
         == 0
     )
     assert json.loads(capsys.readouterr().out)["status"] == "confirmed"
@@ -146,7 +146,7 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "confirm-tour",
             "TOUR0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -163,29 +163,29 @@ def test_tour_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--method",
             "card",
             "--on",
-            "2026-06-02",
+            "2024-06-02",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", *actor, "tour", "complete", "TOUR0001", "--on", "2026-07-04")
+        run(db, "--json", *actor, "tour", "complete", "TOUR0001", "--on", "2024-07-04")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "completed"
     assert payload["attended_heads"] == 4
 
-    assert run(db, "--json", "tour", "list", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "tour", "list", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
-    assert run(db, "--json", "tour", "show", "TOUR0001", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "tour", "show", "TOUR0001", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["booking_rows"][0]["status"] == "attended"
-    assert run(db, "--json", "tour", "report", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "tour", "report", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["taken_cents"] == 6000
     assert payload["heads_attended"] == 4
-    assert run(db, "--json", "tour", "due", "--on", "2026-07-04") == 0
+    assert run(db, "--json", "tour", "due", "--on", "2024-07-04") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["past_unresolved"] == []

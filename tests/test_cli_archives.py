@@ -26,7 +26,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--capacity",
             "10",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "archives",
@@ -43,7 +43,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--provenance",
             "found in the booking office",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "archives",
@@ -60,10 +60,10 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--donor-name",
             "E. Hart",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("archives", "item-status", "ARC0001", "catalogued", "--on", "2026-06-01"),
-        ("archives", "item-status", "ARC0002", "catalogued", "--on", "2026-06-01"),
+        ("archives", "item-status", "ARC0001", "catalogued", "--on", "2024-06-01"),
+        ("archives", "item-status", "ARC0002", "catalogued", "--on", "2024-06-01"),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
         capsys.readouterr()
@@ -90,9 +90,9 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--humidity",
             "70",
             "--taken-on",
-            "2026-06-02",
+            "2024-06-02",
             "--on",
-            "2026-06-02",
+            "2024-06-02",
         )
         == 0
     )
@@ -108,15 +108,15 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "loan-add",
             "County Museum",
             "--starts-on",
-            "2026-07-01",
+            "2024-07-01",
             "--ends-on",
-            "2026-09-30",
+            "2024-09-30",
             "--cover",
             "100.00",
             "--purpose",
             "Steam exhibition",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "archives",
@@ -125,7 +125,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--item",
             "ARC0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -139,7 +139,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "loan-agree",
             "ARL0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -152,9 +152,9 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--cover",
             "125.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
-        ("archives", "loan-agree", "ARL0001", "--on", "2026-06-01"),
+        ("archives", "loan-agree", "ARL0001", "--on", "2024-06-01"),
         (
             "archives",
             "loan-check-out",
@@ -164,14 +164,14 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition",
             "fair",
             "--on",
-            "2026-06-25",
+            "2024-06-25",
         ),
-        ("archives", "loan-dispatch", "ARL0001", "--on", "2026-06-25"),
+        ("archives", "loan-dispatch", "ARL0001", "--on", "2024-06-25"),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
         capsys.readouterr()
     assert (
-        run(db, "--json", "archives", "loan-show", "ARL0001", "--on", "2026-10-05") == 0
+        run(db, "--json", "archives", "loan-show", "ARL0001", "--on", "2024-10-05") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["overdue"] is True
@@ -194,7 +194,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--damage-notes",
             "torn corner",
             "--on",
-            "2026-10-06",
+            "2024-10-06",
         )
         == 0
     )
@@ -211,9 +211,9 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--conservator",
             "CON01",
             "--on",
-            "2026-10-07",
+            "2024-10-07",
         ),
-        ("archives", "treatment-start", "ACN0001", "--on", "2026-10-07"),
+        ("archives", "treatment-start", "ACN0001", "--on", "2024-10-07"),
         (
             "archives",
             "treatment-cost",
@@ -223,7 +223,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "50.00",
             "--on",
-            "2026-10-08",
+            "2024-10-08",
         ),
         (
             "archives",
@@ -232,7 +232,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition-after",
             "good",
             "--on",
-            "2026-10-20",
+            "2024-10-20",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -246,13 +246,13 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--format",
             "tiff",
             "--planned-on",
-            "2026-11-01",
+            "2024-11-01",
             "--resolution-dpi",
             "600",
             "--on",
-            "2026-10-21",
+            "2024-10-21",
         ),
-        ("archives", "digitise-start", "ADG0001", "--on", "2026-11-01"),
+        ("archives", "digitise-start", "ADG0001", "--on", "2024-11-01"),
         (
             "archives",
             "digitise-complete",
@@ -262,7 +262,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--rights",
             "cleared",
             "--on",
-            "2026-11-02",
+            "2024-11-02",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -281,7 +281,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--method",
             "transfer",
             "--on",
-            "2026-11-03",
+            "2024-11-03",
         )
         == 0
     )
@@ -295,7 +295,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "deaccession-approve",
             "ADE0001",
             "--on",
-            "2026-11-03",
+            "2024-11-03",
         )
         == 1
     )
@@ -309,12 +309,12 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "deaccession-approve",
             "ADE0001",
             "--on",
-            "2026-11-03",
+            "2024-11-03",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "archives", "report", "--on", "2026-11-03") == 0
+    assert run(db, "--json", "archives", "report", "--on", "2024-11-03") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["by_status"] == {"catalogued": 1, "deaccessioned": 1}
     assert payload["digitisation_coverage_percent"] == 100.0
@@ -323,7 +323,7 @@ def test_archives_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert run(db, "--json", "archives", "location-list") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["locations"][0]["occupancy"] == 1
-    assert run(db, "--json", "archives", "due", "--on", "2026-11-03") == 0
+    assert run(db, "--json", "archives", "due", "--on", "2024-11-03") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["overdue_loans"] == []
 
@@ -349,7 +349,7 @@ def test_archives_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--valuation",
             "1.005",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -365,7 +365,7 @@ def test_archives_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "ARC0002",
             "on_display",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -379,13 +379,13 @@ def test_archives_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "loan-add",
             "County Museum",
             "--starts-on",
-            "2026-07-01",
+            "2024-07-01",
             "--ends-on",
-            "2026-09-30",
+            "2024-09-30",
             "--cover",
             "999.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -401,7 +401,7 @@ def test_archives_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--item",
             "ARC0002",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -418,7 +418,7 @@ def test_archives_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--reason",
             "exhibition off",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -434,7 +434,7 @@ def test_archives_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str])
             "--reason",
             "again",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )

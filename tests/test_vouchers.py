@@ -26,10 +26,10 @@ def test_issue_defaults_and_validation(store: Store) -> None:
     assert voucher["code"] == "GIFT0001"
     assert voucher["balance_cents"] == 5000
     assert voucher["balance"] == "$50.00"
-    assert voucher["expires_on"] == "2027-06-06"  # twelve months
+    assert voucher["expires_on"] == "2025-06-06"  # twelve months
     assert voucher["status"] == "active" and voucher["redeemable"] is True
     short = issue(store, face=2500, months=6, recipient_name="Ana")
-    assert short["expires_on"] == "2026-12-06"
+    assert short["expires_on"] == "2024-12-06"
     with pytest.raises(ValidationError, match="face value"):
         issue(store, face=50)
     with pytest.raises(ValidationError, match="validity months"):
@@ -193,7 +193,7 @@ def test_exhaustion_expiry_and_sweep(store: Store) -> None:
             on=ON + timedelta(days=1),
         )
     old = issue(store, face=4000, months=1, recipient_name="Ana")
-    assert old["expires_on"] == "2026-07-06"
+    assert old["expires_on"] == "2024-07-06"
     # Redeemable on the expiry date itself, not after.
     with pytest.raises(ConflictError, match="expired"):
         vouchers.redeem_voucher(
@@ -202,16 +202,16 @@ def test_exhaustion_expiry_and_sweep(store: Store) -> None:
             old["code"],
             amount_cents=100,
             invoice_ref=invoice["code"],
-            on=date(2026, 7, 7),
+            on=date(2024, 7, 7),
         )
     soon = vouchers.expiring_vouchers(store, within_days=30, on=ON)
     assert [v["code"] for v in soon["vouchers"]] == [old["code"]]
     assert soon["balance_cents"] == 4000
-    swept = vouchers.sweep_vouchers(store, ACTOR, on=date(2026, 7, 7))
+    swept = vouchers.sweep_vouchers(store, ACTOR, on=date(2024, 7, 7))
     assert swept["expired"] == [old["code"]]
     assert swept["breakage_cents"] == 4000
-    assert vouchers.sweep_vouchers(store, ACTOR, on=date(2026, 7, 8))["expired"] == []
-    view = vouchers.show_voucher(store, old["code"], on=date(2026, 7, 7))
+    assert vouchers.sweep_vouchers(store, ACTOR, on=date(2024, 7, 8))["expired"] == []
+    view = vouchers.show_voucher(store, old["code"], on=date(2024, 7, 7))
     assert view["status"] == "expired" and view["redeemable"] is False
 
 
@@ -255,8 +255,8 @@ def test_voucher_report(store: Store) -> None:
         on=ON + timedelta(days=2),
     )
     vouchers.cancel_voucher(store, ACTOR, third["code"], on=ON + timedelta(days=3))
-    vouchers.sweep_vouchers(store, ACTOR, on=date(2026, 7, 7))
-    report = vouchers.voucher_report(store, from_date=ON, to_date=date(2026, 12, 31))
+    vouchers.sweep_vouchers(store, ACTOR, on=date(2024, 7, 7))
+    report = vouchers.voucher_report(store, from_date=ON, to_date=date(2024, 12, 31))
     assert report["issued"] == 3 and report["issued_face_cents"] == 10000
     assert report["redemptions"] == 1 and report["redeemed_cents"] == 1500
     assert report["expired"] == 1 and report["breakage_cents"] == 3000

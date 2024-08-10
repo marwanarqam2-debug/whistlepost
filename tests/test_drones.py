@@ -10,8 +10,8 @@ from whistlepost import crew, drones, incidents, trains
 from whistlepost.errors import ConflictError, TransitionError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)  # a Saturday; plan_train runs 10:00-11:00 ALP->CIN
-BEFORE = date(2026, 6, 1)
+ON = date(2024, 6, 6)  # a Saturday; plan_train runs 10:00-11:00 ALP->CIN
+BEFORE = date(2024, 6, 1)
 
 
 def setup_people(store: Store) -> None:
@@ -21,8 +21,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "DP01",
         role="drone_pilot",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 6, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 6, 1),
     )
     crew.add_person(store, ACTOR, code="DP02", name="Vic Volunteer")
     crew.grant_competency(
@@ -30,8 +30,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "DP02",
         role="drone_pilot",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2026, 9, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2024, 9, 1),
     )
     crew.add_person(store, ACTOR, code="SM01", name="Sue Master")
     crew.grant_competency(
@@ -39,8 +39,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "SM01",
         role="station_master",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="NP01", name="Ned Plain")
 
@@ -53,7 +53,7 @@ def register_pilots(store: Store) -> None:
         operator_ref="OP-DANA-1",
         commercial=True,
         insurance_ref="INS-1",
-        insurance_expires_on=date(2026, 12, 31),
+        insurance_expires_on=date(2024, 12, 31),
         on=BEFORE,
     )
     drones.register_pilot(store, ACTOR, "DP02", operator_ref="OP-VIC-1", on=BEFORE)
@@ -97,7 +97,7 @@ def test_registration_rules(line_store: Store) -> None:
     view = drones.show_pilot(line_store, "DP01", on=ON)  # by person code
     assert view["code"] == "DRP0001"
     assert view["commercial"] is True and view["insurance_valid"] is True
-    assert view["competency_expires_on"] == "2027-06-01"
+    assert view["competency_expires_on"] == "2025-06-01"
     with pytest.raises(ConflictError, match="already registered"):
         register_pilots(line_store)
     with pytest.raises(ValidationError, match="extend"):
@@ -106,7 +106,7 @@ def test_registration_rules(line_store: Store) -> None:
             ACTOR,
             "DRP0001",
             insurance_ref="INS-2",
-            expires_on=date(2026, 12, 31),
+            expires_on=date(2024, 12, 31),
             on=ON,
         )
     view = drones.renew_insurance(
@@ -114,10 +114,10 @@ def test_registration_rules(line_store: Store) -> None:
         ACTOR,
         "DRP0001",
         insurance_ref="INS-2",
-        expires_on=date(2027, 12, 31),
+        expires_on=date(2025, 12, 31),
         on=ON,
     )
-    assert view["insurance_expires_on"] == "2027-12-31"
+    assert view["insurance_expires_on"] == "2025-12-31"
     assert [p["code"] for p in drones.list_pilots(line_store, on=ON)] == [
         "DRP0001",
         "DRP0002",
@@ -143,13 +143,13 @@ def test_flight_lifecycle_and_envelope(line_store: Store) -> None:
         request(line_store, pilot_ref="DRP0002")
     # Insurance and competency are checked against the flight date.
     with pytest.raises(ConflictError, match="insurance does not cover"):
-        request(line_store, flight_date=date(2027, 1, 5))
+        request(line_store, flight_date=date(2025, 1, 5))
     with pytest.raises(ConflictError, match="competency expired"):
         request(
             line_store,
             pilot_ref="DRP0002",
             purpose="survey",
-            flight_date=date(2026, 9, 2),
+            flight_date=date(2024, 9, 2),
             fee_cents=0,
         )
     view = request(
@@ -178,7 +178,7 @@ def test_flight_lifecycle_and_envelope(line_store: Store) -> None:
             ACTOR,
             "DRF0001",
             outcome_note="done",
-            on=date(2026, 6, 5),
+            on=date(2024, 6, 5),
         )
     incident = incidents.report_incident(
         line_store,
@@ -305,25 +305,25 @@ def test_timetable_and_airspace_clashes(line_store: Store) -> None:
 def test_due_list_and_pilot_status(line_store: Store) -> None:
     setup_people(line_store)
     register_pilots(line_store)
-    stale = request(line_store, flight_date=date(2026, 6, 7))
-    approved = request(line_store, flight_date=date(2026, 6, 8), station_ref="BEX")
+    stale = request(line_store, flight_date=date(2024, 6, 7))
+    approved = request(line_store, flight_date=date(2024, 6, 8), station_ref="BEX")
     drones.approve_flight(
         line_store, ACTOR, approved["code"], approver_ref="SM01", on=BEFORE
     )
-    due = drones.due_list(line_store, on=date(2026, 6, 9))
+    due = drones.due_list(line_store, on=date(2024, 6, 9))
     assert due["stale_requested"] == [stale["code"]]
     assert due["approved_not_flown"] == [approved["code"]]
-    due = drones.due_list(line_store, on=date(2026, 8, 15), within_days=60)
+    due = drones.due_list(line_store, on=date(2024, 8, 15), within_days=60)
     assert due["competency_expiring"] == [
-        {"pilot": "DRP0002", "expires_on": "2026-09-01"}
+        {"pilot": "DRP0002", "expires_on": "2024-09-01"}
     ]
     assert due["insurance_expiring"] == []
-    due = drones.due_list(line_store, on=date(2026, 11, 15), within_days=60)
+    due = drones.due_list(line_store, on=date(2024, 11, 15), within_days=60)
     assert due["insurance_expiring"] == [
-        {"pilot": "DRP0001", "expires_on": "2026-12-31"}
+        {"pilot": "DRP0001", "expires_on": "2024-12-31"}
     ]
     # A pilot with a live flight cannot be suspended out from under it.
-    live = request(line_store, flight_date=date(2026, 6, 20))
+    live = request(line_store, flight_date=date(2024, 6, 20))
     with pytest.raises(ConflictError, match="live flights"):
         drones.set_pilot_status(
             line_store,
@@ -340,13 +340,13 @@ def test_due_list_and_pilot_status(line_store: Store) -> None:
         ACTOR,
         approved["code"],
         outcome_note="done",
-        on=date(2026, 6, 9),
+        on=date(2024, 6, 9),
     )
     view = drones.set_pilot_status(
         line_store, ACTOR, "DRP0001", "suspended", reason="under review", on=ON
     )
     assert view["status"] == "suspended"
     with pytest.raises(ConflictError, match="suspended"):
-        request(line_store, flight_date=date(2026, 6, 21), on=ON)
+        request(line_store, flight_date=date(2024, 6, 21), on=ON)
     with pytest.raises(ValidationError):
         drones.list_flights(line_store, status="airborne")

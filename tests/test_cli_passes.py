@@ -77,17 +77,17 @@ def test_pass_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--holder",
             "Sam Season",
             "--from",
-            "2026-06-06",
+            "2024-06-06",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["pass"]["code"] == "PAS0001"
-    assert payload["pass"]["valid_to"] == "2026-07-05"
+    assert payload["pass"]["valid_to"] == "2024-07-05"
     # Whole service leaves the zone: negative answer, exit 1.
-    assert run(db, *base, "use", "PAS0001", "2A01", "--on", "2026-06-06") == 1
+    assert run(db, *base, "use", "PAS0001", "2A01", "--on", "2024-06-06") == 1
     capsys.readouterr()
     assert (
         run(
@@ -97,7 +97,7 @@ def test_pass_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "PAS0001",
             "2A01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--board",
             "ALP",
             "--alight",
@@ -110,18 +110,18 @@ def test_pass_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     payload = json.loads(capsys.readouterr().out)
     assert payload["uses"][0]["service"] == "2A01"
     assert (
-        run(db, *base, "block", "PAS0001", "--reason", "lost", "--on", "2026-06-07")
+        run(db, *base, "block", "PAS0001", "--reason", "lost", "--on", "2024-06-07")
         == 0
     )
     capsys.readouterr()
-    assert run(db, *base, "replace", "PAS0001", "--on", "2026-06-07") == 0
+    assert run(db, *base, "replace", "PAS0001", "--on", "2024-06-07") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["pass"]["code"] == "PAS0002"
     assert payload["pass"]["replacement_fee_charged_cents"] == 1000
-    assert run(db, "--json", "pass", "expiring", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "pass", "expiring", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["expiring_count"] == 1
-    assert run(db, *base, "surrender", "PAS0002", "--on", "2026-06-21") == 0
+    assert run(db, *base, "surrender", "PAS0002", "--on", "2024-06-21") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["pass"]["unused_days"] == 14
     assert payload["pass"]["refund_cents"] == 9000 * 14 // 30 - 500
@@ -132,9 +132,9 @@ def test_pass_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "pass",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
@@ -143,5 +143,5 @@ def test_pass_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     # Human rendering and a missing actor (exit 2).
     assert run(db, "pass", "list") == 0
     assert "PAS0001" in capsys.readouterr().out
-    assert run(db, "--json", "pass", "sweep", "--on", "2026-08-01") == 2
+    assert run(db, "--json", "pass", "sweep", "--on", "2024-08-01") == 2
     capsys.readouterr()

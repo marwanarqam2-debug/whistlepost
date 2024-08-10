@@ -34,9 +34,9 @@ def setup_book(db: Path) -> None:
                 code,
                 role,
                 "--assessed",
-                "2026-01-01",
+                "2024-01-01",
                 "--expires",
-                "2027-06-01",
+                "2025-06-01",
             )
             == 0
         )
@@ -60,9 +60,9 @@ def setup_book(db: Path) -> None:
             "--tractive-effort-kn",
             "120.0",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--boiler-cert",
-            "2027-12-01",
+            "2025-12-01",
         )
         == 0
     )
@@ -84,7 +84,7 @@ def setup_book(db: Path) -> None:
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
         )
         == 0
     )
@@ -108,7 +108,7 @@ def add_wheelset(
         "--current-diameter",
         "900.0",
         "--acquired",
-        "2026-01-05",
+        "2024-01-05",
         "--location",
         "Wheel store road 2",
         "--purchase-cost",
@@ -116,7 +116,7 @@ def add_wheelset(
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
 
 
@@ -136,7 +136,7 @@ def measure_args(ref: str, **over: str) -> tuple[str, ...]:
     args: list[str] = ["wheelset", "measure", ref]
     for flag, value in values.items():
         args += [flag, value]
-    args += ["--by", "FT01", "--on", "2026-08-01"]
+    args += ["--by", "FT01", "--on", "2024-08-01"]
     return tuple(args)
 
 
@@ -154,7 +154,7 @@ def evidence(db: Path, capsys: pytest.CaptureFixture[str], ref: str) -> None:
         "--by",
         "FT01",
         "--on",
-        "2026-08-02",
+        "2024-08-02",
     )
     assert payload["method"] == "ultrasonic"
     payload = call(
@@ -172,7 +172,7 @@ def evidence(db: Path, capsys: pytest.CaptureFixture[str], ref: str) -> None:
         "--by",
         "FT01",
         "--on",
-        "2026-08-03",
+        "2024-08-03",
     )
     assert payload["clearance_margin_tenths"] == 15
 
@@ -205,7 +205,7 @@ def test_wheelset_book_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
     evidence(db, capsys, "WS0001")
     payload = call(
@@ -223,12 +223,12 @@ def test_wheelset_book_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
     assert payload["status"] == "fitted"
     assert payload["fitted_to"]["host_number"] == "7820"
     payload = call(
-        db, capsys, "wheelset", "host", "locomotive", "7820", "--on", "2026-09-01"
+        db, capsys, "wheelset", "host", "locomotive", "7820", "--on", "2024-09-01"
     )
     assert payload["all_fit"] is True
     assert payload["positions"][0]["wheelset"] == "WS0001"
@@ -245,7 +245,7 @@ def test_wheelset_book_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
         "--by",
         "FT01",
         "--on",
-        "2026-09-07",
+        "2024-09-07",
     )
     assert payload["odometer_m"] == 12500
     payload = call(
@@ -256,7 +256,7 @@ def test_wheelset_book_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
         "--status",
         "fitted",
         "--on",
-        "2026-09-07",
+        "2024-09-07",
     )
     assert payload["count"] == 1
     payload = call(
@@ -272,14 +272,14 @@ def test_wheelset_book_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
         "--by",
         "FT01",
         "--on",
-        "2026-09-08",
+        "2024-09-08",
     )
     assert payload["status"] == "spare"
     assert payload["assignment"]["run_m"] == 15000
     payload = call(db, capsys, "wheelset", "assignments", "--wheelset", "WS0001")
     assert payload["count"] == 1
     assert payload["assignments"][0]["open"] is False
-    payload = call(db, capsys, "wheelset", "history", "WS0001", "--on", "2026-09-08")
+    payload = call(db, capsys, "wheelset", "history", "WS0001", "--on", "2024-09-08")
     kinds = [e["kind"] for e in payload["events"]]
     assert "fitted" in kinds and "removed" in kinds
 
@@ -323,7 +323,7 @@ def test_measurement_restriction_and_turning_flow(
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
     payload = call(
         db,
@@ -340,7 +340,7 @@ def test_measurement_restriction_and_turning_flow(
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
     assert payload["code"] == "WST0001"
     payload = call(
@@ -352,7 +352,7 @@ def test_measurement_restriction_and_turning_flow(
         "--by",
         "FT02",
         "--on",
-        "2026-09-02",
+        "2024-09-02",
     )
     assert payload["before_diameter_tenths"] == 9000
     # A still-thin restored profile refuses completion.
@@ -374,7 +374,7 @@ def test_measurement_restriction_and_turning_flow(
         "--after-back",
         "1360.0",
         "--on",
-        "2026-09-03",
+        "2024-09-03",
     )
     payload = call(
         db,
@@ -395,12 +395,12 @@ def test_measurement_restriction_and_turning_flow(
         "--cost",
         "850.00",
         "--on",
-        "2026-09-03",
+        "2024-09-03",
     )
     assert payload["metal_removed"] == "6.0mm"
     assert payload["cost"] == "$850.00"
     assert payload["wheelset_status"] == "spare"
-    payload = call(db, capsys, "wheelset", "show", "WS0001", "--on", "2026-09-03")
+    payload = call(db, capsys, "wheelset", "show", "WS0001", "--on", "2024-09-03")
     assert payload["current_diameter_tenths"] == 8940
     assert payload["open_restrictions"] == []
     payload = call(db, capsys, "wheelset", "costs", "WS0001")
@@ -433,7 +433,7 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
     add_wheelset(db, capsys, "AX-200")
     evidence(db, capsys, "WS0002")
@@ -453,7 +453,7 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--by",
         "FT01",
         "--on",
-        "2026-09-10",
+        "2024-09-10",
     )
     assert payload["code"] == "WSW0001"
     assert payload["in_status"] == "fitted"
@@ -474,7 +474,7 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--by",
         "FT01",
         "--on",
-        "2026-09-12",
+        "2024-09-12",
     )
     assert payload["wheelset_status"] == "quarantined"
     # Condemn needs a station master and a different witness.
@@ -492,7 +492,7 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--witness",
         "SM01",
         "--on",
-        "2026-09-13",
+        "2024-09-13",
     )
     payload = call(
         db,
@@ -507,7 +507,7 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--witness",
         "FT01",
         "--on",
-        "2026-09-13",
+        "2024-09-13",
     )
     assert payload["code"] == "WSC0001"
     payload = call(
@@ -519,7 +519,7 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--method",
         "scrap_merchant",
         "--certificate",
-        "SCRAP-2026-44",
+        "SCRAP-2024-44",
         "--proceeds",
         "187.50",
         "--witness",
@@ -527,11 +527,11 @@ def test_axle_bearing_swap_and_condemn_flow(
         "--by",
         "FT01",
         "--on",
-        "2026-09-20",
+        "2024-09-20",
     )
     assert payload["status"] == "disposed"
     assert payload["proceeds"] == "$187.50"
-    payload = call(db, capsys, "wheelset", "show", "WS0001", "--on", "2026-09-20")
+    payload = call(db, capsys, "wheelset", "show", "WS0001", "--on", "2024-09-20")
     assert payload["status"] == "scrapped"
     payload = call(db, capsys, "wheelset", "condemnations", "--status", "disposed")
     assert payload["count"] == 1
@@ -569,24 +569,24 @@ def test_reports_and_input_errors(
         "--min-diameter",
         "850.0",
         "--acquired",
-        "2026-01-05",
+        "2024-01-05",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
-    payload = call(db, capsys, "wheelset", "due", "--on", "2026-09-01")
+    payload = call(db, capsys, "wheelset", "due", "--on", "2024-09-01")
     whats = {d["what"] for d in payload["due"]}
     assert whats == {"measurement", "axle_test", "bearing_exam"}
-    payload = call(db, capsys, "wheelset", "spare-cover", "--on", "2026-09-01")
+    payload = call(db, capsys, "wheelset", "spare-cover", "--on", "2024-09-01")
     coupled = [k for k in payload["kinds"] if k["kind"] == "coupled"][0]
     assert coupled["spare_unfit"] == 1
-    payload = call(db, capsys, "wheelset", "report", "--on", "2026-09-01")
+    payload = call(db, capsys, "wheelset", "report", "--on", "2024-09-01")
     assert payload["wheelsets"] == 1
     assert payload["by_status"] == {"spare": 1}
-    payload = call(db, capsys, "wheelset", "at-risk", "--on", "2026-09-01")
+    payload = call(db, capsys, "wheelset", "at-risk", "--on", "2024-09-01")
     assert payload["count"] == 0
     payload = call(db, capsys, "wheelset", "wear", "WS0001")
     assert payload["reason"] == "fewer than two measurements"
-    payload = call(db, capsys, "wheelset", "forecast", "WS0001", "--on", "2026-09-01")
+    payload = call(db, capsys, "wheelset", "forecast", "WS0001", "--on", "2024-09-01")
     assert payload["diameter_margin_tenths"] == 500
     # Manual restriction and clearance through the CLI.
     evidence(db, capsys, "WS0001")
@@ -605,7 +605,7 @@ def test_reports_and_input_errors(
         "--by",
         "FT01",
         "--on",
-        "2026-09-01",
+        "2024-09-01",
     )
     assert payload["wheelset_status"] == "restricted"
     payload = call(
@@ -619,7 +619,7 @@ def test_reports_and_input_errors(
         "--by",
         "FT02",
         "--on",
-        "2026-09-02",
+        "2024-09-02",
     )
     assert payload["wheelset_status"] == "spare"
     payload = call(
@@ -637,7 +637,7 @@ def test_reports_and_input_errors(
         "--by",
         "FT01",
         "--on",
-        "2026-09-02",
+        "2024-09-02",
     )
     assert payload["amount"] == "$225.00"
     payload = call(
@@ -650,7 +650,7 @@ def test_reports_and_input_errors(
         "--by",
         "FT01",
         "--on",
-        "2026-09-02",
+        "2024-09-02",
     )
     assert payload["location"] == "Road 4"
     payload = call(
@@ -666,11 +666,11 @@ def test_reports_and_input_errors(
         "--by",
         "FT01",
         "--on",
-        "2026-09-02",
+        "2024-09-02",
     )
     assert payload["flange_thickness_min_tenths"] == 230
     # Non-JSON rendering answers too.
-    assert run(db, *ACTOR, "wheelset", "list", "--on", "2026-09-02") == 0
+    assert run(db, *ACTOR, "wheelset", "list", "--on", "2024-09-02") == 0
     capsys.readouterr()
-    assert run(db, *ACTOR, "wheelset", "report", "--on", "2026-09-02") == 0
+    assert run(db, *ACTOR, "wheelset", "report", "--on", "2024-09-02") == 0
     capsys.readouterr()

@@ -19,9 +19,9 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "ST01",
             "signalling_technician",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
         ("person", "add", "SM01", "Sam Signalman"),
     )
@@ -67,7 +67,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--spare-pairs",
             "1",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
@@ -85,7 +85,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "ALP",
             "BEX",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -108,7 +108,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--battery-tenths",
             "120",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -124,7 +124,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "BEX",
             "ALP",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -147,7 +147,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--by",
             "SM01",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
@@ -167,7 +167,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--reason",
             "renewed",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 1
     )
@@ -187,7 +187,7 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--cost-cents",
             "12000",
             "--on",
-            "2026-06-08",
+            "2024-06-08",
         )
         == 0
     )
@@ -195,12 +195,12 @@ def test_telegraph_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     assert payload["fault"]["status"] == "restored"
     assert payload["reliable"] is True
 
-    assert run(db, "--json", "telegraph", "list", "--on", "2026-06-08") == 0
+    assert run(db, "--json", "telegraph", "list", "--on", "2024-06-08") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 1
-    assert run(db, "--json", "telegraph", "due", "--on", "2026-06-08") == 0
+    assert run(db, "--json", "telegraph", "due", "--on", "2024-06-08") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["open_faults"] == []
-    assert run(db, "--json", "telegraph", "report", "--on", "2026-06-08") == 0
+    assert run(db, "--json", "telegraph", "report", "--on", "2024-06-08") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["circuits"] == 1
     assert payload["restoration_cost_cents"] == 12000

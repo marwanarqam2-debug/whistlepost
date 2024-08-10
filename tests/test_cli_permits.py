@@ -37,9 +37,9 @@ def test_permit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--instructor",
             "INS",
             "--date",
-            "2026-05-01",
+            "2024-05-01",
             "--on",
-            "2026-05-01",
+            "2024-05-01",
         )
         == 0
     )
@@ -56,7 +56,7 @@ def test_permit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--kind",
             "day",
             "--from",
-            "2026-06-13",
+            "2024-06-13",
             "--section",
             "S1",
         )
@@ -74,7 +74,7 @@ def test_permit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--amount",
             "15.00",
             "--on",
-            "2026-05-02",
+            "2024-05-02",
         )
         == 0
     )
@@ -89,7 +89,7 @@ def test_permit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--section",
             "S1",
             "--on",
-            "2026-06-13",
+            "2024-06-13",
         )
         == 0
     )
@@ -97,9 +97,9 @@ def test_permit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     assert payload["allowed"] is True
     assert run(db, "permit", "list", "--status", "active") == 0
     capsys.readouterr()
-    assert run(db, "permit", "expiring", "--on", "2026-06-01") == 0
+    assert run(db, "permit", "expiring", "--on", "2024-06-01") == 0
     capsys.readouterr()
     assert (
-        run(db, "permit", "report", "--from", "2026-06-01", "--to", "2026-06-30") == 0
+        run(db, "permit", "report", "--from", "2024-06-01", "--to", "2024-06-30") == 0
     )
     capsys.readouterr()

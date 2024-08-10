@@ -9,7 +9,7 @@ from whistlepost import line, stock, trains
 from whistlepost.errors import ConflictError, TransitionError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def test_inspection_fail_restricts_and_pass_reopens(line_store: Store) -> None:
@@ -22,7 +22,7 @@ def test_inspection_fail_restricts_and_pass_reopens(line_store: Store) -> None:
         inspected_on=ON,
         notes="broken rail joint",
     )
-    assert view["next_due"] == "2026-08-30"  # 90-day track cycle
+    assert view["next_due"] == "2024-08-30"  # 90-day track cycle
     assert line.show_section(line_store, "S1")["status"] == "restricted"
     infra.record_inspection(
         line_store, ACTOR, kind="track", result="pass", section="S1", inspected_on=ON
@@ -42,7 +42,7 @@ def test_safety_finding_blocks_reopen(line_store: Store) -> None:
     finding = infra.add_finding(
         line_store, ACTOR, view["id"], title="signal wire frayed", severity="safety"
     )
-    assert finding["due_on"] == "2026-06-08"  # safety: 7 days
+    assert finding["due_on"] == "2024-06-08"  # safety: 7 days
     assert line.show_section(line_store, "S2")["status"] == "restricted"
     infra.record_inspection(
         line_store,
@@ -111,7 +111,7 @@ def test_inspection_validation(line_store: Store) -> None:
         inspected_on=ON,
     )
     assert station_view["target_kind"] == "station"
-    assert station_view["next_due"] == "2027-06-01"  # 365-day structure cycle
+    assert station_view["next_due"] == "2025-06-01"  # 365-day structure cycle
     assert len(infra.list_inspections(line_store, kind="structure")) == 1
     assert infra.show_inspection(line_store, station_view["id"])["result"] == "pass"
 
@@ -127,7 +127,7 @@ def test_due_inspections(line_store: Store) -> None:
         kind="track",
         result="pass",
         section="S1",
-        inspected_on=date(2026, 1, 1),
+        inspected_on=date(2024, 1, 1),
     )
     due = infra.due_inspections(line_store, on=ON)
     track_s1 = [d for d in due if d["target"] == "S1" and d["kind"] == "track"]
@@ -155,7 +155,7 @@ def _service(line_store: Store) -> None:
         weight_kg=24000,
         length_m=17,
         brake_type="vacuum",
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
     )
     stock.set_locomotive_status(line_store, ACTOR, "7802", "operational", on=ON)
     stock.set_vehicle_status(line_store, ACTOR, "C1", "operational", on=ON)
@@ -260,7 +260,7 @@ def test_findings_and_report(line_store: Store) -> None:
         kind="vegetation",
         result="advisory",
         section="S1",
-        inspected_on=date(2026, 1, 1),
+        inspected_on=date(2024, 1, 1),
     )
     infra.add_finding(
         line_store, ACTOR, view["id"], title="buddleia in the cess", severity="minor"

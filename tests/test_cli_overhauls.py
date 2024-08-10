@@ -30,9 +30,9 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--tractive-effort-kn",
             "85",
             "--boiler-cert",
-            "2027-03-31",
+            "2025-03-31",
             "--exam-due",
-            "2026-12-01",
+            "2024-12-01",
             "--home",
             "ALP",
         )
@@ -55,7 +55,7 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--budget",
             "45000.00",
             "--target",
-            "2027-03-31",
+            "2025-03-31",
         )
         == 0
     )
@@ -77,7 +77,7 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         == 0
     )
     assert (
-        run(db, *actor, "overhaul", "status", "OVP0001", "active", "--on", "2026-06-06")
+        run(db, *actor, "overhaul", "status", "OVP0001", "active", "--on", "2024-06-06")
         == 0
     )
     capsys.readouterr()
@@ -96,7 +96,7 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--amount",
             "1200.50",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
@@ -113,7 +113,7 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             str(milestone_id),
             "done",
             "--on",
-            "2026-07-01",
+            "2024-07-01",
         )
         == 0
     )
@@ -126,12 +126,12 @@ def test_overhaul_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "OVP0001",
             "completed",
             "--on",
-            "2026-08-01",
+            "2024-08-01",
         )
         == 0
     )
     capsys.readouterr()
     assert run(db, "--json", "overhaul", "list", "--status", "completed") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 1
-    assert run(db, "--json", "overhaul", "report", "--on", "2026-08-02") == 0
+    assert run(db, "--json", "overhaul", "report", "--on", "2024-08-02") == 0
     assert json.loads(capsys.readouterr().out)["completed"] == 1

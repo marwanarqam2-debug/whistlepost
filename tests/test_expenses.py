@@ -7,16 +7,16 @@ from whistlepost import crew, expenses, shifts
 from whistlepost.errors import ConflictError, TransitionError, ValidationError
 from whistlepost.store import Store
 
-DAY = date(2026, 6, 13)  # a Saturday
+DAY = date(2024, 6, 13)  # a Saturday
 TREASURER = "T. Treasurer"
 
 
 def people(store: Store) -> None:
     crew.add_person(
-        store, ACTOR, code="ANN", name="Ann Volunteer", joined_on=date(2025, 1, 1)
+        store, ACTOR, code="ANN", name="Ann Volunteer", joined_on=date(2023, 1, 1)
     )
     crew.add_person(
-        store, ACTOR, code="BEN", name="Ben Volunteer", joined_on=date(2025, 1, 1)
+        store, ACTOR, code="BEN", name="Ben Volunteer", joined_on=date(2023, 1, 1)
     )
 
 
@@ -142,8 +142,8 @@ def test_duplicate_and_monthly_cap(line_store: Store) -> None:
         category="meals",
         miles_x10=None,
         amount_cents=1500,
-        incurred_on=date(2026, 7, 1),
-        submitted_on=date(2026, 7, 2),
+        incurred_on=date(2024, 7, 1),
+        submitted_on=date(2024, 7, 2),
     )
     assert july["status"] == "submitted"
 
@@ -204,7 +204,7 @@ def test_due_and_report(line_store: Store) -> None:
         line_store, TREASURER, other["code"], on=DAY + timedelta(days=31)
     )
     report = expenses.expense_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30)
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30)
     )
     assert report["claims"] == 2
     assert report["claimed_cents"] == 1103 + 1200

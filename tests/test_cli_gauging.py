@@ -46,9 +46,9 @@ def setup_line(db: Path) -> None:
             "EX01",
             "structures_examiner",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "MS01", "Moe Measurer"),
         ("person", "add", "DR01", "Dan Driver"),
@@ -58,9 +58,9 @@ def setup_line(db: Path) -> None:
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SH01", "Sam Shedhand"),
         (
@@ -80,11 +80,11 @@ def setup_line(db: Path) -> None:
             "--tractive-effort-kn",
             "120",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--boiler-cert",
-            "2027-12-01",
+            "2025-12-01",
         ),
-        ("locomotive", "status", "7820", "operational", "--on", "2026-08-01"),
+        ("locomotive", "status", "7820", "operational", "--on", "2024-08-01"),
         (
             "vehicle",
             "add",
@@ -98,11 +98,11 @@ def setup_line(db: Path) -> None:
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--seats",
             "48",
         ),
-        ("vehicle", "status", "C1", "operational", "--on", "2026-08-01"),
+        ("vehicle", "status", "C1", "operational", "--on", "2024-08-01"),
     )
     for args in setup:
         assert run(db, *ACTOR, *args) == 0, args
@@ -129,7 +129,7 @@ def profile_args() -> tuple[str, ...]:
         "--point",
         "3800:900",
         "--at",
-        "2026-09-01T09:00",
+        "2024-09-01T09:00",
     )
 
 
@@ -156,7 +156,7 @@ def survey_args() -> tuple[str, ...]:
         "--by",
         "MS01",
         "--at",
-        "2026-09-02T09:00",
+        "2024-09-02T09:00",
     )
 
 
@@ -192,7 +192,7 @@ def test_gauging_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
             "--by",
             "MS01",
             "--at",
-            "2026-09-01T10:00",
+            "2024-09-01T10:00",
         )
         == 1
     )
@@ -206,7 +206,7 @@ def test_gauging_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--by",
         "EX01",
         "--at",
-        "2026-09-01T11:00",
+        "2024-09-01T11:00",
     )
     assert payload["status"] == "active"
 
@@ -224,7 +224,7 @@ def test_gauging_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--locomotive",
         "7820",
         "--on",
-        "2026-09-03",
+        "2024-09-03",
     )
     assert payload["cleared"] is False
 
@@ -238,7 +238,7 @@ def test_gauging_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--by",
         "EX01",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
     assert payload["code"] == "GAS0001"
     assert payload["verdict"] == "clear"
@@ -255,7 +255,7 @@ def test_gauging_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--locomotive",
         "7820",
         "--on",
-        "2026-09-04",
+        "2024-09-04",
     )
     assert payload["cleared"] is True
     assert payload["max_speed_kmh"] == 40
@@ -271,7 +271,7 @@ def test_gauging_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--locomotive",
         "7820",
         "--on",
-        "2026-09-04",
+        "2024-09-04",
     )
     assert payload["cleared"] is False
     assert payload["blocked_sections"] == ["S2"]
@@ -295,7 +295,7 @@ def test_gauging_restriction_and_track_work(
         "--by",
         "EX01",
         "--at",
-        "2026-09-01T11:00",
+        "2024-09-01T11:00",
     )
     call(db, capsys, *survey_args())
     call(
@@ -308,7 +308,7 @@ def test_gauging_restriction_and_track_work(
         "--by",
         "EX01",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
 
     payload = call(
@@ -328,7 +328,7 @@ def test_gauging_restriction_and_track_work(
         "--by",
         "EX01",
         "--at",
-        "2026-09-04T09:00",
+        "2024-09-04T09:00",
     )
     assert payload["code"] == "GRS0001"
     payload = call(
@@ -340,7 +340,7 @@ def test_gauging_restriction_and_track_work(
         "--locomotive",
         "7820",
         "--on",
-        "2026-09-05",
+        "2024-09-05",
     )
     assert payload["max_speed_kmh"] == 15
     payload = call(db, capsys, "gauging", "restrictions", "--status", "active")
@@ -356,7 +356,7 @@ def test_gauging_restriction_and_track_work(
         "--by",
         "EX01",
         "--at",
-        "2026-09-06T09:00",
+        "2024-09-06T09:00",
     )
     assert payload["status"] == "lifted"
 
@@ -374,10 +374,10 @@ def test_gauging_restriction_and_track_work(
         "--by",
         "SH01",
         "--at",
-        "2026-09-10T09:00",
+        "2024-09-10T09:00",
     )
     assert payload["assessments_staled"] == 1
-    assert payload["resurvey_due_on"] == "2026-09-24"
+    assert payload["resurvey_due_on"] == "2024-09-24"
     payload = call(
         db,
         capsys,
@@ -387,15 +387,15 @@ def test_gauging_restriction_and_track_work(
         "--locomotive",
         "7820",
         "--on",
-        "2026-09-11",
+        "2024-09-11",
     )
     assert payload["cleared"] is False
     assert "stale" in payload["reasons"][0]
-    payload = call(db, capsys, "gauging", "due", "--on", "2026-09-25")
+    payload = call(db, capsys, "gauging", "due", "--on", "2024-09-25")
     assert payload["overdue_count"] == 1
     assert payload["stale_assessment_count"] == 1
     payload = call(
-        db, capsys, "gauging", "clearances", "--overdue", "--on", "2026-09-25"
+        db, capsys, "gauging", "clearances", "--overdue", "--on", "2024-09-25"
     )
     assert payload["count"] == 1
 
@@ -416,7 +416,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--by",
         "EX01",
         "--at",
-        "2026-09-01T11:00",
+        "2024-09-01T11:00",
     )
     call(db, capsys, *survey_args())
     call(
@@ -429,7 +429,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--by",
         "EX01",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
 
     # A frame narrower than the envelope is refused, exit 1.
@@ -445,7 +445,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--profile",
             "GPR0001",
             "--for",
-            "2026-09-08",
+            "2024-09-08",
             "--by",
             "SH01",
             "--lead",
@@ -455,7 +455,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--frame-height-mm",
             "3900",
             "--at",
-            "2026-09-07T09:00",
+            "2024-09-07T09:00",
         )
         == 1
     )
@@ -471,7 +471,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--profile",
         "GPR0001",
         "--for",
-        "2026-09-08",
+        "2024-09-08",
         "--by",
         "SH01",
         "--lead",
@@ -481,7 +481,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--frame-height-mm",
         "3900",
         "--at",
-        "2026-09-07T09:00",
+        "2024-09-07T09:00",
     )
     assert payload["code"] == "GRN0001"
     payload = call(
@@ -493,7 +493,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--by",
         "DR01",
         "--at",
-        "2026-09-08T08:00",
+        "2024-09-08T08:00",
     )
     assert payload["status"] == "running"
 
@@ -514,7 +514,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--clearance",
         "GCL0001",
         "--at",
-        "2026-09-08T09:00",
+        "2024-09-08T09:00",
     )
     assert payload["finding"]["severity"] == "critical"
     assert payload["invalidated_clearance"] == "GCL0001"
@@ -533,7 +533,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--distance-m",
             "6400",
             "--at",
-            "2026-09-08T12:00",
+            "2024-09-08T12:00",
         )
         == 1
     )
@@ -551,7 +551,7 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--distance-m",
         "2000",
         "--at",
-        "2026-09-08T12:00",
+        "2024-09-08T12:00",
     )
     assert payload["status"] == "aborted"
     assert finding_code == "GFD0001"
@@ -569,14 +569,14 @@ def test_gauging_run_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "--rate",
         "20.00",
         "--at",
-        "2026-09-08T13:00",
+        "2024-09-08T13:00",
     )
     assert payload["costs"]["labour_cents"] == 3000
     payload = call(db, capsys, "gauging", "costs", "GRN0001")
     assert payload["total"] == "$30.00"
     payload = call(db, capsys, "gauging", "run-show", "GRN0001")
     assert payload["findings"][0]["code"] == "GFD0001"
-    payload = call(db, capsys, "gauging", "report", "--on", "2026-09-09")
+    payload = call(db, capsys, "gauging", "report", "--on", "2024-09-09")
     assert payload["runs"] == 1
     assert payload["invalidated_clearances"] == 1
     assert payload["open_critical_findings"] == 1
@@ -627,7 +627,7 @@ def test_gauging_lists_and_shows(
         "--by",
         "EX01",
         "--at",
-        "2026-09-01T11:00",
+        "2024-09-01T11:00",
     )
     call(db, capsys, *survey_args())
     payload = call(db, capsys, "gauging", "clearance-show", "GCL0001")
@@ -642,7 +642,7 @@ def test_gauging_lists_and_shows(
         "--by",
         "EX01",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
     payload = call(db, capsys, "gauging", "assessments", "--verdict", "clear")
     assert payload["count"] == 1
@@ -654,5 +654,5 @@ def test_gauging_lists_and_shows(
     assert run(db, *ACTOR, "gauging", "profile-show", "GPR9999") == 2
     capsys.readouterr()
     # Human rendering works without --json.
-    assert run(db, "gauging", "report", "--on", "2026-09-04") == 0
+    assert run(db, "gauging", "report", "--on", "2024-09-04") == 0
     assert "active_profiles" in capsys.readouterr().out

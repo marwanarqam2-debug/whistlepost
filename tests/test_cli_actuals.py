@@ -45,9 +45,9 @@ def test_actual_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "actual",
             "missing",
             "--from",
-            "2026-06-06",
+            "2024-06-06",
             "--to",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -60,7 +60,7 @@ def test_actual_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "record",
             "2A01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--depart",
             "09:10",
             "--arrive",
@@ -77,7 +77,7 @@ def test_actual_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "delay-add",
             "2A01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--minutes",
             "10",
             "--cause",
@@ -88,7 +88,7 @@ def test_actual_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "actual", "delays", "2A01", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "actual", "delays", "2A01", "--on", "2024-06-06") == 0
     assert len(json.loads(capsys.readouterr().out)["delays"]) == 1
     assert (
         run(
@@ -97,9 +97,9 @@ def test_actual_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "actual",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
@@ -113,7 +113,7 @@ def test_actual_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "record",
             "2A01",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--depart",
             "09:00",
             "--arrive",

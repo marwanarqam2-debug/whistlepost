@@ -30,7 +30,7 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--stored-at",
             "CIN",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -49,7 +49,7 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--description",
             "canvas satchel brass buckles",
             "--lost-on",
-            "2026-06-06",
+            "2024-06-06",
             "--station",
             "CIN",
         )
@@ -70,7 +70,7 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--method",
             "charity",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 1
     )
@@ -86,7 +86,7 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--id-type",
             "driving_licence",
             "--on",
-            "2026-06-09",
+            "2024-06-09",
             "--enquiry",
             "ENQ0001",
         )
@@ -109,12 +109,12 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--stored-at",
             "ALP",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "lost", "due", "--on", "2026-06-09") == 0
+    assert run(db, "--json", "lost", "due", "--on", "2024-06-09") == 0
     payload = json.loads(capsys.readouterr().out)
     assert [d["code"] for d in payload["due"]] == ["LOST0002"]
     assert (
@@ -126,7 +126,7 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--method",
             "destroyed",
             "--on",
-            "2026-06-09",
+            "2024-06-09",
         )
         == 0
     )
@@ -138,9 +138,9 @@ def test_lost_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "lost",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )

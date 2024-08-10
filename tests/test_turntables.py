@@ -7,7 +7,7 @@ from whistlepost import crew, stock, turntables
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_world(store: Store) -> None:
@@ -19,8 +19,8 @@ def setup_world(store: Store) -> None:
         ACTOR,
         "SHU01",
         role="shunter",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     # 72t steam locomotive, 18.2m with tender as presented.
     stock.add_locomotive(
@@ -33,8 +33,8 @@ def setup_world(store: Store) -> None:
         max_trailing_kg=300_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=1200,
-        boiler_cert_expires=date(2027, 1, 1),
-        exam_due=date(2027, 1, 1),
+        boiler_cert_expires=date(2025, 1, 1),
+        exam_due=date(2025, 1, 1),
         home_station="ALP",
     )
     # A heavier, longer engine for the fit rules.
@@ -48,8 +48,8 @@ def setup_world(store: Store) -> None:
         max_trailing_kg=400_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=1500,
-        boiler_cert_expires=date(2027, 1, 1),
-        exam_due=date(2027, 1, 1),
+        boiler_cert_expires=date(2025, 1, 1),
+        exam_due=date(2025, 1, 1),
         home_station="ALP",
     )
 
@@ -143,9 +143,9 @@ def test_fitness_is_derived_from_inspections(line_store: Store):
     pass_inspection(line_store, "TT-ALP")
     view = turntables.show_table(line_store, "TT-ALP", on=ON)
     assert view["fit"] is True
-    assert view["inspection_due_on"] == "2026-12-05"
+    assert view["inspection_due_on"] == "2024-12-05"
     # Half a year later the inspection has lapsed.
-    view = turntables.show_table(line_store, "TT-ALP", on=date(2026, 12, 20))
+    view = turntables.show_table(line_store, "TT-ALP", on=date(2024, 12, 20))
     assert view["fit"] is False
     assert any("fell due" in reason for reason in view["fitness_reasons"])
     # Passing with defects needs the defects named, but stays fit.
@@ -297,7 +297,7 @@ def test_failed_inspection_defects_and_proving(line_store: Store):
     )
     assert view["status"] == "out_of_service"
     assert view["open_defects"][0]["severity"] == "major"
-    assert view["open_defects"][0]["due_on"] == "2026-06-20"
+    assert view["open_defects"][0]["due_on"] == "2024-06-20"
     assert view["fit"] is False
     with pytest.raises(ConflictError, match="not fit to turn"):
         turntables.turn_locomotive(
@@ -318,7 +318,7 @@ def test_failed_inspection_defects_and_proving(line_store: Store):
         by_ref="FIT01",
         remedy_note="casting stitched and load-tested",
         cost_cents=250_000,
-        on=date(2026, 6, 12),
+        on=date(2024, 6, 12),
     )
     # Repaired is not proved: still out until an inspection passes.
     assert view["status"] == "out_of_service"
@@ -329,7 +329,7 @@ def test_failed_inspection_defects_and_proving(line_store: Store):
         "TT-ALP",
         by_ref="FIT01",
         verdict="pass",
-        on=date(2026, 6, 12),
+        on=date(2024, 6, 12),
     )
     assert view["status"] == "in_service"
     assert view["fit"] is True
@@ -340,7 +340,7 @@ def test_failed_inspection_defects_and_proving(line_store: Store):
             defect_code,
             by_ref="FIT01",
             remedy_note="again",
-            on=date(2026, 6, 13),
+            on=date(2024, 6, 13),
         )
 
 
@@ -359,7 +359,7 @@ def test_minor_defect_does_not_stop_the_table(line_store: Store):
     )
     assert view["status"] == "in_service"
     assert view["fit"] is True
-    assert view["open_defects"][0]["due_on"] == "2026-08-05"
+    assert view["open_defects"][0]["due_on"] == "2024-08-05"
     # A critical defect takes it out at once.
     view = turntables.report_defect(
         line_store,
@@ -385,7 +385,7 @@ def test_lockout_blocks_and_releases(line_store: Store):
         by_ref="FIT01",
         reason="pit drained for centre bearing renewal",
         starts_on=ON,
-        ends_on=date(2026, 6, 20),
+        ends_on=date(2024, 6, 20),
     )
     assert view["fit"] is False
     assert view["lockout"]["reason"].startswith("pit drained")
@@ -397,7 +397,7 @@ def test_lockout_blocks_and_releases(line_store: Store):
             "TT-ALP",
             by_ref="FIT01",
             reason="second job",
-            starts_on=date(2026, 6, 10),
+            starts_on=date(2024, 6, 10),
         )
     with pytest.raises(ConflictError, match="not fit to turn"):
         turntables.turn_locomotive(
@@ -408,19 +408,19 @@ def test_lockout_blocks_and_releases(line_store: Store):
             operator_ref="SHU01",
             loco_length_mm=18_200,
             wind_kmh=10,
-            on=date(2026, 6, 10),
+            on=date(2024, 6, 10),
         )
     # After the planned end the table is usable again even unreleased;
     # releasing early names who did it.
-    view = turntables.show_table(line_store, "TT-ALP", on=date(2026, 6, 21))
+    view = turntables.show_table(line_store, "TT-ALP", on=date(2024, 6, 21))
     assert view["lockout"] is None
     view = turntables.release_lockout(
-        line_store, ACTOR, lockout_code, by_ref="FIT01", on=date(2026, 6, 15)
+        line_store, ACTOR, lockout_code, by_ref="FIT01", on=date(2024, 6, 15)
     )
     assert view["fit"] is True
     with pytest.raises(ConflictError, match="was released"):
         turntables.release_lockout(
-            line_store, ACTOR, lockout_code, by_ref="FIT01", on=date(2026, 6, 16)
+            line_store, ACTOR, lockout_code, by_ref="FIT01", on=date(2024, 6, 16)
         )
 
 

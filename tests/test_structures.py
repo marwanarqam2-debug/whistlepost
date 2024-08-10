@@ -7,7 +7,7 @@ from whistlepost import crew, structures
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_people(store: Store) -> None:
@@ -22,7 +22,7 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "EX01",
         role="structures_examiner",
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=date(2028, 1, 1),
     )
 
@@ -103,7 +103,7 @@ def test_exam_clocks_and_competency(line_store: Store) -> None:
         on=ON,
     )
     assert general["exam"]["verdict"] == "advisory"
-    assert general["next_exams_due"]["general"] == "2027-06-06"
+    assert general["next_exams_due"]["general"] == "2025-06-06"
     # The principal clock still runs from registration: overdue.
     assert general["overdue_exams"] == ["principal", "scour"]
     principal = structures.record_exam(
@@ -153,7 +153,7 @@ def test_defects_derive_restrictions_and_works_close_them(
         reported_by_ref="PW01",
         on=ON,
     )
-    assert minor["defect"]["due_on"] == "2027-06-06"
+    assert minor["defect"]["due_on"] == "2025-06-06"
     assert minor["effective_speed_kmh"] == 25
     assert minor["effective_axle_kg"] == 20000
     major = structures.raise_defect(
@@ -177,7 +177,7 @@ def test_defects_derive_restrictions_and_works_close_them(
         ACTOR,
         "BR1",
         description="Rock armour to pier",
-        planned_on=date(2026, 6, 20),
+        planned_on=date(2024, 6, 20),
         defect_ref=major["defect"]["code"],
         contractor="Riverworks Ltd",
     )
@@ -187,7 +187,7 @@ def test_defects_derive_restrictions_and_works_close_them(
             ACTOR,
             "BR1",
             description="Again",
-            planned_on=date(2026, 6, 21),
+            planned_on=date(2024, 6, 21),
             defect_ref=major["defect"]["code"],
             lead_ref="PW01",
         )
@@ -197,7 +197,7 @@ def test_defects_derive_restrictions_and_works_close_them(
         work["work"]["code"],
         completed_by_ref="SM01",
         cost_cents=450000,
-        on=date(2026, 6, 22),
+        on=date(2024, 6, 22),
         note="Armour placed",
     )
     assert done["work"]["closed_defect"] == major["defect"]["code"]
@@ -248,12 +248,12 @@ def test_critical_defect_closes_and_blocks_reopening(
         ACTOR,
         work["work"]["code"],
         completed_by_ref="PW01",
-        on=date(2026, 7, 1),
+        on=date(2024, 7, 1),
     )
     reopened = structures.set_status(
-        line_store, ACTOR, "BR1", "active", on=date(2026, 7, 2)
+        line_store, ACTOR, "BR1", "active", on=date(2024, 7, 2)
     )
     assert reopened["closed_to_traffic"] is False
-    due = structures.due_list(line_store, on=date(2027, 7, 1))
+    due = structures.due_list(line_store, on=date(2025, 7, 1))
     assert due["never_examined"] == ["BR1"]
     assert due["overdue_exams"][0]["structure"] == "BR1"

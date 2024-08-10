@@ -7,8 +7,8 @@ from whistlepost import crew, infrastructure, patrols
 from whistlepost.errors import ConflictError, TransitionError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-ANCHOR = date(2026, 6, 6)  # first weekly due date for route one
+ON = date(2024, 6, 1)
+ANCHOR = date(2024, 6, 6)  # first weekly due date for route one
 
 
 def setup_people(store: Store) -> None:
@@ -18,8 +18,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "EX01",
         role="structures_examiner",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="SH01", name="Sid Shunter")
     crew.grant_competency(
@@ -27,8 +27,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "SH01",
         role="shunter",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="SM01", name="May Master")
     crew.grant_competency(
@@ -36,8 +36,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "SM01",
         role="station_master",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2026, 6, 12),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2024, 6, 12),
     )
     crew.add_person(store, ACTOR, code="DR01", name="Dan Driver")
     crew.grant_competency(
@@ -45,8 +45,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "DR01",
         role="driver",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
 
 
@@ -90,7 +90,7 @@ def test_route_rules_and_due_dates(line_store: Store) -> None:
     view = add_route(line_store)
     assert view["code"] == "PRTE0001"
     assert view["length_m"] == 6400 and view["expected_minutes"] == 128
-    assert view["next_due_on"] == "2026-06-06" and view["due"] is False
+    assert view["next_due_on"] == "2024-06-06" and view["due"] is False
     # Same ground on an overlapping side is already owned.
     with pytest.raises(ConflictError, match="already patrols"):
         add_route(
@@ -125,7 +125,7 @@ def test_route_rules_and_due_dates(line_store: Store) -> None:
         to_chainage_m=5500,
         side="up",
         frequency="monthly",
-        anchor_on=date(2026, 1, 31),
+        anchor_on=date(2024, 1, 31),
     )
     other = add_route(
         line_store,
@@ -141,27 +141,27 @@ def test_route_rules_and_due_dates(line_store: Store) -> None:
     dates = patrols.due_dates(
         line_store,
         "PRTE0001",
-        from_on=date(2026, 6, 1),
-        to_on=date(2026, 7, 4),
+        from_on=date(2024, 6, 1),
+        to_on=date(2024, 7, 4),
     )
     assert dates["due_dates"] == [
-        "2026-06-06",
-        "2026-06-13",
-        "2026-06-20",
-        "2026-06-27",
-        "2026-07-04",
+        "2024-06-06",
+        "2024-06-13",
+        "2024-06-20",
+        "2024-06-27",
+        "2024-07-04",
     ]
     # Monthly from 31 January clamps February, then returns to month end.
     monthly = patrols.due_dates(
         line_store,
         "PRTE0002",
-        from_on=date(2026, 2, 1),
-        to_on=date(2026, 4, 30),
+        from_on=date(2024, 2, 1),
+        to_on=date(2024, 4, 30),
     )
-    assert monthly["due_dates"] == ["2026-02-28", "2026-03-31", "2026-04-30"]
+    assert monthly["due_dates"] == ["2024-02-28", "2024-03-31", "2024-04-30"]
     # Due on the day, overdue only once the two grace days run out.
     assert patrols.show_route(line_store, "PRTE0001", on=ANCHOR)["due"]
-    late = patrols.show_route(line_store, "PRTE0001", on=date(2026, 6, 9))
+    late = patrols.show_route(line_store, "PRTE0001", on=date(2024, 6, 9))
     assert late["overdue"] is True and late["days_overdue"] == 1
     rows = patrols.list_routes(line_store, section_ref="S2", on=ON)
     assert [r["code"] for r in rows] == ["PRTE0002", "PRTE0003"]
@@ -180,7 +180,7 @@ def test_scheduling_rules(line_store: Store) -> None:
         to_chainage_m=5500,
         side="up",
         frequency="monthly",
-        anchor_on=date(2026, 6, 15),
+        anchor_on=date(2024, 6, 15),
     )
     view = schedule(line_store)
     assert view["code"] == "PTRL0001"
@@ -193,34 +193,34 @@ def test_scheduling_rules(line_store: Store) -> None:
         schedule(line_store, "PRTE0002", start_min=600)
     # A driver holds no lineside competency; May's ran out on the 12th.
     with pytest.raises(ConflictError, match="holds no patrol competency"):
-        schedule(line_store, "PRTE0002", person_ref="DR01", patrol_on=date(2026, 6, 13))
-    with pytest.raises(ConflictError, match="expired 2026-06-12"):
-        schedule(line_store, "PRTE0002", person_ref="SM01", patrol_on=date(2026, 6, 13))
+        schedule(line_store, "PRTE0002", person_ref="DR01", patrol_on=date(2024, 6, 13))
+    with pytest.raises(ConflictError, match="expired 2024-06-12"):
+        schedule(line_store, "PRTE0002", person_ref="SM01", patrol_on=date(2024, 6, 13))
     with pytest.raises(ValidationError, match="in the past"):
-        schedule(line_store, patrol_on=date(2026, 5, 30))
+        schedule(line_store, patrol_on=date(2024, 5, 30))
     with pytest.raises(ValidationError, match="not a patrol"):
-        schedule(line_store, patrol_on=date(2026, 6, 20), start_min=540, end_min=580)
+        schedule(line_store, patrol_on=date(2024, 6, 20), start_min=540, end_min=580)
     infrastructure.plan_possession(
         line_store,
         ACTOR,
         section="S1",
-        on=date(2026, 6, 13),
+        on=date(2024, 6, 13),
         starts_min=540,
         ends_min=700,
         reason="rail renewal",
     )
     with pytest.raises(ConflictError, match="under possession"):
-        schedule(line_store, patrol_on=date(2026, 6, 13), start_min=600)
+        schedule(line_store, patrol_on=date(2024, 6, 13), start_min=600)
     crew.add_unavailability(
         line_store,
         ACTOR,
         "SH01",
-        from_date=date(2026, 6, 20),
-        to_date=date(2026, 6, 21),
+        from_date=date(2024, 6, 20),
+        to_date=date(2024, 6, 21),
         reason="holiday",
     )
     with pytest.raises(ConflictError, match="unavailable"):
-        schedule(line_store, person_ref="SH01", patrol_on=date(2026, 6, 20))
+        schedule(line_store, person_ref="SH01", patrol_on=date(2024, 6, 20))
 
 
 def test_plan_generates_due_dates(line_store: Store) -> None:
@@ -232,7 +232,7 @@ def test_plan_generates_due_dates(line_store: Store) -> None:
         "PRTE0001",
         person_ref="EX01",
         from_on=ANCHOR,
-        to_on=date(2026, 6, 27),
+        to_on=date(2024, 6, 27),
         start_min=540,
         on=ON,
     )
@@ -244,20 +244,20 @@ def test_plan_generates_due_dates(line_store: Store) -> None:
         "PTRL0004",
     ]
     assert view["patrol_dates"] == [
-        "2026-06-06",
-        "2026-06-13",
-        "2026-06-20",
-        "2026-06-27",
+        "2024-06-06",
+        "2024-06-13",
+        "2024-06-20",
+        "2024-06-27",
     ]
     # Planning over the same ground fails whole, naming the first day.
-    with pytest.raises(ConflictError, match="2026-06-06: that route"):
+    with pytest.raises(ConflictError, match="2024-06-06: that route"):
         patrols.plan(
             line_store,
             ACTOR,
             "PRTE0001",
             person_ref="SH01",
             from_on=ANCHOR,
-            to_on=date(2026, 6, 27),
+            to_on=date(2024, 6, 27),
             start_min=800,
             on=ON,
         )
@@ -268,8 +268,8 @@ def test_plan_generates_due_dates(line_store: Store) -> None:
             ACTOR,
             "PRTE0001",
             person_ref="EX01",
-            from_on=date(2026, 6, 7),
-            to_on=date(2026, 6, 12),
+            from_on=date(2024, 6, 7),
+            to_on=date(2024, 6, 12),
             start_min=540,
             on=ON,
         )
@@ -292,7 +292,7 @@ def test_complete_findings_and_actions(line_store: Store) -> None:
         )
     view = complete(line_store)
     assert view["status"] == "completed" and view["coverage_pct"] == 100.0
-    assert view["route_next_due_on"] == "2026-06-13"
+    assert view["route_next_due_on"] == "2024-06-13"
     # A fence breach is never merely minor.
     with pytest.raises(ValidationError, match="at least major"):
         patrols.add_finding(
@@ -319,7 +319,7 @@ def test_complete_findings_and_actions(line_store: Store) -> None:
     )
     assert finding["code"] == "PFND0001" and finding["station"] == "ALP"
     assert finding["action"]["code"] == "PACT0001"
-    assert finding["action"]["due_on"] == "2026-06-20"  # major: 14 days
+    assert finding["action"]["due_on"] == "2024-06-20"  # major: 14 days
     assert finding["action"]["owner"] == "SH01"
     litter = patrols.add_finding(
         line_store,
@@ -331,7 +331,7 @@ def test_complete_findings_and_actions(line_store: Store) -> None:
         description="fly-tipped bags",
         on=ANCHOR,
     )
-    assert litter["action"]["due_on"] == "2026-07-21"  # minor: 45 days
+    assert litter["action"]["due_on"] == "2024-07-21"  # minor: 45 days
     with pytest.raises(ConflictError, match="already records"):
         patrols.add_finding(
             line_store,
@@ -383,12 +383,12 @@ def test_complete_findings_and_actions(line_store: Store) -> None:
         ACTOR,
         "PACT0001",
         evidence="posts replaced and wire re-strained",
-        on=date(2026, 6, 25),
+        on=date(2024, 6, 25),
     )
     assert closed["status"] == "closed" and closed["closed_late_days"] == 5
     patrols.assign_action(line_store, ACTOR, "PACT0002", owner_ref="EX01", on=ANCHOR)
     # A minor action escalates once it is thirty days overdue.
-    due = patrols.due_list(line_store, on=date(2026, 8, 25))
+    due = patrols.due_list(line_store, on=date(2024, 8, 25))
     assert due["actions_escalated"] == ["PACT0002"]
     assert due["overdue_by_severity"] == {"minor": 1}
     show = patrols.show_patrol(line_store, "PTRL0001", on=ANCHOR)
@@ -401,11 +401,11 @@ def test_complete_findings_and_actions(line_store: Store) -> None:
 def test_partial_and_refused_completions(line_store: Store) -> None:
     setup_people(line_store)
     add_route(line_store)
-    schedule(line_store, patrol_on=date(2026, 6, 13))
+    schedule(line_store, patrol_on=date(2024, 6, 13))
     # Faster than an inspecting walk is not a walk.
     with pytest.raises(ValidationError, match="faster than an"):
         complete(
-            line_store, actual_start_min=540, actual_end_min=600, on=date(2026, 6, 13)
+            line_store, actual_start_min=540, actual_end_min=600, on=date(2024, 6, 13)
         )
     # Under half the route is not a patrol at all.
     with pytest.raises(ConflictError, match="less than half"):
@@ -415,7 +415,7 @@ def test_partial_and_refused_completions(line_store: Store) -> None:
             actual_end_min=640,
             covered_to_m=3000,
             notes="turned back",
-            on=date(2026, 6, 13),
+            on=date(2024, 6, 13),
         )
     # A partial walk says why it fell short.
     with pytest.raises(ValidationError, match="why it fell short"):
@@ -424,7 +424,7 @@ def test_partial_and_refused_completions(line_store: Store) -> None:
             actual_start_min=540,
             actual_end_min=640,
             covered_to_m=4000,
-            on=date(2026, 6, 13),
+            on=date(2024, 6, 13),
         )
     view = complete(
         line_store,
@@ -433,12 +433,12 @@ def test_partial_and_refused_completions(line_store: Store) -> None:
         covered_to_m=4000,
         notes="flooded cutting beyond 4000m",
         weather="rain",
-        on=date(2026, 6, 13),
+        on=date(2024, 6, 13),
     )
     assert view["status"] == "partial" and view["coverage_pct"] == 62.5
     assert view["uncovered_m"] == 2400
     # A partial walk meets no due date: the anchor is still owed.
-    assert view["route_next_due_on"] == "2026-06-06"
+    assert view["route_next_due_on"] == "2024-06-06"
     with pytest.raises(ValidationError, match="was not covered"):
         patrols.add_finding(
             line_store,
@@ -448,7 +448,7 @@ def test_partial_and_refused_completions(line_store: Store) -> None:
             chainage_m=4500,
             severity="major",
             description="walkers",
-            on=date(2026, 6, 13),
+            on=date(2024, 6, 13),
         )
     finding = patrols.add_finding(
         line_store,
@@ -458,9 +458,9 @@ def test_partial_and_refused_completions(line_store: Store) -> None:
         chainage_m=2000,
         severity="critical",
         description="children on the line",
-        on=date(2026, 6, 13),
+        on=date(2024, 6, 13),
     )
-    assert finding["action"]["due_on"] == "2026-06-15"  # critical: 2 days
+    assert finding["action"]["due_on"] == "2024-06-15"  # critical: 2 days
     # Findings recorded more than a fortnight after the walk are refused.
     with pytest.raises(ConflictError, match="within 14 days"):
         patrols.add_finding(
@@ -471,7 +471,7 @@ def test_partial_and_refused_completions(line_store: Store) -> None:
             chainage_m=100,
             severity="minor",
             description="cans",
-            on=date(2026, 6, 28),
+            on=date(2024, 6, 28),
         )
 
 
@@ -501,28 +501,28 @@ def test_weather_cancel_missed_and_reschedule(line_store: Store) -> None:
     assert view["status"] == "cancelled" and view["weather"] == "storm"
     # The due date stands after a weather cancellation.
     assert patrols.show_route(line_store, "PRTE0001", on=ANCHOR)["due"]
-    schedule(line_store, patrol_on=date(2026, 6, 13))
+    schedule(line_store, patrol_on=date(2024, 6, 13))
     with pytest.raises(ConflictError, match="marked"):
-        complete(line_store, "PTRL0002", on=date(2026, 6, 16))
+        complete(line_store, "PTRL0002", on=date(2024, 6, 16))
     with pytest.raises(ConflictError, match="not missed yet"):
-        patrols.mark_missed(line_store, ACTOR, "PTRL0002", on=date(2026, 6, 13))
-    patrols.mark_missed(line_store, ACTOR, "PTRL0002", on=date(2026, 6, 16))
+        patrols.mark_missed(line_store, ACTOR, "PTRL0002", on=date(2024, 6, 13))
+    patrols.mark_missed(line_store, ACTOR, "PTRL0002", on=date(2024, 6, 16))
     view = patrols.reschedule(
         line_store,
         ACTOR,
         "PTRL0002",
-        patrol_on=date(2026, 6, 18),
-        on=date(2026, 6, 16),
+        patrol_on=date(2024, 6, 18),
+        on=date(2024, 6, 16),
     )
     assert view["status"] == "scheduled" and view["reschedules"] == 1
-    patrols.mark_missed(line_store, ACTOR, "PTRL0002", on=date(2026, 6, 26))
+    patrols.mark_missed(line_store, ACTOR, "PTRL0002", on=date(2024, 6, 26))
     with pytest.raises(ConflictError, match="the miss stands"):
         patrols.reschedule(
             line_store,
             ACTOR,
             "PTRL0002",
-            patrol_on=date(2026, 6, 27),
-            on=date(2026, 6, 26),
+            patrol_on=date(2024, 6, 27),
+            on=date(2024, 6, 26),
         )
 
 
@@ -540,16 +540,16 @@ def test_assign_route_status_and_move_limit(line_store: Store) -> None:
         patrols.set_route_status(line_store, ACTOR, "PRTE0001", "suspended", on=ON)
     for day in (13, 20, 27):
         patrols.reschedule(
-            line_store, ACTOR, "PTRL0001", patrol_on=date(2026, 6, day), on=ON
+            line_store, ACTOR, "PTRL0001", patrol_on=date(2024, 6, day), on=ON
         )
     with pytest.raises(ConflictError, match="already moved 3 times"):
         patrols.reschedule(
-            line_store, ACTOR, "PTRL0001", patrol_on=date(2026, 7, 4), on=ON
+            line_store, ACTOR, "PTRL0001", patrol_on=date(2024, 7, 4), on=ON
         )
     patrols.cancel(line_store, ACTOR, "PTRL0001", reason="walker ill", on=ON)
     patrols.set_route_status(line_store, ACTOR, "PRTE0001", "suspended", on=ON)
     with pytest.raises(ConflictError, match="is suspended"):
-        schedule(line_store, patrol_on=date(2026, 7, 4))
+        schedule(line_store, patrol_on=date(2024, 7, 4))
     patrols.set_route_status(line_store, ACTOR, "PRTE0001", "retired", on=ON)
     with pytest.raises(TransitionError, match="cannot go from retired"):
         patrols.set_route_status(line_store, ACTOR, "PRTE0001", "active", on=ON)
@@ -564,7 +564,7 @@ def test_compliance_report_and_nil_return(line_store: Store) -> None:
         "PRTE0001",
         person_ref="EX01",
         from_on=ANCHOR,
-        to_on=date(2026, 6, 27),
+        to_on=date(2024, 6, 27),
         start_min=540,
         on=ON,
     )
@@ -591,10 +591,10 @@ def test_compliance_report_and_nil_return(line_store: Store) -> None:
         actual_end_min=640,
         covered_to_m=4000,
         notes="flooded cutting",
-        on=date(2026, 6, 13),
+        on=date(2024, 6, 13),
     )
-    patrols.mark_missed(line_store, ACTOR, "PTRL0003", on=date(2026, 6, 21))
-    report = patrols.report(line_store, on=date(2026, 6, 21))
+    patrols.mark_missed(line_store, ACTOR, "PTRL0003", on=date(2024, 6, 21))
+    report = patrols.report(line_store, on=date(2024, 6, 21))
     assert report["by_status"] == {
         "completed": 1,
         "partial": 1,
@@ -644,7 +644,7 @@ def test_misc_branches(line_store: Store) -> None:
             "PRTE0001",
             person_ref="EX01",
             from_on=ANCHOR,
-            to_on=date(2026, 12, 31),
+            to_on=date(2024, 12, 31),
             start_min=540,
             on=ON,
         )
@@ -695,7 +695,7 @@ def test_misc_branches(line_store: Store) -> None:
         line_store,
         owner_ref="SH01",
         overdue_only=True,
-        on=date(2026, 7, 1),
+        on=date(2024, 7, 1),
     )
     assert [a["code"] for a in actions] == ["PACT0001"]
     assert actions[0]["escalated"] is True  # major, 11 days overdue
@@ -704,7 +704,7 @@ def test_misc_branches(line_store: Store) -> None:
         ACTOR,
         "PACT0001",
         evidence="cut back",
-        on=date(2026, 7, 1),
+        on=date(2024, 7, 1),
     )
     with pytest.raises(ConflictError, match="not open"):
         patrols.assign_action(
@@ -719,8 +719,8 @@ def test_misc_branches(line_store: Store) -> None:
             ACTOR,
             "PRTE0001",
             person_ref="EX01",
-            from_on=date(2026, 6, 13),
-            to_on=date(2026, 6, 20),
+            from_on=date(2024, 6, 13),
+            to_on=date(2024, 6, 20),
             start_min=540,
             on=ANCHOR,
         )

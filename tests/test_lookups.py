@@ -46,8 +46,8 @@ def test_child_rows_orders_and_filters(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 6, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 6, 1),
         )
     person = store.one("SELECT id FROM people WHERE code = 'DR01'")
     assert person is not None
@@ -67,14 +67,14 @@ def test_child_rows_rejects_bad_identifiers(store: Store) -> None:
 @pytest.mark.parametrize(
     ("day", "months", "expected"),
     [
-        (date(2026, 1, 15), 1, date(2026, 2, 15)),
-        (date(2026, 1, 31), 1, date(2026, 2, 28)),
+        (date(2024, 1, 15), 1, date(2024, 2, 15)),
+        (date(2024, 1, 31), 1, date(2024, 2, 28)),
         (date(2024, 1, 31), 1, date(2024, 2, 29)),
-        (date(2026, 3, 31), -1, date(2026, 2, 28)),
-        (date(2026, 12, 15), 2, date(2027, 2, 15)),
-        (date(2026, 6, 30), 12, date(2027, 6, 30)),
-        (date(2026, 6, 30), 0, date(2026, 6, 30)),
-        (date(2026, 1, 1), -13, date(2024, 12, 1)),
+        (date(2024, 3, 31), -1, date(2024, 2, 28)),
+        (date(2024, 12, 15), 2, date(2025, 2, 15)),
+        (date(2024, 6, 30), 12, date(2025, 6, 30)),
+        (date(2024, 6, 30), 0, date(2024, 6, 30)),
+        (date(2024, 1, 1), -13, date(2024, 12, 1)),
     ],
 )
 def test_add_months(day: date, months: int, expected: date) -> None:
@@ -124,23 +124,23 @@ def test_block_list_query_count_is_constant(line_store: Store) -> None:
     assert queries == 4
     filtered = block.list_movements(line_store, section_ref="S1", status="cleared")
     assert [view["code"] for view in filtered] == ["BLK0001"]
-    assert block.list_movements(line_store, on=date(2026, 6, 7)) == []
+    assert block.list_movements(line_store, on=date(2024, 6, 7)) == []
 
 
 def test_fencing_list_query_count_is_constant(line_store: Store) -> None:
     setup_people(line_store)
     add_runs(line_store)
     views, queries = _count_selects(
-        line_store, lambda: fencing.list_runs(line_store, on=date(2026, 6, 6))
+        line_store, lambda: fencing.list_runs(line_store, on=date(2024, 6, 6))
     )
     assert len(views) == 3  # type: ignore[arg-type]
     # Runs, sections, stations, inspections, breaches, renewals.
     assert queries == 6
-    hedge = fencing.list_runs(line_store, kind="hedge", on=date(2026, 6, 6))
+    hedge = fencing.list_runs(line_store, kind="hedge", on=date(2024, 6, 6))
     assert [view["code"] for view in hedge] == ["ALP-HEDGE"]
     empty, queries = _count_selects(
         line_store,
-        lambda: fencing.list_runs(line_store, kind="wall", on=date(2026, 6, 6)),
+        lambda: fencing.list_runs(line_store, kind="wall", on=date(2024, 6, 6)),
     )
     assert empty == []
     assert queries == 1

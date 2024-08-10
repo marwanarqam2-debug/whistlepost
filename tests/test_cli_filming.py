@@ -29,7 +29,7 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--kind",
             "feature",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -49,7 +49,7 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--outcome",
             "suitable",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -62,14 +62,14 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--station",
             "ALP",
             "--date",
-            "2026-08-15",
+            "2024-08-15",
             "--start",
             "06:00",
             "--end",
             "18:00",
             "--exclusive",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -84,13 +84,13 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--deposit-percent",
             "25",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
     # Paperwork and deposit still missing: confirmation is refused.
-    assert film(db, "confirm", "FILM0001", "--on", "2026-06-06") == 1
+    assert film(db, "confirm", "FILM0001", "--on", "2024-06-06") == 1
     capsys.readouterr()
     assert (
         film(
@@ -102,12 +102,12 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--detail",
             "steam, in steam",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "film", "show", "FILM0001", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "film", "show", "FILM0001", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "quoted"
     assert payload["deposit_due_cents"] == 300_000
@@ -121,10 +121,10 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "compliance",
             "FILM0001",
             "--insurance-ref",
-            "PL-2026-441",
+            "PL-2024-441",
             "--risk-approved",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -139,19 +139,19 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "3000.00",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert film(db, "confirm", "FILM0001", "--on", "2026-06-06") == 0
+    assert film(db, "confirm", "FILM0001", "--on", "2024-06-06") == 0
     capsys.readouterr()
     # Cameras do not roll before the first location day.
-    assert film(db, "start", "FILM0001", "--on", "2026-08-14") == 1
+    assert film(db, "start", "FILM0001", "--on", "2024-08-14") == 1
     capsys.readouterr()
-    assert film(db, "start", "FILM0001", "--on", "2026-08-15") == 0
+    assert film(db, "start", "FILM0001", "--on", "2024-08-15") == 0
     capsys.readouterr()
-    assert run(db, "--json", "film", "show", "FILM0001", "--on", "2026-08-15") == 0
+    assert run(db, "--json", "film", "show", "FILM0001", "--on", "2024-08-15") == 0
     payload = json.loads(capsys.readouterr().out)
     location = payload["locations"][0]["code"]
     assert payload["next_location"]["station"] == "ALP"
@@ -167,17 +167,17 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--note",
             "rain cover used",
             "--on",
-            "2026-08-15",
+            "2024-08-15",
         )
         == 0
     )
     capsys.readouterr()
-    assert film(db, "wrap", "FILM0001", "--on", "2026-08-15") == 0
+    assert film(db, "wrap", "FILM0001", "--on", "2024-08-15") == 0
     capsys.readouterr()
-    assert film(db, "invoice", "FILM0001", "--on", "2026-08-16") == 0
+    assert film(db, "invoice", "FILM0001", "--on", "2024-08-16") == 0
     capsys.readouterr()
     # The balance settles before the file closes.
-    assert film(db, "close", "FILM0001", "--on", "2026-08-16") == 1
+    assert film(db, "close", "FILM0001", "--on", "2024-08-16") == 1
     capsys.readouterr()
     assert (
         film(
@@ -189,14 +189,14 @@ def test_film_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "9000.00",
             "--on",
-            "2026-08-20",
+            "2024-08-20",
         )
         == 0
     )
     capsys.readouterr()
-    assert film(db, "close", "FILM0001", "--on", "2026-08-20") == 0
+    assert film(db, "close", "FILM0001", "--on", "2024-08-20") == 0
     capsys.readouterr()
-    assert run(db, "--json", "film", "report", "--on", "2026-08-20") == 0
+    assert run(db, "--json", "film", "report", "--on", "2024-08-20") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["pipeline"] == {"closed": 1}
     assert payload["station_utilisation"] == [

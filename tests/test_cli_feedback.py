@@ -62,12 +62,12 @@ def test_feedback_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--booking",
             ref,
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
     case = json.loads(capsys.readouterr().out)["case"]
-    assert case["code"] == "FB0001" and case["resolve_due"] == "2026-07-05"
+    assert case["code"] == "FB0001" and case["resolve_due"] == "2024-07-05"
     assert (
         run(
             db,
@@ -77,7 +77,7 @@ def test_feedback_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "acknowledge",
             "FB0001",
             "--on",
-            "2026-06-08",
+            "2024-06-08",
         )
         == 0
     )
@@ -97,7 +97,7 @@ def test_feedback_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--method",
             "voucher",
             "--on",
-            "2026-06-10",
+            "2024-06-10",
         )
         == 0
     )
@@ -109,13 +109,13 @@ def test_feedback_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "feedback",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
     report = json.loads(capsys.readouterr().out)
     assert report["cases"] == 1 and report["goodwill_cents"] == 1000
-    assert run(db, "--json", "feedback", "overdue", "--on", "2026-06-20") == 0
+    assert run(db, "--json", "feedback", "overdue", "--on", "2024-06-20") == 0
     assert json.loads(capsys.readouterr().out)["count"] == 0

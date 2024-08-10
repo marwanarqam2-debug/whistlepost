@@ -25,7 +25,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-01-01",
+            "2025-01-01",
             "--seats",
             "64",
         )
@@ -74,7 +74,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--supplier",
             "Heritage Paints",
             "--received-on",
-            "2026-03-01",
+            "2024-03-01",
             "--shelf-life-months",
             "12",
             "--volume-ml",
@@ -85,7 +85,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
-    assert payload["expires_on"] == "2027-03-01"
+    assert payload["expires_on"] == "2025-03-01"
     assert payload["cost_cents"] == 12000
     assert (
         run(
@@ -117,9 +117,9 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--vehicle",
             "1001",
             "--planned-start",
-            "2026-04-01",
+            "2024-04-01",
             "--planned-finish",
-            "2026-04-30",
+            "2024-04-30",
             "--estimated-cost",
             "2500.00",
         )
@@ -156,15 +156,15 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "BAY1",
             "JOB1",
             "--from",
-            "2026-04-06",
+            "2024-04-06",
             "--to",
-            "2026-04-17",
+            "2024-04-17",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "booked"
-    for stage, day in (("prep", "2026-04-06"), ("undercoat", "2026-04-07")):
+    for stage, day in (("prep", "2024-04-06"), ("undercoat", "2024-04-07")):
         assert (
             run(db, *actor, "paintshop", "stage-start", "JOB1", stage, "--on", day) == 0
         )
@@ -194,7 +194,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "JOB1",
             "topcoat",
             "--on",
-            "2026-04-08",
+            "2024-04-08",
         )
         == 0
     )
@@ -216,7 +216,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--used-by",
             "Painter",
             "--on",
-            "2026-04-08",
+            "2024-04-08",
         )
         == 0
     )
@@ -231,7 +231,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "JOB1",
             "topcoat",
             "--on",
-            "2026-04-09",
+            "2024-04-09",
         )
         == 0
     )
@@ -241,7 +241,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     assert payload["status"] == "on_hold"
     # Stage work waits while the job is held (exit 1).
     assert (
-        run(db, *actor, "paintshop", "stage-start", "JOB1", "qc", "--on", "2026-04-10")
+        run(db, *actor, "paintshop", "stage-start", "JOB1", "qc", "--on", "2024-04-10")
         == 1
     )
     capsys.readouterr()
@@ -249,7 +249,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "in_progress"
     assert (
-        run(db, *actor, "paintshop", "stage-start", "JOB1", "qc", "--on", "2026-04-10")
+        run(db, *actor, "paintshop", "stage-start", "JOB1", "qc", "--on", "2024-04-10")
         == 0
     )
     assert (
@@ -263,7 +263,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--done-by",
             "Inspector",
             "--on",
-            "2026-04-10",
+            "2024-04-10",
         )
         == 0
     )
@@ -279,7 +279,7 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--signed-off-by",
             "C&W Foreman",
             "--on",
-            "2026-04-10",
+            "2024-04-10",
         )
         == 0
     )
@@ -311,13 +311,13 @@ def test_paintshop_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "paintshop",
             "report",
             "--from",
-            "2026-04-01",
+            "2024-04-01",
             "--to",
-            "2026-04-30",
+            "2024-04-30",
             "--within-days",
             "30",
             "--on",
-            "2026-04-10",
+            "2024-04-10",
         )
         == 0
     )

@@ -8,7 +8,7 @@ from whistlepost import crew, documents
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def people(store: Store) -> None:
@@ -94,7 +94,7 @@ def test_create_validates_kind_roles_and_title(line_store: Store) -> None:
 def test_draft_approve_supersede_cycle(line_store: Store) -> None:
     view = published(line_store)
     assert view["current_version"] == 1
-    assert view["review_due_on"] == "2027-06-06"
+    assert view["review_due_on"] == "2025-06-06"
     assert view["required_acknowledgements"] == 3
     assert view["outstanding"] == ["DR01", "DR02", "GD01"]
     documents.draft_version(
@@ -209,7 +209,7 @@ def test_outstanding_due_and_report(line_store: Store) -> None:
     out = documents.outstanding(line_store, on=ON)
     assert out["count"] == 2
     assert out["people"] == ["DR01", "DR02"]
-    due = documents.review_due(line_store, on=date(2027, 6, 20))
+    due = documents.review_due(line_store, on=date(2025, 6, 20))
     assert due["overdue_count"] == 1
     assert due["due"][0]["document"] == "DOC0001"
     assert due["unpublished"][0]["document"] == "DOC0002"

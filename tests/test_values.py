@@ -53,9 +53,9 @@ def test_distances_and_weights() -> None:
 
 
 def test_dates_and_times() -> None:
-    assert parse_date("2026-12-24").isoformat() == "2026-12-24"
+    assert parse_date("2024-12-24").isoformat() == "2024-12-24"
     with pytest.raises(ValidationError):
-        parse_date("24/12/2026")
+        parse_date("24/12/2024")
     assert parse_time_minutes("09:35") == 575
     assert format_time(575) == "09:35"
     assert format_time(24 * 60 + 5) == "00:05"
@@ -98,8 +98,8 @@ def test_require_choice() -> None:
 
 
 def test_moment_helpers() -> None:
-    assert parse_moment("2026-12-25T09:30:00") == datetime(2026, 12, 25, 9, 30)
-    injected = datetime(2026, 1, 2, 3, 4)
+    assert parse_moment("2024-12-25T09:30:00") == datetime(2024, 12, 25, 9, 30)
+    injected = datetime(2024, 1, 2, 3, 4)
     assert now_minute(injected) is injected
     current = now_minute(None)
     assert current.second == 0 and current.microsecond == 0

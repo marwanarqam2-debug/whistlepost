@@ -71,9 +71,9 @@ def test_fatigue_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
         "fatigue",
         "report",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     report = json.loads(capsys.readouterr().out)
@@ -87,9 +87,9 @@ def test_fatigue_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
         "person",
         "DR01",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     detail = json.loads(capsys.readouterr().out)

@@ -7,13 +7,13 @@ from whistlepost import crew, infrastructure, membership, permits
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-BRIEFED = date(2026, 5, 1)
-DAY = date(2026, 6, 13)  # a Saturday
+BRIEFED = date(2024, 5, 1)
+DAY = date(2024, 6, 13)  # a Saturday
 
 
 def setup_people(store: Store) -> None:
     crew.add_person(
-        store, ACTOR, code="INS", name="Ivy Instructor", joined_on=date(2025, 1, 1)
+        store, ACTOR, code="INS", name="Ivy Instructor", joined_on=date(2023, 1, 1)
     )
 
 
@@ -34,15 +34,15 @@ def test_briefing_runs_twelve_months_and_blocks_duplicates(
     setup_people(line_store)
     record = briefing(line_store)
     assert record["code"] == "BRF0001"
-    assert record["expires_on"] == "2027-04-30"
+    assert record["expires_on"] == "2025-04-30"
     with pytest.raises(ConflictError):
-        briefing(line_store, briefed_on=date(2026, 6, 1), on=date(2026, 6, 1))
+        briefing(line_store, briefed_on=date(2024, 6, 1), on=date(2024, 6, 1))
     with pytest.raises(ValidationError):  # not yet happened
         briefing(
             line_store,
             holder="Future Fred",
-            briefed_on=date(2026, 7, 1),
-            on=date(2026, 6, 1),
+            briefed_on=date(2024, 7, 1),
+            on=date(2024, 6, 1),
         )
 
 
@@ -84,8 +84,8 @@ def test_briefing_must_outlive_permit(line_store: Store) -> None:
             ACTOR,
             briefing_ref="BRF0001",
             kind="season",
-            valid_from=date(2026, 6, 1),
-            valid_to=date(2027, 6, 1),
+            valid_from=date(2024, 6, 1),
+            valid_to=date(2025, 6, 1),
             section_refs=["S1"],
         )
     season = permits.issue_permit(
@@ -93,8 +93,8 @@ def test_briefing_must_outlive_permit(line_store: Store) -> None:
         ACTOR,
         briefing_ref="BRF0001",
         kind="season",
-        valid_from=date(2026, 6, 1),
-        valid_to=date(2027, 4, 30),
+        valid_from=date(2024, 6, 1),
+        valid_to=date(2025, 4, 30),
         section_refs=["S1", "S2"],
     )
     assert season["fee_cents"] == 6000 and season["sections"] == ["S1", "S2"]
@@ -125,7 +125,7 @@ def test_member_rate_needs_membership_in_date(line_store: Store) -> None:
         ACTOR,
         name="Pat Photographer",
         type_ref="STD",
-        on=date(2026, 1, 1),
+        on=date(2024, 1, 1),
         code="PAT1",
     )
     permit = permits.issue_permit(
@@ -196,7 +196,7 @@ def test_possession_and_revocation_block_the_check(line_store: Store) -> None:
             ACTOR,
             briefing_ref="BRF0001",
             kind="day",
-            valid_from=date(2026, 7, 4),
+            valid_from=date(2024, 7, 4),
             section_refs=["S1"],
         )
 
@@ -223,8 +223,8 @@ def test_cancel_refunds_by_notice(line_store: Store) -> None:
         ACTOR,
         briefing_ref="BRF0002",
         kind="season",
-        valid_from=date(2026, 6, 1),
-        valid_to=date(2026, 6, 30),
+        valid_from=date(2024, 6, 1),
+        valid_to=date(2024, 6, 30),
         section_refs=["S1"],
     )
     permits.pay_permit(line_store, ACTOR, season["code"], amount_cents=6000, on=BRIEFED)
@@ -233,7 +233,7 @@ def test_cancel_refunds_by_notice(line_store: Store) -> None:
         ACTOR,
         season["code"],
         reason="moved away",
-        on=date(2026, 6, 16),
+        on=date(2024, 6, 16),
     )
     # 14 unused days of 30.
     assert cancelled["refund_cents"] == 6000 * 14 // 30
@@ -252,13 +252,13 @@ def test_expiring_and_report(line_store: Store) -> None:
     )
     permits.pay_permit(line_store, ACTOR, "PHO0001", amount_cents=1500, on=BRIEFED)
     expiring = permits.permits_expiring(
-        line_store, on=date(2027, 4, 15), within_days=30
+        line_store, on=date(2025, 4, 15), within_days=30
     )
     assert [b["code"] for b in expiring["briefings_expiring"]] == ["BRF0001"]
     soon = permits.permits_expiring(line_store, on=DAY - timedelta(days=10))
     assert [p["code"] for p in soon["permits_expiring"]] == ["PHO0001"]
     report = permits.permit_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30)
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30)
     )
     assert report["permits"] == 1 and report["fees_cents"] == 1500
     assert report["briefings_given"] == 0  # briefed in May

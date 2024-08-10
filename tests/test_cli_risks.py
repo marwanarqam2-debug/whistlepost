@@ -46,7 +46,7 @@ def test_risks_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--owner",
         "OWN",
         "--review-due",
-        "2026-12-01",
+        "2024-12-01",
         "--station",
         "BEX",
     )
@@ -67,12 +67,12 @@ def test_risks_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--description",
         "Fencing and gates",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     capsys.readouterr()
 
-    code = run(db, "--json", "risks", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "risks", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["bands"] == {"extreme": 1}

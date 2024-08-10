@@ -25,7 +25,7 @@ def test_shift_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--role",
             "cafe",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--start",
             "09:00",
             "--end",
@@ -37,7 +37,7 @@ def test_shift_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--repeat-weekdays",
             "sat,sun",
             "--repeat-until",
-            "2026-06-14",
+            "2024-06-14",
         )
         == 0
     )
@@ -55,15 +55,15 @@ def test_shift_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "shift",
             "understaffed",
             "--from",
-            "2026-06-06",
+            "2024-06-06",
             "--to",
-            "2026-06-14",
+            "2024-06-14",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["understaffed_count"] == 3
-    assert run(db, *base, "complete", "SHF0001", "--on", "2026-06-06") == 0
+    assert run(db, *base, "complete", "SHF0001", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["shift"]["credited"] == ["VOL1"]
     assert (
@@ -73,9 +73,9 @@ def test_shift_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "shift",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )

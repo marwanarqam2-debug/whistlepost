@@ -13,9 +13,9 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-TRIP_DAY = date(2026, 6, 6)
-PAPERS = date(2027, 6, 1)
+ON = date(2024, 6, 1)
+TRIP_DAY = date(2024, 6, 6)
+PAPERS = date(2025, 6, 1)
 
 
 def setup_world(store: Store) -> None:
@@ -450,7 +450,7 @@ def test_assignment_gates(line_store: Store):
     assert ok["bus_registration"] == "XY99 ZZZ"
     # Past trips and after-midnight arrivals are refused.
     with pytest.raises(ValidationError, match="scheduled ahead"):
-        schedule(line_store, trip_date=date(2026, 5, 1))
+        schedule(line_store, trip_date=date(2024, 5, 1))
     with pytest.raises(ValidationError, match="after midnight"):
         schedule(line_store, depart_min=1420, bus_ref=None, driver_ref=None)
     # Unassigned trips schedule fine but cannot board or take bookings.
@@ -478,7 +478,7 @@ def test_expired_papers_block_assignment(line_store: Store):
         ACTOR,
         registration="EXP1",
         seats=10,
-        test_expires_on=date(2026, 6, 5),
+        test_expires_on=date(2024, 6, 5),
         insurance_expires_on=PAPERS,
         on=ON,
     )
@@ -495,7 +495,7 @@ def test_expired_papers_block_assignment(line_store: Store):
         registration="EXP2",
         seats=10,
         test_expires_on=PAPERS,
-        insurance_expires_on=date(2026, 6, 1),
+        insurance_expires_on=date(2024, 6, 1),
         on=ON,
     )
     with pytest.raises(ConflictError, match="insurance expired"):
@@ -506,7 +506,7 @@ def test_expired_papers_block_assignment(line_store: Store):
         ACTOR,
         "DRV03",
         licence_category="D",
-        licence_expires_on=date(2026, 6, 1),
+        licence_expires_on=date(2024, 6, 1),
         medical_expires_on=PAPERS,
         on=ON,
     )
@@ -519,7 +519,7 @@ def test_expired_papers_block_assignment(line_store: Store):
         "DRV04",
         licence_category="D",
         licence_expires_on=PAPERS,
-        medical_expires_on=date(2026, 6, 1),
+        medical_expires_on=date(2024, 6, 1),
         on=ON,
     )
     with pytest.raises(ConflictError, match="medical expired"):
@@ -642,7 +642,7 @@ def test_train_connections(line_store: Store):
             bus_ref=None,
             driver_ref=None,
             service_ref="2A01",
-            trip_date=date(2026, 6, 7),
+            trip_date=date(2024, 6, 7),
         )
 
 
@@ -927,8 +927,8 @@ def test_revenue_expiring_and_report(line_store: Store):
         ACTOR,
         registration="DUE1",
         seats=10,
-        test_expires_on=date(2026, 6, 20),
-        insurance_expires_on=date(2026, 5, 1),
+        test_expires_on=date(2024, 6, 20),
+        insurance_expires_on=date(2024, 5, 1),
         on=ON,
     )
     docs = feeders.expiring_documents(line_store, on=ON, within_days=30)

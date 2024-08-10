@@ -12,11 +12,11 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-DAY = date(2026, 9, 5)
+DAY = date(2024, 9, 5)
 
 
 def at(hour: int, minute: int, day: int = 5) -> datetime:
-    return datetime(2026, 9, day, hour, minute)
+    return datetime(2024, 9, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -35,13 +35,13 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 6, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 6, 1),
         )
     crew.add_person(store, ACTOR, code="XX01", name="Xan Nobody")
     for section in ("S1", "S2"):
         crew.grant_route_knowledge(
-            store, ACTOR, "DR01", section_ref=section, expires_on=date(2027, 6, 1)
+            store, ACTOR, "DR01", section_ref=section, expires_on=date(2025, 6, 1)
         )
 
 
@@ -53,7 +53,7 @@ def add_loco(store: Store, number: str, **kw: object) -> None:
         "max_trailing_kg": 150_000,
         "max_speed_kmh": 60,
         "tractive_effort_deci_kn": 900,
-        "exam_due": date(2027, 12, 1),
+        "exam_due": date(2025, 12, 1),
     }
     args.update(kw)
     stock.add_locomotive(store, ACTOR, number=number, **args)  # type: ignore[arg-type]
@@ -70,7 +70,7 @@ def setup_railway(store: Store) -> None:
         wheel_arrangement="4-6-0",
         weight_kg=64_500,
         max_trailing_kg=200_000,
-        boiler_cert_expires=date(2027, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     add_loco(store, "8137")  # capable diesel rescue engine
     add_loco(store, "D99", weight_kg=20_000, max_trailing_kg=50_000)  # too weak
@@ -81,7 +81,7 @@ def setup_railway(store: Store) -> None:
         wheel_arrangement="0-6-0",
         weight_kg=50_000,
         max_trailing_kg=180_000,
-        boiler_cert_expires=date(2027, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     add_loco(store, "D98")
     stock.set_locomotive_status(store, ACTOR, "D98", "maintenance", on=DAY)
@@ -94,7 +94,7 @@ def setup_railway(store: Store) -> None:
             weight_kg=30_000,
             length_m=17,
             brake_type="vacuum",
-            exam_due=date(2027, 12, 1),
+            exam_due=date(2025, 12, 1),
             seats=60,
         )
         stock.set_vehicle_status(store, ACTOR, number, "operational", on=DAY)
@@ -336,7 +336,7 @@ def test_authority_expiry_gate(line_store: Store) -> None:
         at=at(10, 40),
     )
     assert view["issued_authority"]["code"] == "AUTH0001"
-    assert view["issued_authority"]["expires_at"] == "2026-09-05T11:10"
+    assert view["issued_authority"]["expires_at"] == "2024-09-05T11:10"
     # Expired by dispatch time.
     with pytest.raises(ConflictError, match="expired"):
         dispatch(line_store, at=at(11, 15))
@@ -424,7 +424,7 @@ def test_brake_force_refusal(line_store: Store) -> None:
         wheel_arrangement="2-8-0",
         weight_kg=90_000,
         max_trailing_kg=300_000,
-        boiler_cert_expires=date(2027, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     add_loco(line_store, "D77", weight_kg=20_000, max_trailing_kg=300_000)
     for number in ("W1", "W2"):
@@ -436,7 +436,7 @@ def test_brake_force_refusal(line_store: Store) -> None:
             weight_kg=40_000,
             length_m=10,
             brake_type="hand",
-            exam_due=date(2027, 12, 1),
+            exam_due=date(2025, 12, 1),
             payload_kg=20_000,
         )
         stock.set_vehicle_status(line_store, ACTOR, number, "operational", on=DAY)
@@ -448,7 +448,7 @@ def test_brake_force_refusal(line_store: Store) -> None:
         weight_kg=20_000,
         length_m=8,
         brake_type="hand",
-        exam_due=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
     )
     stock.set_vehicle_status(line_store, ACTOR, "BV1", "operational", on=DAY)
     trains.create_formation(

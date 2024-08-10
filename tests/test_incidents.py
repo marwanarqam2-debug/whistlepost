@@ -8,7 +8,7 @@ from whistlepost import crew, incidents, stock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def _people(store: Store) -> None:
@@ -34,7 +34,7 @@ def test_report_rules_and_notifiable(line_store: Store) -> None:
             ACTOR,
             kind="near_miss",
             severity="minor",
-            occurred_on=date(2026, 6, 7),
+            occurred_on=date(2024, 6, 7),
             title="Tomorrow",
             on=ON,
         )
@@ -95,7 +95,7 @@ def test_investigation_actions_and_close_guards(line_store: Store) -> None:
         ACTOR,
         "INC0001",
         title="Fit crossing lights",
-        due_on=date(2026, 7, 1),
+        due_on=date(2024, 7, 1),
         owner="DRV1",
     )
     view = incidents.show_incident(line_store, "INC0001")
@@ -105,14 +105,14 @@ def test_investigation_actions_and_close_guards(line_store: Store) -> None:
         incidents.close_incident(
             line_store, ACTOR, "INC0001", root_cause="No lights", on=ON
         )
-    overdue = incidents.list_actions(line_store, overdue_only=True, on=date(2026, 7, 2))
+    overdue = incidents.list_actions(line_store, overdue_only=True, on=date(2024, 7, 2))
     assert [a["id"] for a in overdue] == [action["id"]]
     incidents.complete_action(
         line_store,
         ACTOR,
         action["id"],
         completion="Lights fitted",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     with pytest.raises(ValidationError, match="root cause"):
         incidents.close_incident(line_store, ACTOR, "INC0001", on=ON)
@@ -121,13 +121,13 @@ def test_investigation_actions_and_close_guards(line_store: Store) -> None:
         ACTOR,
         "INC0001",
         root_cause="Unlit crossing, road driver misjudged",
-        on=date(2026, 6, 21),
+        on=date(2024, 6, 21),
     )
     assert view["status"] == "closed"
-    assert view["closed_on"] == "2026-06-21"
+    assert view["closed_on"] == "2024-06-21"
     with pytest.raises(ConflictError, match="closed"):
         incidents.add_action(
-            line_store, ACTOR, "INC0001", title="Late", due_on=date(2026, 8, 1)
+            line_store, ACTOR, "INC0001", title="Late", due_on=date(2024, 8, 1)
         )
 
 
@@ -182,12 +182,12 @@ def test_minor_close_and_report(line_store: Store) -> None:
         on=ON,
     )
     # Minor, non-notifiable: closes straight from reported, no root cause.
-    view = incidents.close_incident(line_store, ACTOR, "INC0001", on=date(2026, 6, 8))
+    view = incidents.close_incident(line_store, ACTOR, "INC0001", on=date(2024, 6, 8))
     assert view["status"] == "closed"
     with pytest.raises(ConflictError, match="not notifiable"):
         incidents.notify_regulator(line_store, ACTOR, "INC0002", on=ON)
     report = incidents.incident_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30), on=ON
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30), on=ON
     )
     assert report["total"] == 2
     assert report["near_misses"] == 1

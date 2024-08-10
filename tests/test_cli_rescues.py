@@ -50,9 +50,9 @@ def setup_line(db: Path) -> None:
             "SM01",
             "station_master",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "GD01", "Gail Guard"),
         (
@@ -61,9 +61,9 @@ def setup_line(db: Path) -> None:
             "GD01",
             "guard",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "SG01", "Sid Signalman"),
         (
@@ -72,9 +72,9 @@ def setup_line(db: Path) -> None:
             "SG01",
             "signalman",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "DR01", "Dan Driver"),
         (
@@ -83,11 +83,11 @@ def setup_line(db: Path) -> None:
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
-        ("person", "route-knowledge", "DR01", "S1", "--expires", "2027-06-01"),
+        ("person", "route-knowledge", "DR01", "S1", "--expires", "2025-06-01"),
         (
             "locomotive",
             "add",
@@ -105,11 +105,11 @@ def setup_line(db: Path) -> None:
             "--tractive-effort-kn",
             "120",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--boiler-cert",
-            "2027-12-01",
+            "2025-12-01",
         ),
-        ("locomotive", "status", "7820", "operational", "--on", "2026-09-05"),
+        ("locomotive", "status", "7820", "operational", "--on", "2024-09-05"),
         (
             "locomotive",
             "add",
@@ -127,9 +127,9 @@ def setup_line(db: Path) -> None:
             "--tractive-effort-kn",
             "90",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
         ),
-        ("locomotive", "status", "8137", "operational", "--on", "2026-09-05"),
+        ("locomotive", "status", "8137", "operational", "--on", "2024-09-05"),
         (
             "vehicle",
             "add",
@@ -143,11 +143,11 @@ def setup_line(db: Path) -> None:
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--seats",
             "60",
         ),
-        ("vehicle", "status", "C1", "operational", "--on", "2026-09-05"),
+        ("vehicle", "status", "C1", "operational", "--on", "2024-09-05"),
         (
             "vehicle",
             "add",
@@ -161,21 +161,21 @@ def setup_line(db: Path) -> None:
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--seats",
             "60",
         ),
-        ("vehicle", "status", "C2", "operational", "--on", "2026-09-05"),
+        ("vehicle", "status", "C2", "operational", "--on", "2024-09-05"),
         ("formation", "create", "F1", "--purpose", "passenger", "--locomotive", "7820"),
         ("formation", "add", "F1", "C1"),
         ("formation", "add", "F1", "C2"),
-        ("formation", "status", "F1", "ready", "--on", "2026-09-05"),
+        ("formation", "status", "F1", "ready", "--on", "2024-09-05"),
         (
             "service",
             "plan",
             "SVC1",
             "--date",
-            "2026-09-05",
+            "2024-09-05",
             "--formation",
             "F1",
             "--from",
@@ -192,7 +192,7 @@ def setup_line(db: Path) -> None:
             "plan",
             "SVC2",
             "--date",
-            "2026-09-05",
+            "2024-09-05",
             "--formation",
             "F1",
             "--from",
@@ -231,7 +231,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--reported-by",
         "GD01",
         "--at",
-        "2026-09-05T10:20",
+        "2024-09-05T10:20",
     )
     # Mutations need an actor; a malformed moment is unusable input.
     assert run(db, *add_args) == 2
@@ -275,7 +275,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--driver",
             "DR01",
             "--at",
-            "2026-09-05T10:30",
+            "2024-09-05T10:30",
         )
         == 1
     )
@@ -293,7 +293,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--estimate",
         "90",
         "--at",
-        "2026-09-05T10:35",
+        "2024-09-05T10:35",
     )
     assert payload["status"] == "assessed"
     payload = call(
@@ -307,10 +307,10 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--valid-minutes",
         "30",
         "--at",
-        "2026-09-05T10:40",
+        "2024-09-05T10:40",
     )
     assert payload["issued_authority"]["code"] == "AUTH0001"
-    assert payload["authority"]["expires_at"] == "2026-09-05T11:10"
+    assert payload["authority"]["expires_at"] == "2024-09-05T11:10"
     payload = call(
         db,
         capsys,
@@ -322,7 +322,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--driver",
         "DR01",
         "--at",
-        "2026-09-05T10:50",
+        "2024-09-05T10:50",
     )
     assert payload["status"] == "dispatched"
     assert payload["haulage"]["dead_train_kg"] == 124_500
@@ -340,7 +340,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--supervised-by",
         "GD01",
         "--at",
-        "2026-09-05T11:00",
+        "2024-09-05T11:00",
     )
     assert payload["passengers"]["remaining"] == 30
     payload = call(
@@ -355,7 +355,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "30",
         "--water",
         "--at",
-        "2026-09-05T11:05",
+        "2024-09-05T11:05",
     )
     assert payload["welfare"]["checks"] == 1
     payload = call(
@@ -373,13 +373,13 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--cost",
         "400",
         "--at",
-        "2026-09-05T11:06",
+        "2024-09-05T11:06",
     )
     assert payload["transport"]["code"] == "RTP0001"
 
     # The authority expired at 11:10; coupling at 11:15 is refused.
     assert (
-        run(db, *ACTOR, "rescue", "couple", "RES0001", "--at", "2026-09-05T11:15") == 1
+        run(db, *ACTOR, "rescue", "couple", "RES0001", "--at", "2024-09-05T11:15") == 1
     )
     capsys.readouterr()
     payload = call(
@@ -393,11 +393,11 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--valid-minutes",
         "120",
         "--at",
-        "2026-09-05T11:16",
+        "2024-09-05T11:16",
     )
     assert payload["issued_authority"]["code"] == "AUTH0002"
     payload = call(
-        db, capsys, "rescue", "couple", "RES0001", "--at", "2026-09-05T11:20"
+        db, capsys, "rescue", "couple", "RES0001", "--at", "2024-09-05T11:20"
     )
     assert payload["status"] == "coupled"
     payload = call(
@@ -409,7 +409,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--to",
         "BEX",
         "--at",
-        "2026-09-05T11:50",
+        "2024-09-05T11:50",
     )
     assert payload["cleared_to"] == "BEX"
     # Token still out: reopening is refused until it is surrendered.
@@ -423,12 +423,12 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
             "--by",
             "SG01",
             "--at",
-            "2026-09-05T12:00",
+            "2024-09-05T12:00",
         )
         == 1
     )
     capsys.readouterr()
-    call(db, capsys, "rescue", "surrender", "RES0001", "--at", "2026-09-05T11:55")
+    call(db, capsys, "rescue", "surrender", "RES0001", "--at", "2024-09-05T11:55")
     payload = call(
         db,
         capsys,
@@ -438,7 +438,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--by",
         "SG01",
         "--at",
-        "2026-09-05T12:10",
+        "2024-09-05T12:10",
     )
     assert payload["delay_minutes"] == 110
 
@@ -452,7 +452,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--affected",
         "40",
         "--at",
-        "2026-09-05T12:15",
+        "2024-09-05T12:15",
     )
     assert payload["cancellation"]["refund_liability_cents"] == 60_000
     payload = call(
@@ -470,7 +470,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--destination",
         "BEX",
         "--at",
-        "2026-09-05T12:20",
+        "2024-09-05T12:20",
     )
     assert payload["passengers"]["remaining"] == 0
     call(
@@ -482,7 +482,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--status",
         "arrived",
         "--at",
-        "2026-09-05T12:25",
+        "2024-09-05T12:25",
     )
     payload = call(
         db,
@@ -495,7 +495,7 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--carried",
         "50",
         "--at",
-        "2026-09-05T12:35",
+        "2024-09-05T12:35",
     )
     assert payload["passengers"]["carried_onward"] == 50
     call(
@@ -507,11 +507,11 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--status",
         "completed",
         "--at",
-        "2026-09-05T13:10",
+        "2024-09-05T13:10",
     )
     # No costs yet: closing is a negative answer.
     assert (
-        run(db, *ACTOR, "rescue", "close", "RES0001", "--at", "2026-09-05T13:15") == 1
+        run(db, *ACTOR, "rescue", "close", "RES0001", "--at", "2024-09-05T13:15") == 1
     )
     capsys.readouterr()
     payload = call(
@@ -527,40 +527,40 @@ def test_rescue_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--crew-minutes",
         "240",
         "--at",
-        "2026-09-05T13:16",
+        "2024-09-05T13:16",
     )
     # Crew 180 + bus 400 + refunds 600.
     assert payload["settlement"]["total_cents"] == 118_000
-    payload = call(db, capsys, "rescue", "close", "RES0001", "--at", "2026-09-05T13:20")
+    payload = call(db, capsys, "rescue", "close", "RES0001", "--at", "2024-09-05T13:20")
     assert payload["status"] == "closed"
 
-    assert run(db, "--json", "rescue", "list", "--at", "2026-09-05T14:00") == 0
+    assert run(db, "--json", "rescue", "list", "--at", "2024-09-05T14:00") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
     assert (
-        run(db, "--json", "rescue", "show", "RES0001", "--at", "2026-09-05T14:00") == 0
+        run(db, "--json", "rescue", "show", "RES0001", "--at", "2024-09-05T14:00") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["timeline"][0]["kind"] == "reported"
     assert payload["transport_rows"][0]["status"] == "completed"
     assert len(payload["authorities"]) == 2
     assert (
-        run(db, "--json", "rescue", "compliance", "RES0001", "--at", "2026-09-05T14:00")
+        run(db, "--json", "rescue", "compliance", "RES0001", "--at", "2024-09-05T14:00")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["compliant"] is True
     assert (
-        run(db, "--json", "rescue", "settlement", "RES0001", "--at", "2026-09-05T14:00")
+        run(db, "--json", "rescue", "settlement", "RES0001", "--at", "2024-09-05T14:00")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["total"] == "$1,180.00"
-    assert run(db, "--json", "rescue", "report", "--at", "2026-09-05T14:00") == 0
+    assert run(db, "--json", "rescue", "report", "--at", "2024-09-05T14:00") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["by_status"] == {"closed": 1}
     assert payload["total_delay_minutes"] == 110
-    assert run(db, "--json", "rescue", "due", "--at", "2026-09-05T14:00") == 0
+    assert run(db, "--json", "rescue", "due", "--at", "2024-09-05T14:00") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["welfare_overdue"] == []
     # Unknown rescue is unusable input.

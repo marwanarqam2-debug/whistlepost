@@ -14,7 +14,7 @@ from whistlepost.store import Store
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 9) -> datetime:
-    return datetime(2026, month, day, hour, minute)
+    return datetime(2024, month, day, hour, minute)
 
 
 def setup_people(store: Store) -> None:
@@ -34,8 +34,8 @@ def setup_people(store: Store) -> None:
                 ACTOR,
                 code,
                 role=role,
-                assessed_on=date(2026, 1, 1),
-                expires_on=date(2027, 6, 1),
+                assessed_on=date(2024, 1, 1),
+                expires_on=date(2025, 6, 1),
             )
 
 
@@ -52,11 +52,11 @@ def setup_book(store: Store) -> None:
         max_trailing_kg=200_000,
         max_speed_kmh=80,
         tractive_effort_deci_kn=1200,
-        exam_due=date(2027, 12, 1),
-        boiler_cert_expires=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     stock.set_locomotive_status(
-        store, ACTOR, "7820", "operational", on=date(2026, 9, 1)
+        store, ACTOR, "7820", "operational", on=date(2024, 9, 1)
     )
     signalling.add_asset(
         store,
@@ -67,7 +67,7 @@ def setup_book(store: Store) -> None:
         station_ref="ALP",
         milepost_m=100,
         levers=20,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     detonators.add_store(
         store,
@@ -88,7 +88,7 @@ def setup_book(store: Store) -> None:
         supplier="Acme Pyro",
         supplier_batch="AP-100",
         quantity=100,
-        manufactured_on=date(2026, 1, 15),
+        manufactured_on=date(2024, 1, 15),
         expires_on=date(2028, 1, 15),
         received_by_ref="KP01",
         unit_cost_cents=250,
@@ -101,8 +101,8 @@ def setup_book(store: Store) -> None:
         supplier="Acme Pyro",
         supplier_batch="AP-90",
         quantity=50,
-        manufactured_on=date(2025, 6, 1),
-        expires_on=date(2027, 6, 1),
+        manufactured_on=date(2023, 6, 1),
+        expires_on=date(2025, 6, 1),
         received_by_ref="KP01",
         unit_cost_cents=200,
         at=at(1, 11),
@@ -128,7 +128,7 @@ def fog_observation(store: Store, visibility: int = 120) -> str:
         store,
         ACTOR,
         condition="fog",
-        observed_on=date(2026, 9, 3),
+        observed_on=date(2024, 9, 3),
         observed_min=360,
         station="ALP",
         visibility_m=visibility,
@@ -216,7 +216,7 @@ def test_receive_batch_rules(line_store: Store) -> None:
             supplier="Acme Pyro",
             supplier_batch="AP-100",
             quantity=10,
-            manufactured_on=date(2026, 1, 15),
+            manufactured_on=date(2024, 1, 15),
             expires_on=date(2028, 1, 15),
             received_by_ref="KP01",
             at=at(2, 10),
@@ -228,22 +228,22 @@ def test_receive_batch_rules(line_store: Store) -> None:
             {
                 "supplier_batch": "OLD-1",
                 "manufactured_on": date(2020, 1, 1),
-                "expires_on": date(2026, 8, 1),
+                "expires_on": date(2024, 8, 1),
             },
             ConflictError,
         ),
         (
             {
                 "supplier_batch": "BAD-1",
-                "manufactured_on": date(2026, 6, 1),
-                "expires_on": date(2026, 1, 1),
+                "manufactured_on": date(2024, 6, 1),
+                "expires_on": date(2024, 1, 1),
             },
             ValidationError,
         ),
         (
             {
                 "supplier_batch": "FUT-1",
-                "manufactured_on": date(2027, 1, 1),
+                "manufactured_on": date(2025, 1, 1),
                 "expires_on": date(2028, 1, 1),
             },
             ValidationError,
@@ -267,7 +267,7 @@ def test_receive_batch_rules(line_store: Store) -> None:
             supplier="Acme Pyro",
             supplier_batch="AP-101",
             quantity=10,
-            manufactured_on=date(2026, 2, 1),
+            manufactured_on=date(2024, 2, 1),
             expires_on=date(2028, 2, 1),
             received_by_ref="SH01",
             at=at(2, 10),
@@ -281,7 +281,7 @@ def test_receive_batch_rules(line_store: Store) -> None:
             supplier="Acme Pyro",
             supplier_batch="AP-200",
             quantity=400,
-            manufactured_on=date(2026, 2, 1),
+            manufactured_on=date(2024, 2, 1),
             expires_on=date(2028, 2, 1),
             received_by_ref="KP01",
             at=at(2, 10),
@@ -360,7 +360,7 @@ def test_issue_fefo_competency_and_destinations(line_store: Store) -> None:
     assert view["code"] == "DETI0001"
     assert view["holder"] == "ALPBOX"
     assert view["outstanding"] == 20
-    assert view["due_back_on"] == "2026-12-01"  # standing stock, 90 days
+    assert view["due_back_on"] == "2024-12-01"  # standing stock, 90 days
     batch = detonators.show_batch(line_store, "DETB0002", at=at(2, 10))
     assert batch["in_store"] == 30
     assert batch["issued"] == 20
@@ -388,7 +388,7 @@ def test_issue_fefo_competency_and_destinations(line_store: Store) -> None:
         purpose="protection",
         at=at(2, 11),
     )
-    assert personal["due_back_on"] == "2026-09-09"
+    assert personal["due_back_on"] == "2024-09-09"
     overdue = detonators.show_issue(line_store, personal["code"], at=at(20, 9))
     assert overdue["overdue"] is True
     with pytest.raises(NotFoundError):
@@ -404,8 +404,8 @@ def test_expired_stock_never_issued(line_store: Store) -> None:
         supplier="Acme Pyro",
         supplier_batch="AP-SHORT",
         quantity=10,
-        manufactured_on=date(2026, 3, 1),
-        expires_on=date(2026, 10, 1),
+        manufactured_on=date(2024, 3, 1),
+        expires_on=date(2024, 10, 1),
         received_by_ref="KP01",
         at=at(2, 9),
     )
@@ -626,7 +626,7 @@ def test_fog_observation_must_warrant_working(line_store: Store) -> None:
         line_store,
         ACTOR,
         condition="clear",
-        observed_on=date(2026, 9, 3),
+        observed_on=date(2024, 9, 3),
         observed_min=360,
         station="ALP",
     )
@@ -680,7 +680,7 @@ def test_misfire_wait_recovery_and_disposal(line_store: Store) -> None:
     )
     assert view["status"] == "misfired"
     assert view["incident"] == "INC0001"
-    assert view["misfire_safe_after"] == "2026-09-03T09:30"
+    assert view["misfire_safe_after"] == "2024-09-03T09:30"
     assert view["misfire_wait_remaining_minutes"] == 30
     # The half hour is absolute, whoever asks.
     with pytest.raises(ConflictError, match="nobody approaches"):
@@ -715,7 +715,7 @@ def test_misfire_wait_recovery_and_disposal(line_store: Store) -> None:
             method="contractor_detonation",
             authorised_by_ref="SM01",
             witness_ref="SM01",
-            planned_for=date(2026, 9, 10),
+            planned_for=date(2024, 9, 10),
             at=at(4, 9),
         )
     with pytest.raises(ConflictError, match="station_master"):
@@ -727,7 +727,7 @@ def test_misfire_wait_recovery_and_disposal(line_store: Store) -> None:
             method="contractor_detonation",
             authorised_by_ref="SG01",
             witness_ref="GD01",
-            planned_for=date(2026, 9, 10),
+            planned_for=date(2024, 9, 10),
             at=at(4, 9),
         )
     disposal = detonators.plan_disposal(
@@ -738,7 +738,7 @@ def test_misfire_wait_recovery_and_disposal(line_store: Store) -> None:
         method="contractor_detonation",
         authorised_by_ref="SM01",
         witness_ref="GD01",
-        planned_for=date(2026, 9, 10),
+        planned_for=date(2024, 9, 10),
         at=at(4, 9),
     )
     assert disposal["code"] == "DETD0001"
@@ -921,7 +921,7 @@ def test_inspection_failure_blocks_issues(line_store: Store) -> None:
     )
     assert view["result"] == "pass"
     store_view = detonators.show_store(line_store, "EXP1", at=at(6, 10))
-    assert store_view["inspection_due_on"] == "2026-10-06"
+    assert store_view["inspection_due_on"] == "2024-10-06"
     assert store_view["compliant"] is True
     assert issue_box(line_store, quantity=5, at=at(6, 11))["outstanding"] == 5
     # Thirty-one days on, the inspection is due again.
@@ -1129,7 +1129,7 @@ def test_ledger_report_and_due(line_store: Store) -> None:
     assert kinds["exploded"]["quantity"] == 2
     assert kinds["return"]["quantity"] == 18
     movements = detonators.list_movements(
-        line_store, batch_ref="DETB0002", on=date(2026, 9, 3)
+        line_store, batch_ref="DETB0002", on=date(2024, 9, 3)
     )
     assert [m["kind"] for m in movements] == ["exploded", "return"]
     # Every movement's deltas balance, receipts aside.
@@ -1157,10 +1157,10 @@ def test_ledger_report_and_due(line_store: Store) -> None:
 
 def test_competency_expiry_and_suspended_people(line_store: Store) -> None:
     setup_book(line_store)
-    # Every competency in the setup ends 2027-06-01.  DETB0002
+    # Every competency in the setup ends 2025-06-01.  DETB0002
     # expires that day too, so DETB0001 is the FEFO batch on
     # 2 June -- and nobody competent is left to issue it.
-    late = datetime(2027, 6, 2, 9, 0)
+    late = datetime(2025, 6, 2, 9, 0)
     with pytest.raises(ConflictError, match="no live"):
         detonators.issue(
             line_store,
@@ -1187,12 +1187,12 @@ def test_competency_expiry_and_suspended_people(line_store: Store) -> None:
 
 
 def test_moment_parsing() -> None:
-    assert detonators.parse_moment("2026-09-03T07:30") == datetime(2026, 9, 3, 7, 30)
-    assert detonators.parse_moment("2026-09-03 07:30") == datetime(2026, 9, 3, 7, 30)
-    for bad in ("2026-09-03", "2026-09-03T07:30:15", "tomorrow", ""):
+    assert detonators.parse_moment("2024-09-03T07:30") == datetime(2024, 9, 3, 7, 30)
+    assert detonators.parse_moment("2024-09-03 07:30") == datetime(2024, 9, 3, 7, 30)
+    for bad in ("2024-09-03", "2024-09-03T07:30:15", "tomorrow", ""):
         with pytest.raises(ValidationError):
             detonators.parse_moment(bad)
-    assert detonators.format_moment(datetime(2026, 9, 3, 7, 30)) == ("2026-09-03T07:30")
+    assert detonators.format_moment(datetime(2024, 9, 3, 7, 30)) == ("2024-09-03T07:30")
     # The misfire wait is the rule-book half hour.
     assert detonators.MISFIRE_WAIT_MINUTES == 30
     assert detonators.MIN_PLACED["protection"] == 3

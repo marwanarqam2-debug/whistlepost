@@ -11,7 +11,7 @@ from whistlepost import crew, ticketstock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def world(store: Store) -> None:

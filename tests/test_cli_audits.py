@@ -55,7 +55,7 @@ def test_audit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "--action",
             "Fit boards",
             "--due",
-            "2026-07-06",
+            "2024-07-06",
             "--on",
             ON.isoformat(),
         )
@@ -83,7 +83,7 @@ def test_audit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     payload = json.loads(capsys.readouterr().out)
     assert payload["outcome"] == "improvements_required"
     assert payload["successor"] == "AUD0002"
-    assert run(db, "--json", "safety-audit", "due", "--on", "2026-08-01") == 0
+    assert run(db, "--json", "safety-audit", "due", "--on", "2024-08-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["overdue_count"] == 1
     assert (
@@ -95,7 +95,7 @@ def test_audit_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "--from",
             ON.isoformat(),
             "--to",
-            "2027-06-06",
+            "2025-06-06",
             "--on",
             ON.isoformat(),
         )

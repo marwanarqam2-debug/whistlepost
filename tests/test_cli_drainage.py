@@ -67,7 +67,7 @@ def test_drainage_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--condition",
             "4",
             "--on",
-            "2026-04-01",
+            "2024-04-01",
         )
         == 0
     )
@@ -85,7 +85,7 @@ def test_drainage_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--kind",
             "jetting",
             "--planned-on",
-            "2026-04-20",
+            "2024-04-20",
         )
         == 0
     )
@@ -104,7 +104,7 @@ def test_drainage_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--silt-removed-percent",
             "60",
             "--on",
-            "2026-04-20",
+            "2024-04-20",
         )
         == 0
     )
@@ -126,7 +126,7 @@ def test_drainage_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--asset",
             "CUL-1",
             "--on",
-            "2026-11-02",
+            "2024-11-02",
         )
         == 0
     )
@@ -135,7 +135,7 @@ def test_drainage_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     assert run(db, "--json", "drainage", "assets") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
-    assert run(db, "--json", "drainage", "due", "--on", "2026-11-03") == 0
+    assert run(db, "--json", "drainage", "due", "--on", "2024-11-03") == 0
     payload = json.loads(capsys.readouterr().out)
     assert len(payload["open_floods"]) == 1
     assert (
@@ -145,9 +145,9 @@ def test_drainage_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "drainage",
             "report",
             "--from",
-            "2026-04-01",
+            "2024-04-01",
             "--to",
-            "2026-11-30",
+            "2024-11-30",
         )
         == 0
     )

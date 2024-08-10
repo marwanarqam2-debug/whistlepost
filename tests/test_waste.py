@@ -7,7 +7,7 @@ from whistlepost import crew, waste
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_world(store: Store) -> None:
@@ -18,7 +18,7 @@ def setup_world(store: Store) -> None:
         code="SKIPCO",
         name="SkipCo Ltd",
         licence_no="CBDU-123456",
-        licence_expires=date(2027, 3, 31),
+        licence_expires=date(2025, 3, 31),
         registered_on=ON,
     )
     waste.add_carrier(
@@ -27,7 +27,7 @@ def setup_world(store: Store) -> None:
         code="HAZCO",
         name="HazCo Environmental",
         licence_no="CBDU-789012",
-        licence_expires=date(2026, 12, 31),
+        licence_expires=date(2024, 12, 31),
         hazardous_licensed=True,
         registered_on=ON,
     )
@@ -119,11 +119,11 @@ def test_storage_clock_runs_from_oldest_deposit(line_store: Store):
     setup_world(line_store)
     add_streams(line_store)
     waste.deposit(line_store, ACTOR, "GEN-ALP", kg=100, by_ref="YARD1", on=ON)
-    view = waste.show_stream(line_store, "GEN-ALP", on=date(2026, 7, 20))
+    view = waste.show_stream(line_store, "GEN-ALP", on=date(2024, 7, 20))
     # General waste may sit 30 days: deposited 6 June, due 6 July.
-    assert view["storage_due_on"] == "2026-07-06"
+    assert view["storage_due_on"] == "2024-07-06"
     assert view["storage_overdue"] is True
-    due = waste.due_list(line_store, on=date(2026, 7, 20))
+    due = waste.due_list(line_store, on=date(2024, 7, 20))
     assert any(c["stream"] == "GEN-ALP" for c in due["collections_due"])
 
 
@@ -139,7 +139,7 @@ def test_collection_empties_and_records_duty_of_care(line_store: Store):
             carrier_ref="SKIPCO",
             kg=1900,
             destination="County transfer station",
-            on=date(2026, 6, 20),
+            on=date(2024, 6, 20),
         )
     view = waste.collect(
         line_store,
@@ -149,7 +149,7 @@ def test_collection_empties_and_records_duty_of_care(line_store: Store):
         destination="County transfer station",
         cost_cents=14500,
         ticket_ref="WT-991",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     assert view["stored_kg"] == 0
     assert view["collection"]["kg"] == 1800
@@ -161,7 +161,7 @@ def test_collection_empties_and_records_duty_of_care(line_store: Store):
             "GEN-ALP",
             carrier_ref="SKIPCO",
             destination="County transfer station",
-            on=date(2026, 6, 21),
+            on=date(2024, 6, 21),
         )
     carriers = waste.list_carriers(line_store, on=ON)
     skipco = next(c for c in carriers if c["code"] == "SKIPCO")
@@ -189,7 +189,7 @@ def test_hazardous_waste_needs_licensed_carrier_and_note(line_store: Store):
             carrier_ref="SKIPCO",
             destination="Oil reprocessor",
             consignment_note="HAZ-001",
-            on=date(2026, 6, 20),
+            on=date(2024, 6, 20),
         )
     with pytest.raises(ValidationError, match="consignment note"):
         waste.collect(
@@ -198,7 +198,7 @@ def test_hazardous_waste_needs_licensed_carrier_and_note(line_store: Store):
             "OIL-ALP",
             carrier_ref="HAZCO",
             destination="Oil reprocessor",
-            on=date(2026, 6, 20),
+            on=date(2024, 6, 20),
         )
     view = waste.collect(
         line_store,
@@ -208,7 +208,7 @@ def test_hazardous_waste_needs_licensed_carrier_and_note(line_store: Store):
         destination="Oil reprocessor",
         consignment_note="HAZ-001",
         cost_cents=22000,
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     assert view["stored_kg"] == 0
     report = waste.report(line_store, on=ON)
@@ -226,7 +226,7 @@ def test_expired_or_suspended_carrier_is_refused(line_store: Store):
             "GEN-ALP",
             carrier_ref="SKIPCO",
             destination="County transfer station",
-            on=date(2027, 4, 1),
+            on=date(2025, 4, 1),
         )
     waste.set_carrier_status(
         line_store, ACTOR, "SKIPCO", "suspended", reason="fly-tipping complaint", on=ON
@@ -238,7 +238,7 @@ def test_expired_or_suspended_carrier_is_refused(line_store: Store):
             "GEN-ALP",
             carrier_ref="SKIPCO",
             destination="County transfer station",
-            on=date(2026, 6, 20),
+            on=date(2024, 6, 20),
         )
     # Renewal must actually extend the licence.
     waste.set_carrier_status(
@@ -250,7 +250,7 @@ def test_expired_or_suspended_carrier_is_refused(line_store: Store):
             ACTOR,
             "SKIPCO",
             licence_no="CBDU-123456",
-            licence_expires=date(2027, 3, 31),
+            licence_expires=date(2025, 3, 31),
             on=ON,
         )
     view = waste.renew_licence(
@@ -296,7 +296,7 @@ def test_contamination_taints_the_recycling_rate(line_store: Store):
         "GLS-ALP",
         carrier_ref="SKIPCO",
         destination="Glass recycler",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     waste.collect(
         line_store,
@@ -304,7 +304,7 @@ def test_contamination_taints_the_recycling_rate(line_store: Store):
         "GEN-ALP",
         carrier_ref="SKIPCO",
         destination="County transfer station",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     report = waste.report(line_store, on=ON)
     # The tainted glass load does not count as recycling.
@@ -319,7 +319,7 @@ def test_contamination_taints_the_recycling_rate(line_store: Store):
         "GLS-ALP",
         carrier_ref="SKIPCO",
         destination="Glass recycler",
-        on=date(2026, 6, 25),
+        on=date(2024, 6, 25),
     )
     report = waste.report(line_store, on=ON)
     assert report["recycled_kg"] == 500
@@ -353,7 +353,7 @@ def test_closing_a_stream_with_waste_in_it_is_refused(line_store: Store):
 def test_licence_expiry_warning_and_filters(line_store: Store):
     setup_world(line_store)
     add_streams(line_store)
-    due = waste.due_list(line_store, on=date(2026, 11, 15))
+    due = waste.due_list(line_store, on=date(2024, 11, 15))
     expiring = {entry["carrier"] for entry in due["licences_expiring"]}
     assert expiring == {"HAZCO"}
     assert len(waste.list_streams(line_store, category="oil", on=ON)) == 1

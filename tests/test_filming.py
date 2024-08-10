@@ -7,8 +7,8 @@ from whistlepost import billing, crew, filming
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
-SHOOT_DAY = date(2026, 8, 15)
+ON = date(2024, 6, 6)
+SHOOT_DAY = date(2024, 8, 15)
 FEE = 1_200_000  # $12,000
 DEPOSIT = 300_000  # 25%
 
@@ -83,7 +83,7 @@ def ready(store: Store, code: str, fee: int = FEE) -> None:
         store,
         ACTOR,
         code,
-        insurance_ref="PL-2026-441",
+        insurance_ref="PL-2024-441",
         risk_assessment_approved=True,
         on=ON,
     )
@@ -385,10 +385,10 @@ def test_cancellation_fee_tiers(line_store: Store):
     # Over thirty days out: the deposit only.
     early = enquiry(line_store, title="Early")
     confirmed(line_store, early)
-    view = filming.cancel(line_store, ACTOR, early, on=date(2026, 7, 1))
+    view = filming.cancel(line_store, ACTOR, early, on=date(2024, 7, 1))
     assert view["cancellation_fee_cents"] == DEPOSIT
     # The deposit held exactly settles it; the file closes.
-    view = filming.close(line_store, ACTOR, early, on=date(2026, 7, 2))
+    view = filming.close(line_store, ACTOR, early, on=date(2024, 7, 2))
     assert view["status"] == "closed"
     # Eight to thirty days: half the fee.
     mid = enquiry(line_store, title="Mid")
@@ -407,19 +407,19 @@ def test_cancellation_fee_tiers(line_store: Store):
         line_store, ACTOR, mid, kind="deposit", amount_cents=DEPOSIT, on=ON
     )
     filming.confirm(line_store, ACTOR, mid, on=ON)
-    view = filming.show_shoot(line_store, mid, on=date(2026, 7, 20))
+    view = filming.show_shoot(line_store, mid, on=date(2024, 7, 20))
     assert view["cancellation_fee_if_today_cents"] == FEE // 2
-    view = filming.cancel(line_store, ACTOR, mid, on=date(2026, 7, 20))
+    view = filming.cancel(line_store, ACTOR, mid, on=date(2024, 7, 20))
     assert view["cancellation_fee_cents"] == FEE // 2
     with pytest.raises(ConflictError, match="settle or refund"):
-        filming.close(line_store, ACTOR, mid, on=date(2026, 7, 21))
+        filming.close(line_store, ACTOR, mid, on=date(2024, 7, 21))
     filming.record_payment(
         line_store, ACTOR, mid, kind="refund", amount_cents=DEPOSIT, on=ON
     )
     # Refunding everything overshoots the other way; fee still owed,
     # and only settling that fee (never a fresh deposit) is taken.
     with pytest.raises(ConflictError, match="settle or refund"):
-        filming.close(line_store, ACTOR, mid, on=date(2026, 7, 21))
+        filming.close(line_store, ACTOR, mid, on=date(2024, 7, 21))
     with pytest.raises(ConflictError, match="only its cancellation"):
         filming.record_payment(
             line_store, ACTOR, mid, kind="deposit", amount_cents=1, on=ON
@@ -427,7 +427,7 @@ def test_cancellation_fee_tiers(line_store: Store):
     filming.record_payment(
         line_store, ACTOR, mid, kind="balance", amount_cents=FEE // 2, on=ON
     )
-    filming.close(line_store, ACTOR, mid, on=date(2026, 7, 21))
+    filming.close(line_store, ACTOR, mid, on=date(2024, 7, 21))
     # A week or less: the whole fee.  Before confirmation: nothing.
     late = enquiry(line_store, title="Late")
     recce_ok(line_store, late, "CIN")
@@ -445,7 +445,7 @@ def test_cancellation_fee_tiers(line_store: Store):
         line_store, ACTOR, late, kind="deposit", amount_cents=DEPOSIT, on=ON
     )
     filming.confirm(line_store, ACTOR, late, on=ON)
-    view = filming.cancel(line_store, ACTOR, late, on=date(2026, 8, 10))
+    view = filming.cancel(line_store, ACTOR, late, on=date(2024, 8, 10))
     assert view["cancellation_fee_cents"] == FEE
     unconfirmed = enquiry(line_store, title="Just Looking")
     view = filming.cancel(line_store, ACTOR, unconfirmed, on=ON)
@@ -458,9 +458,9 @@ def test_shoot_wrap_invoice_close(line_store: Store):
     code = enquiry(line_store)
     confirmed(line_store, code)
     day_one = filming.show_shoot(line_store, code, on=ON)["locations"][0]["code"]
-    book_day(line_store, code, station="BEX", day=date(2026, 8, 16))
+    book_day(line_store, code, station="BEX", day=date(2024, 8, 16))
     with pytest.raises(ConflictError, match="cameras roll then"):
-        filming.start_shooting(line_store, ACTOR, code, on=date(2026, 8, 14))
+        filming.start_shooting(line_store, ACTOR, code, on=date(2024, 8, 14))
     with pytest.raises(ConflictError, match="wrap reports belong"):
         filming.wrap_location(
             line_store,
@@ -492,21 +492,21 @@ def test_shoot_wrap_invoice_close(line_store: Store):
             on=SHOOT_DAY,
         )
     # The second day is now past, reported or not: the shoot wraps.
-    view = filming.wrap(line_store, ACTOR, code, on=date(2026, 8, 17))
+    view = filming.wrap(line_store, ACTOR, code, on=date(2024, 8, 17))
     assert view["status"] == "wrapped"
-    view = filming.invoice(line_store, ACTOR, code, on=date(2026, 8, 18))
+    view = filming.invoice(line_store, ACTOR, code, on=date(2024, 8, 18))
     assert view["balance_cents"] == FEE - DEPOSIT
     with pytest.raises(ConflictError, match="balance settles"):
-        filming.close(line_store, ACTOR, code, on=date(2026, 8, 18))
+        filming.close(line_store, ACTOR, code, on=date(2024, 8, 18))
     filming.record_payment(
         line_store,
         ACTOR,
         code,
         kind="balance",
         amount_cents=FEE - DEPOSIT,
-        on=date(2026, 8, 20),
+        on=date(2024, 8, 20),
     )
-    view = filming.close(line_store, ACTOR, code, on=date(2026, 8, 20))
+    view = filming.close(line_store, ACTOR, code, on=date(2024, 8, 20))
     assert view["status"] == "closed"
     assert view["balance_cents"] == 0
 

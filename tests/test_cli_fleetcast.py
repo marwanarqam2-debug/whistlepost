@@ -25,7 +25,7 @@ def test_fleetcast_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "fleetcast",
         "create",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--weeks",
         "4",
         "--required-locomotives",
@@ -36,11 +36,11 @@ def test_fleetcast_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["code"] == "FC0001"
-    assert payload["short_weeks"] == ["2026-06-15", "2026-06-22"]
+    assert payload["short_weeks"] == ["2024-06-15", "2024-06-22"]
 
     assert run(db, "--json", *ACTOR, "fleetcast", "publish", "FC0001") == 0
     capsys.readouterr()
-    assert run(db, "--json", "fleetcast", "report", "--on", "2026-06-16") == 0
+    assert run(db, "--json", "fleetcast", "report", "--on", "2024-06-16") == 0
     report = json.loads(capsys.readouterr().out)
     assert report["current_week"]["locomotive_shortfall"] == 1
 
@@ -61,7 +61,7 @@ def test_fleetcast_cli_errors(
         "fleetcast",
         "create",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--weeks",
         "4",
         "--required-locomotives",

@@ -214,7 +214,7 @@ def test_report(line_store: Store) -> None:
         line_store, ACTOR, order["code"], amount_cents=1150, method="card"
     )
     report = catering.catering_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30)
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30)
     )
     assert report["orders"] == 1 and report["items"] == 3
     assert report["collected_cents"] == 1150
@@ -224,5 +224,5 @@ def test_report(line_store: Store) -> None:
         catering.list_orders(line_store, status="eaten")
     with pytest.raises(ValidationError):
         catering.catering_report(
-            line_store, from_date=date(2026, 7, 1), to_date=date(2026, 6, 1)
+            line_store, from_date=date(2024, 7, 1), to_date=date(2024, 6, 1)
         )

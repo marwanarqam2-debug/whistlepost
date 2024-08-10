@@ -12,7 +12,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def test_customer_lifecycle(store: Store) -> None:
@@ -60,11 +60,11 @@ def test_invoice_lifecycle_and_overdue(store: Store) -> None:
     assert view["total_cents"] == 56000
     view = billing.issue_invoice(store, ACTOR, "INV0001", on=ON, due_days=14)
     assert view["status"] == "issued"
-    assert view["due_on"] == "2026-06-15"
+    assert view["due_on"] == "2024-06-15"
     with pytest.raises(TransitionError):  # lines frozen once issued
         billing.add_line(store, ACTOR, "INV0001", description="Late", unit_cents=1)
-    assert billing.list_invoices(store, overdue_only=True, on=date(2026, 6, 15)) == []
-    overdue = billing.list_invoices(store, overdue_only=True, on=date(2026, 6, 16))
+    assert billing.list_invoices(store, overdue_only=True, on=date(2024, 6, 15)) == []
+    overdue = billing.list_invoices(store, overdue_only=True, on=date(2024, 6, 16))
     assert [i["code"] for i in overdue] == ["INV0001"]
     assert overdue[0]["overdue"] is True
     with pytest.raises(ConflictError):  # overpayment refused
@@ -97,7 +97,7 @@ def test_void_unpaid_and_report(store: Store) -> None:
     billing.issue_invoice(store, ACTOR, "INV0002", on=ON, due_days=7)
     billing.pay_invoice(store, ACTOR, "INV0002", amount_cents=12000, on=ON)
     report = billing.billing_report(
-        store, from_date=ON, to_date=date(2026, 6, 30), on=date(2026, 6, 20)
+        store, from_date=ON, to_date=date(2024, 6, 30), on=date(2024, 6, 20)
     )
     assert report["invoiced_cents"] == 30000  # void invoice excluded
     assert report["collected_cents"] == 12000
@@ -105,7 +105,7 @@ def test_void_unpaid_and_report(store: Store) -> None:
     assert report["overdue_count"] == 1
     assert report["invoices_by_status"]["void"] == 1
     with pytest.raises(ValidationError):
-        billing.billing_report(store, from_date=date(2026, 7, 1), to_date=ON)
+        billing.billing_report(store, from_date=date(2024, 7, 1), to_date=ON)
 
 
 def test_charge_invoice_is_once_only(store: Store) -> None:
@@ -120,7 +120,7 @@ def test_charge_invoice_is_once_only(store: Store) -> None:
             description="Deposit",
             amount_cents=5000,
             on=ON,
-            due_on=date(2026, 6, 8),
+            due_on=date(2024, 6, 8),
         )
     assert view["status"] == "issued"
     assert view["lines"][0]["source_type"] == "charter_deposit"
@@ -134,7 +134,7 @@ def test_charge_invoice_is_once_only(store: Store) -> None:
             description="Deposit again",
             amount_cents=5000,
             on=ON,
-            due_on=date(2026, 6, 8),
+            due_on=date(2024, 6, 8),
         )
     with store.write(), pytest.raises(ValidationError):
         billing.issue_charge_invoice(

@@ -45,7 +45,7 @@ def test_waterchem_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--tds",
         "1800",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     view = json.loads(capsys.readouterr().out)
@@ -66,13 +66,13 @@ def test_waterchem_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--quantity-ml",
         "500",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     action = json.loads(capsys.readouterr().out)
     assert action["status"] == "open"
 
-    code = run(db, "--json", "waterchem", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "waterchem", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert len(report["open_actions"]) == 1

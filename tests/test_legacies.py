@@ -12,7 +12,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 OTHER = "B. Treasurer"
 
 
@@ -22,7 +22,7 @@ def pledge(store: Store, **kw) -> dict:
         kind="pecuniary",
         estimated_cents=2_000_000,
         contact_email="edith@example.org",
-        pledged_on=date(2025, 1, 10),
+        pledged_on=date(2023, 1, 10),
         on=ON,
     )
     defaults.update(kw)
@@ -32,8 +32,8 @@ def pledge(store: Store, **kw) -> dict:
 def estate(store: Store, **kw) -> dict:
     defaults = dict(
         deceased_name="Edith Hart",
-        date_of_death=date(2026, 1, 5),
-        notified_on=date(2026, 1, 20),
+        date_of_death=date(2024, 1, 5),
+        notified_on=date(2024, 1, 20),
         executor_name="Tom Hart",
         executor_firm="Hart & Co",
         solicitor_name="Sue Law",
@@ -46,9 +46,9 @@ def estate(store: Store, **kw) -> dict:
 
 
 def granted(store: Store, code: str = "LES0001") -> dict:
-    legacies.apply_probate(store, ACTOR, code, applied_on=date(2026, 2, 1), on=ON)
+    legacies.apply_probate(store, ACTOR, code, applied_on=date(2024, 2, 1), on=ON)
     return legacies.grant_probate(
-        store, ACTOR, code, granted_on=date(2026, 3, 1), on=ON
+        store, ACTOR, code, granted_on=date(2024, 3, 1), on=ON
     )
 
 
@@ -61,7 +61,7 @@ def distributing(store: Store, received: int = 1_000_000, **kw) -> dict:
             ACTOR,
             view["code"],
             amount_cents=received,
-            received_on=date(2026, 3, 15),
+            received_on=date(2024, 3, 15),
             on=ON,
         )
         return legacies.begin_distributing(store, ACTOR, view["code"], on=ON)
@@ -116,7 +116,7 @@ def test_pledge_kind_matrix(store: Store):
     with pytest.raises(ValidationError, match="invalid contact email"):
         pledge(store, contact_email="not-an-email")
     with pytest.raises(ValidationError, match="in the future"):
-        pledge(store, pledged_on=date(2026, 6, 2))
+        pledge(store, pledged_on=date(2024, 6, 2))
     with pytest.raises(ValidationError, match="actor is required"):
         legacies.add_pledge(
             store, None, supporter_name="X", kind="pecuniary", estimated_cents=1
@@ -144,7 +144,7 @@ def test_pledge_lifecycle_and_revise(store: Store):
     view = pledge(store)
     with pytest.raises(ValidationError, match="before it is made"):
         legacies.confirm_pledge(
-            store, ACTOR, view["code"], confirmed_on=date(2025, 1, 1), on=ON
+            store, ACTOR, view["code"], confirmed_on=date(2023, 1, 1), on=ON
         )
     confirmed = legacies.confirm_pledge(store, ACTOR, view["code"], on=ON)
     assert confirmed["status"] == "confirmed"
@@ -223,8 +223,8 @@ def test_estate_open_inherits_and_matures_pledge(store: Store):
         store,
         ACTOR,
         pledge_ref=view["code"],
-        date_of_death=date(2026, 1, 5),
-        notified_on=date(2026, 1, 20),
+        date_of_death=date(2024, 1, 5),
+        notified_on=date(2024, 1, 20),
         executor_name="Tom Hart",
         on=ON,
     )
@@ -243,7 +243,7 @@ def test_estate_open_inherits_and_matures_pledge(store: Store):
             store,
             ACTOR,
             pledge_ref=view["code"],
-            date_of_death=date(2026, 1, 5),
+            date_of_death=date(2024, 1, 5),
             executor_name="Tom Hart",
             on=ON,
         )
@@ -254,7 +254,7 @@ def test_estate_open_inherits_and_matures_pledge(store: Store):
             store,
             ACTOR,
             pledge_ref=withdrawn["code"],
-            date_of_death=date(2026, 1, 5),
+            date_of_death=date(2024, 1, 5),
             executor_name="Tom Hart",
             on=ON,
         )
@@ -265,7 +265,7 @@ def test_estate_open_inherits_and_matures_pledge(store: Store):
             store,
             ACTOR,
             pledge_ref=other["code"],
-            date_of_death=date(2026, 1, 5),
+            date_of_death=date(2024, 1, 5),
             executor_name="Tom Hart",
             kind="residuary_share",
             share_percent=10,
@@ -276,7 +276,7 @@ def test_estate_open_inherits_and_matures_pledge(store: Store):
         store,
         ACTOR,
         pledge_ref=other["code"],
-        date_of_death=date(2026, 1, 5),
+        date_of_death=date(2024, 1, 5),
         executor_name="Tom Hart",
         restriction_category="education",
         restriction_text="for the schools programme",
@@ -287,20 +287,20 @@ def test_estate_open_inherits_and_matures_pledge(store: Store):
 
 def test_estate_open_validation(store: Store):
     with pytest.raises(ValidationError, match="before the death"):
-        estate(store, notified_on=date(2026, 1, 1))
+        estate(store, notified_on=date(2024, 1, 1))
     with pytest.raises(ValidationError, match="needs a legacy kind"):
         legacies.open_estate(
             store,
             ACTOR,
             deceased_name="No Kind",
-            date_of_death=date(2026, 1, 5),
+            date_of_death=date(2024, 1, 5),
             executor_name="Tom Hart",
             on=ON,
         )
     with pytest.raises(ValidationError, match="executor name"):
         estate(store, executor_name=" ")
     with pytest.raises(ValidationError, match="in the future"):
-        estate(store, date_of_death=date(2026, 6, 2), notified_on=date(2026, 6, 2))
+        estate(store, date_of_death=date(2024, 6, 2), notified_on=date(2024, 6, 2))
 
 
 def test_estate_probate_flow_and_dates(store: Store):
@@ -309,19 +309,19 @@ def test_estate_probate_flow_and_dates(store: Store):
         legacies.grant_probate(store, ACTOR, view["code"], on=ON)
     with pytest.raises(ValidationError, match="before notification"):
         legacies.apply_probate(
-            store, ACTOR, view["code"], applied_on=date(2026, 1, 10), on=ON
+            store, ACTOR, view["code"], applied_on=date(2024, 1, 10), on=ON
         )
     applied = legacies.apply_probate(
-        store, ACTOR, view["code"], applied_on=date(2026, 2, 1), on=ON
+        store, ACTOR, view["code"], applied_on=date(2024, 2, 1), on=ON
     )
     assert applied["status"] == "probate"
-    assert applied["probate_applied_on"] == "2026-02-01"
+    assert applied["probate_applied_on"] == "2024-02-01"
     with pytest.raises(ValidationError, match="precede the application"):
         legacies.grant_probate(
-            store, ACTOR, view["code"], granted_on=date(2026, 1, 15), on=ON
+            store, ACTOR, view["code"], granted_on=date(2024, 1, 15), on=ON
         )
     granted_view = legacies.grant_probate(
-        store, ACTOR, view["code"], granted_on=date(2026, 3, 1), on=ON
+        store, ACTOR, view["code"], granted_on=date(2024, 3, 1), on=ON
     )
     assert granted_view["status"] == "administering"
     # Nothing received: nothing to distribute.
@@ -366,7 +366,7 @@ def test_interim_receipt_cap(store: Store):
             ACTOR,
             view["code"],
             amount_cents=100,
-            received_on=date(2026, 1, 10),
+            received_on=date(2024, 1, 10),
             on=ON,
         )
     rows = legacies.list_receipts(store, estate_ref=view["code"], interim_only=True)
@@ -453,7 +453,7 @@ def test_costs_gates_and_net(store: Store):
         kind="legal",
         amount_cents=150_000,
         payee="Law & Co",
-        incurred_on=date(2026, 2, 1),
+        incurred_on=date(2024, 2, 1),
         on=ON,
     )
     assert cost["kind"] == "legal"
@@ -476,7 +476,7 @@ def test_costs_gates_and_net(store: Store):
             view["code"],
             kind="legal",
             amount_cents=1,
-            incurred_on=date(2026, 1, 1),
+            incurred_on=date(2024, 1, 1),
             on=ON,
         )
     assert len(legacies.list_costs(store, estate_ref=view["code"])) == 1
@@ -591,8 +591,8 @@ def test_allocation_appeal_and_budget_links(store: Store):
         title="Boiler fund",
         purpose="locomotive",
         target_cents=5_000_000,
-        opens_on=date(2026, 1, 1),
-        closes_on=date(2027, 1, 1),
+        opens_on=date(2024, 1, 1),
+        closes_on=date(2025, 1, 1),
     )
     appeals.create_appeal(
         store,
@@ -601,16 +601,16 @@ def test_allocation_appeal_and_budget_links(store: Store):
         title="Station roof",
         purpose="station",
         target_cents=5_000_000,
-        opens_on=date(2026, 1, 1),
-        closes_on=date(2027, 1, 1),
+        opens_on=date(2024, 1, 1),
+        closes_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="TRE01", name="Tess Treasurer")
     budget = budgets.create_budget(
         store,
         ACTOR,
-        title="2026 budget",
-        period_from=date(2026, 1, 1),
-        period_to=date(2026, 12, 31),
+        title="2024 budget",
+        period_from=date(2024, 1, 1),
+        period_to=date(2024, 12, 31),
     )
     budgets.add_line(
         store,
@@ -967,9 +967,9 @@ def test_writeoff_reject_and_no_shortfall(store: Store):
 def test_acknowledgement_once(store: Store):
     view = estate(store)
     ack = legacies.acknowledge_executor(
-        store, ACTOR, view["code"], method="letter", on=date(2026, 1, 25)
+        store, ACTOR, view["code"], method="letter", on=date(2024, 1, 25)
     )
-    assert ack["acknowledged_on"] == "2026-01-25"
+    assert ack["acknowledged_on"] == "2024-01-25"
     assert ack["acknowledgement_due"] is False
     with pytest.raises(ConflictError, match="already acknowledged"):
         legacies.acknowledge_executor(store, ACTOR, view["code"], on=ON)
@@ -1039,10 +1039,10 @@ def test_recognition_thresholds(store: Store):
 
 def test_due_list_and_report(store: Store):
     pledge(store, pledged_on=date(2024, 1, 1))  # unconfirmed and stale
-    pledge(store, supporter_name="Fresh Pledge", pledged_on=date(2026, 5, 1))
+    pledge(store, supporter_name="Fresh Pledge", pledged_on=date(2024, 5, 1))
     stale = estate(store, deceased_name="Stale Probate")
     legacies.apply_probate(
-        store, ACTOR, stale["code"], applied_on=date(2026, 1, 25), on=ON
+        store, ACTOR, stale["code"], applied_on=date(2024, 1, 25), on=ON
     )
     view = distributing(
         store,
@@ -1060,7 +1060,7 @@ def test_due_list_and_report(store: Store):
         amount_cents=250_000,
         on=ON,
     )
-    due = legacies.due_list(store, on=date(2026, 9, 1))
+    due = legacies.due_list(store, on=date(2024, 9, 1))
     assert [row["estate"] for row in due["stale_in_probate"]] == [stale["code"]]
     assert due["stale_in_probate"][0]["days_in_probate"] > 180
     assert len(due["unconfirmed_pledges"]) == 1
@@ -1068,7 +1068,7 @@ def test_due_list_and_report(store: Store):
     assert stale["code"] in [row["estate"] for row in due["unacknowledged_executors"]]
     assert due["count"] >= 4
     # A tighter staleness threshold catches it sooner.
-    early = legacies.due_list(store, stale_probate_days=30, on=date(2026, 3, 15))
+    early = legacies.due_list(store, stale_probate_days=30, on=date(2024, 3, 15))
     assert [row["estate"] for row in early["stale_in_probate"]] == [stale["code"]]
     report = legacies.report(store, on=ON)
     assert report["pledges"] == 2

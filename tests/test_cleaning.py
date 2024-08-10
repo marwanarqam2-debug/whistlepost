@@ -8,7 +8,7 @@ from whistlepost import cleaning, crew, stock, trains
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_rake(store: Store) -> None:
@@ -62,18 +62,18 @@ def test_window_must_fit_the_work(line_store: Store) -> None:
     with pytest.raises(ConflictError, match="needs about 50 minutes"):
         schedule(
             line_store,
-            scheduled_on=date(2026, 6, 7),
+            scheduled_on=date(2024, 6, 7),
             window_end_min=7 * 60 + 30,
             team_size=1,
         )
     with pytest.raises(ValidationError, match="kind must be"):
-        schedule(line_store, kind="valet", scheduled_on=date(2026, 6, 7))
+        schedule(line_store, kind="valet", scheduled_on=date(2024, 6, 7))
     # Exterior covers every vehicle too; interior skips nothing here
     # because the brake van rides with the rake.
     exterior = schedule(
         line_store,
         kind="exterior",
-        scheduled_on=date(2026, 6, 7),
+        scheduled_on=date(2024, 6, 7),
         window_end_min=9 * 60,
     )
     assert exterior["tasks_total"] == 3
@@ -146,9 +146,9 @@ def test_task_failure_blocks_signoff_until_recleaned(line_store: Store) -> None:
     )
     assert done["status"] == "completed"
     assert done["consumables"] == "$12.50"
-    state = cleaning.formation_cleanliness(line_store, "F1", on=date(2026, 6, 7))
+    state = cleaning.formation_cleanliness(line_store, "F1", on=date(2024, 6, 7))
     assert state["clean"] is True
-    stale = cleaning.formation_cleanliness(line_store, "F1", on=date(2026, 6, 9))
+    stale = cleaning.formation_cleanliness(line_store, "F1", on=date(2024, 6, 9))
     assert stale["clean"] is False
 
 
@@ -177,7 +177,7 @@ def test_turnaround_tied_to_service(line_store: Store) -> None:
         line_store,
         ACTOR,
         code="SVC1",
-        service_date=date(2026, 6, 7),
+        service_date=date(2024, 6, 7),
         formation_ref="F1",
         from_station="ALP",
         to_station="BEX",
@@ -192,23 +192,23 @@ def test_turnaround_tied_to_service(line_store: Store) -> None:
     with pytest.raises(ConflictError, match="must finish by 08:45"):
         schedule(
             line_store,
-            scheduled_on=date(2026, 6, 7),
+            scheduled_on=date(2024, 6, 7),
             window_start_min=8 * 60,
             window_end_min=8 * 60 + 50,
             service_ref="SVC1",
         )
     job = schedule(
         line_store,
-        scheduled_on=date(2026, 6, 7),
+        scheduled_on=date(2024, 6, 7),
         window_start_min=7 * 60 + 30,
         window_end_min=8 * 60 + 30,
         service_ref="SVC1",
     )
-    assert job["service"] == "SVC1 2026-06-07"
+    assert job["service"] == "SVC1 2024-06-07"
     due = cleaning.due_list(line_store, on=ON)
     assert due["unclean_for_tomorrow"] == []
     # Left scheduled past its day, the job is overdue.
-    due = cleaning.due_list(line_store, on=date(2026, 6, 9))
+    due = cleaning.due_list(line_store, on=date(2024, 6, 9))
     assert [j["code"] for j in due["overdue_jobs"]] == [job["code"]]
     assert [j["code"] for j in cleaning.list_jobs(line_store, formation_ref="F1")] == [
         job["code"]

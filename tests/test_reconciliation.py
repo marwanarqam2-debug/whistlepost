@@ -175,4 +175,4 @@ def test_rebuild_keeps_counts_and_validation(line_store: Store) -> None:
     assert report["closes"] == 1
     assert report["by_source"]["invoices"]["expected_cents"] == 40000
     assert report["by_method"]["bank"]["expected_cents"] == 40000
-    assert date(2026, 6, 6) == ON
+    assert date(2024, 6, 6) == ON

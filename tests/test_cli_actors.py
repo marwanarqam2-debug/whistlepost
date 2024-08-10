@@ -27,7 +27,7 @@ def test_actor_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--role",
         "admin",
         "--on",
-        "2026-01-05",
+        "2024-01-05",
     )
     assert code == 0
     admin = json.loads(capsys.readouterr().out)
@@ -115,7 +115,7 @@ def test_actor_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert shown["name"] == "Ollie Operator"
     assert shown["audit_entries"] >= 1
 
-    code = run(db, "--json", "actor", "report", "--on", "2026-01-06")
+    code = run(db, "--json", "actor", "report", "--on", "2024-01-06")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["enforced"] is True

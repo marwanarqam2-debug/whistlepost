@@ -90,7 +90,7 @@ def test_job_completion_resolves_defect_and_renews_exam(line_store: Store) -> No
         ACTOR,
         title="Replace injector",
         kind="repair",
-        scheduled_on=date(2026, 6, 10),
+        scheduled_on=date(2024, 6, 10),
         locomotive="7802",
         defect_id=defect["id"],
         cost_cents=45000,
@@ -111,7 +111,7 @@ def test_job_completion_resolves_defect_and_renews_exam(line_store: Store) -> No
         ACTOR,
         job["id"],
         "completed",
-        on=date(2026, 6, 11),
+        on=date(2024, 6, 11),
         cost_cents=51250,
         resolution="Injector replaced, steam test passed",
     )
@@ -133,7 +133,7 @@ def test_job_completion_resolves_defect_and_renews_exam(line_store: Store) -> No
         ACTOR,
         title="Annual exam",
         kind="exam",
-        scheduled_on=date(2026, 6, 12),
+        scheduled_on=date(2024, 6, 12),
         vehicle="SET-A-1",
     )
     maintenance.set_job_status(line_store, ACTOR, exam["id"], "in_progress")
@@ -144,7 +144,7 @@ def test_job_completion_resolves_defect_and_renews_exam(line_store: Store) -> No
         ACTOR,
         exam["id"],
         "completed",
-        on=date(2026, 6, 12),
+        on=date(2024, 6, 12),
         next_exam_due=date(2028, 6, 12),
     )
     vehicle = stock.show_vehicle(line_store, "SET-A-1", on=ON)
@@ -174,7 +174,7 @@ def test_maintenance_report(line_store: Store) -> None:
         ACTOR,
         title="Late job",
         kind="inspection",
-        scheduled_on=date(2026, 6, 1),
+        scheduled_on=date(2024, 6, 1),
         locomotive="7802",
     )
     job = maintenance.create_job(
@@ -189,7 +189,7 @@ def test_maintenance_report(line_store: Store) -> None:
     maintenance.set_job_status(line_store, ACTOR, job["id"], "in_progress")
     maintenance.set_job_status(line_store, ACTOR, job["id"], "completed", on=ON)
     report = maintenance.maintenance_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30), on=ON
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30), on=ON
     )
     assert report["open_defects"] == {"minor": 1, "major": 1, "safety": 0}
     assert report["overdue_jobs"] == 1

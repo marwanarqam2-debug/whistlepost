@@ -48,7 +48,7 @@ def test_training_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--course",
             "GRD1",
             "--date",
-            "2026-06-13",
+            "2024-06-13",
             "--start",
             "09:00",
             "--station",
@@ -71,7 +71,7 @@ def test_training_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--person",
             "ANN",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -91,7 +91,7 @@ def test_training_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--score",
             "88",
             "--on",
-            "2026-06-13",
+            "2024-06-13",
         )
         == 0
     )
@@ -106,7 +106,7 @@ def test_training_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "complete",
             "TRN0001",
             "--on",
-            "2026-06-13",
+            "2024-06-13",
         )
         == 0
     )
@@ -118,13 +118,13 @@ def test_training_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "training",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
     report = json.loads(capsys.readouterr().out)
     assert report["passed"] == 1 and report["competencies_granted"] == 1
-    assert run(db, "--json", "training", "due", "--on", "2026-06-14") == 0
+    assert run(db, "--json", "training", "due", "--on", "2024-06-14") == 0
     capsys.readouterr()

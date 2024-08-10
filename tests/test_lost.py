@@ -9,7 +9,7 @@ from whistlepost import billing, lost
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-FOUND = ON  # 2026-06-06
+FOUND = ON  # 2024-06-06
 
 
 def log(store: Store, **kw: object) -> dict:

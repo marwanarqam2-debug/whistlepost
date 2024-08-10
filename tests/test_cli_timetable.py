@@ -58,9 +58,9 @@ def test_pattern_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--weekdays",
             "sat,sun",
             "--season-start",
-            "2026-06-01",
+            "2024-06-01",
             "--season-end",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
@@ -75,7 +75,7 @@ def test_pattern_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "exception-add",
             "2A01",
             "--on",
-            "2026-06-13",
+            "2024-06-13",
             "--kind",
             "cancelled",
             "--reason",
@@ -85,13 +85,13 @@ def test_pattern_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     )
     capsys.readouterr()
     assert (
-        run(db, *base, "preview", "2A01", "--from", "2026-06-01", "--to", "2026-06-30")
+        run(db, *base, "preview", "2A01", "--from", "2024-06-01", "--to", "2024-06-30")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert len(payload["days"]) == 8
     assert (
-        run(db, *base, "generate", "2A01", "--from", "2026-06-01", "--to", "2026-06-30")
+        run(db, *base, "generate", "2A01", "--from", "2024-06-01", "--to", "2024-06-30")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -106,9 +106,9 @@ def test_pattern_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "pattern",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
@@ -118,7 +118,7 @@ def test_pattern_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert run(db, *base, "status", "2A01", "retired") == 0
     capsys.readouterr()
     assert (
-        run(db, *base, "generate", "2A01", "--from", "2026-06-01", "--to", "2026-06-30")
+        run(db, *base, "generate", "2A01", "--from", "2024-06-01", "--to", "2024-06-30")
         == 1
     )
     capsys.readouterr()

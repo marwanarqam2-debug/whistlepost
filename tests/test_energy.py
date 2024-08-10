@@ -12,9 +12,9 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-JAN1 = date(2026, 1, 1)
-JAN31 = date(2026, 1, 31)
-MAR2 = date(2026, 3, 2)
+JAN1 = date(2024, 1, 1)
+JAN31 = date(2024, 1, 31)
+MAR2 = date(2024, 3, 2)
 
 
 def add_electricity(store: Store, station: str = "ALP", **kw) -> dict:
@@ -54,9 +54,9 @@ def test_pure_maths():
     assert energy.payback_years(87_600, 21_900) == 4.0
     assert energy.payback_years(87_600, 0) is None
     # A full January at 10 kWp yields the table's 35 kWh/kWp.
-    assert energy.expected_kwh_for(10_000, date(2025, 12, 31), JAN31) == 350
+    assert energy.expected_kwh_for(10_000, date(2023, 12, 31), JAN31) == 350
     # Cross-month periods pro-rate each month's yield by its days.
-    assert energy.expected_kwh_for(10_000, date(2026, 1, 15), date(2026, 2, 15)) == 449
+    assert energy.expected_kwh_for(10_000, date(2024, 1, 15), date(2024, 2, 15)) == 449
     assert energy.consumption_between(
         9900, 100, dial_digits=4, utility="gas", days=30
     ) == (200, True)
@@ -145,7 +145,7 @@ def test_readings_freeze_consumption_and_cost(line_store: Store):
     view = energy.show_meter(line_store, "ENM0001", on=MAR2)
     assert view["total_units"] == 600
     assert view["total_cost_cents"] == 21_000
-    assert view["last_read_on"] == "2026-03-02"
+    assert view["last_read_on"] == "2024-03-02"
     # A tariff change prices future readings only.
     energy.update_meter_tariff(
         line_store,
@@ -155,7 +155,7 @@ def test_readings_freeze_consumption_and_cost(line_store: Store):
         standing_charge_cents_per_day=60,
         on=MAR2,
     )
-    view = read(line_store, "ENM0001", date(2026, 4, 1), 10_900, estimated=True)
+    view = read(line_store, "ENM0001", date(2024, 4, 1), 10_900, estimated=True)
     assert view["reading"]["cost_cents"] == 300 * 40 + 60 * 30
     assert view["reading"]["estimated"] is True
     assert energy.list_readings(line_store, "ENM0001")[1]["cost_cents"] == 10_500
@@ -170,12 +170,12 @@ def test_reading_refusals_and_rollover(line_store: Store):
             line_store,
             ACTOR,
             "ENM0001",
-            read_on=date(2026, 4, 1),
+            read_on=date(2024, 4, 1),
             value_units=10_700,
             on=MAR2,
         )
     with pytest.raises(ValidationError, match="cannot show"):
-        read(line_store, "ENM0001", date(2026, 4, 1), 100_000)
+        read(line_store, "ENM0001", date(2024, 4, 1), 100_000)
     # Gas dial rolls over 9999 -> 0100: 200 units, costed normally.
     energy.add_meter(
         line_store,
@@ -220,7 +220,7 @@ def test_meter_retirement_rules(line_store: Store):
         "ENM0001",
         period_from=JAN1,
         period_to=JAN31,
-        due_on=date(2026, 2, 14),
+        due_on=date(2024, 2, 14),
         units_billed=300,
         amount_cents=10_500,
         on=JAN31,
@@ -234,9 +234,9 @@ def test_meter_retirement_rules(line_store: Store):
         line_store, ACTOR, "ENM0001", "retired", reason="replaced", on=MAR2
     )
     assert view["status"] == "retired"
-    assert view["retired_on"] == "2026-03-02"
+    assert view["retired_on"] == "2024-03-02"
     with pytest.raises(ConflictError, match="retired"):
-        read(line_store, "ENM0001", date(2026, 4, 1), 10_900)
+        read(line_store, "ENM0001", date(2024, 4, 1), 10_900)
     # A replacement main meter blocks reviving the old one.
     add_electricity(line_store, serial="ELEC-NEW", installed_on=MAR2, on=MAR2)
     with pytest.raises(ConflictError, match="already the active"):
@@ -258,7 +258,7 @@ def test_bill_reconciliation_and_payment(line_store: Store):
         "ENM0001",
         period_from=JAN1,
         period_to=JAN31,
-        due_on=date(2026, 2, 14),
+        due_on=date(2024, 2, 14),
         units_billed=330,
         amount_cents=11_400,
         on=JAN31,
@@ -275,16 +275,16 @@ def test_bill_reconciliation_and_payment(line_store: Store):
             line_store,
             ACTOR,
             "ENM0001",
-            period_from=date(2026, 1, 15),
-            period_to=date(2026, 2, 15),
-            due_on=date(2026, 3, 1),
+            period_from=date(2024, 1, 15),
+            period_to=date(2024, 2, 15),
+            due_on=date(2024, 3, 1),
             units_billed=10,
             amount_cents=100,
             on=MAR2,
         )
     paid = energy.set_bill_status(line_store, ACTOR, "ENB0001", "paid", on=MAR2)
     assert paid["paid_amount_cents"] == 11_400
-    assert paid["paid_on"] == "2026-03-02"
+    assert paid["paid_on"] == "2024-03-02"
     with pytest.raises(TransitionError):
         energy.set_bill_status(line_store, ACTOR, "ENB0001", "queried", on=MAR2)
     # +20% variance: payment is gated on an explanation.
@@ -294,7 +294,7 @@ def test_bill_reconciliation_and_payment(line_store: Store):
         "ENM0001",
         period_from=JAN31,
         period_to=MAR2,
-        due_on=date(2026, 3, 16),
+        due_on=date(2024, 3, 16),
         units_billed=360,
         amount_cents=12_300,
         on=MAR2,
@@ -329,9 +329,9 @@ def test_bill_coverage_and_overdue(line_store: Store):
         line_store,
         ACTOR,
         "ENM0001",
-        period_from=date(2026, 1, 10),
-        period_to=date(2026, 2, 10),
-        due_on=date(2026, 2, 24),
+        period_from=date(2024, 1, 10),
+        period_to=date(2024, 2, 10),
+        due_on=date(2024, 2, 24),
         units_billed=300,
         amount_cents=10_500,
         on=MAR2,
@@ -339,10 +339,10 @@ def test_bill_coverage_and_overdue(line_store: Store):
     assert bill["coverage"] == "partial"
     assert bill["metered_units"] == 300  # the Jan 31 reading lands inside
     assert bill["overdue"] is True  # recorded Mar 2, due Feb 24
-    shown = energy.show_bill(line_store, "ENB0001", on=date(2026, 3, 10))
+    shown = energy.show_bill(line_store, "ENB0001", on=date(2024, 3, 10))
     assert shown["overdue"] is True
     assert shown["days_overdue"] == 14
-    overdue = energy.list_bills(line_store, overdue_only=True, on=date(2026, 3, 10))
+    overdue = energy.list_bills(line_store, overdue_only=True, on=date(2024, 3, 10))
     assert [b["code"] for b in overdue] == ["ENB0001"]
     with pytest.raises(ValidationError, match="run forwards"):
         energy.record_bill(
@@ -395,9 +395,9 @@ def test_generation_income_and_performance(line_store: Store):
         line_store,
         ACTOR,
         "ENA0001",
-        read_on=date(2026, 2, 28),
+        read_on=date(2024, 2, 28),
         cumulative_kwh=350,
-        on=date(2026, 2, 28),
+        on=date(2024, 2, 28),
     )
     assert view["generation"]["expected_kwh"] == 500
     assert view["generation"]["performance_percent"] == 10
@@ -437,14 +437,14 @@ def test_carbon_factor_versioning_and_report(line_store: Store):
         utility="electricity",
         grams_per_unit=200,
         effective_from=JAN1,
-        source="grid 2026",
+        source="grid 2024",
     )
     energy.add_carbon_factor(
         line_store,
         ACTOR,
         utility="electricity",
         grams_per_unit=100,
-        effective_from=date(2026, 2, 15),
+        effective_from=date(2024, 2, 15),
         source="greener tariff",
     )
     with pytest.raises(ConflictError, match="already takes effect"):
@@ -455,7 +455,7 @@ def test_carbon_factor_versioning_and_report(line_store: Store):
             grams_per_unit=150,
             effective_from=JAN1,
         )
-    assert energy.factor_for(line_store, "electricity", date(2025, 12, 31)) is None
+    assert energy.factor_for(line_store, "electricity", date(2023, 12, 31)) is None
     assert energy.factor_for(line_store, "electricity", JAN31)["grams_per_unit"] == 200
     assert energy.factor_for(line_store, "electricity", MAR2)["grams_per_unit"] == 100
     # Gas has readings but no factor: unfactored, not zero-carbon.
@@ -520,7 +520,7 @@ def test_project_payback_and_verification(line_store: Store):
         "ENP0001",
         "approved",
         reason="committee",
-        on=date(2026, 1, 10),
+        on=date(2024, 1, 10),
     )
     energy.set_project_status(
         line_store, ACTOR, "ENP0001", "installed", reason="fitted", on=JAN31
@@ -613,8 +613,8 @@ def test_anomaly_spike_detection(line_store: Store):
     read(line_store, "ENM0001", MAR2, 200)
     assert energy.detect_anomalies(line_store, on=MAR2) == []
     # 1000 m3 in 30 days against a 3.33/day trailing average: a leak.
-    read(line_store, "ENM0001", date(2026, 4, 1), 1200)
-    anomalies = energy.detect_anomalies(line_store, on=date(2026, 4, 1))
+    read(line_store, "ENM0001", date(2024, 4, 1), 1200)
+    anomalies = energy.detect_anomalies(line_store, on=date(2024, 4, 1))
     assert len(anomalies) == 1
     spike = anomalies[0]
     assert spike["meter"] == "ENM0001"
@@ -623,7 +623,7 @@ def test_anomaly_spike_detection(line_store: Store):
     assert spike["ratio_percent"] == 1000
     assert spike["trailing_daily_units"] == 3.33
     assert (
-        energy.detect_anomalies(line_store, on=date(2026, 4, 1), station_ref="ALP")
+        energy.detect_anomalies(line_store, on=date(2024, 4, 1), station_ref="ALP")
         == []
     )
 
@@ -650,7 +650,7 @@ def test_due_list_and_report(line_store: Store):
         "ENM0001",
         period_from=JAN1,
         period_to=JAN31,
-        due_on=date(2026, 2, 14),
+        due_on=date(2024, 2, 14),
         units_billed=300,
         amount_cents=10_500,
         on=JAN31,
@@ -667,7 +667,7 @@ def test_due_list_and_report(line_store: Store):
         expected_annual_saving_cents=60_000,
         meter_ref="ENM0001",
     )
-    due = energy.due_list(line_store, on=date(2026, 5, 1))
+    due = energy.due_list(line_store, on=date(2024, 5, 1))
     assert [b["code"] for b in due["overdue_bills"]] == ["ENB0001"]
     # Last reading Mar 2 is over 45 days before May 1.
     assert [m["meter"] for m in due["stale_meters"]] == ["ENM0001"]

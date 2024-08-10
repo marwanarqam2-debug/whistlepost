@@ -25,9 +25,9 @@ def test_board_pack_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "board",
         "pack",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
@@ -46,9 +46,9 @@ def test_board_pack_bad_period(
         "board",
         "pack",
         "--from",
-        "2026-06-30",
+        "2024-06-30",
         "--to",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 2
     capsys.readouterr()

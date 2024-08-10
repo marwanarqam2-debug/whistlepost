@@ -226,7 +226,7 @@ def test_report_counts_and_ack_pace(line_store: Store) -> None:
         on=FROM + timedelta(days=2),
     )
     report = notices.notice_report(
-        line_store, from_date=date(2026, 1, 1), to_date=date(2026, 12, 31)
+        line_store, from_date=date(2024, 1, 1), to_date=date(2024, 12, 31)
     )
     assert report["notices"] == 1
     assert report["by_category"] == {"speed": 1}

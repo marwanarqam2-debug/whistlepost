@@ -7,7 +7,7 @@ from whistlepost import crew, training
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-DAY = date(2026, 6, 13)  # a Saturday
+DAY = date(2024, 6, 13)  # a Saturday
 BEFORE = DAY - timedelta(days=14)
 
 
@@ -18,7 +18,7 @@ def people(store: Store) -> None:
         ACTOR,
         "INS",
         role="guard",
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=date(2028, 1, 1),
     )
     crew.add_person(store, ACTOR, code="ANN", name="Ann Hopeful")
@@ -134,7 +134,7 @@ def test_eligibility_rules(line_store: Store) -> None:
         "OLD",
         role="guard",
         assessed_on=date(2020, 1, 1),
-        expires_on=date(2025, 1, 1),
+        expires_on=date(2023, 1, 1),
     )
     with pytest.raises(ConflictError, match="does not hold guard in date"):
         session(line_store, instructor_ref="OLD")
@@ -148,7 +148,7 @@ def test_eligibility_rules(line_store: Store) -> None:
         ACTOR,
         "ANN",
         role="guard",
-        assessed_on=date(2026, 1, 1),
+        assessed_on=date(2024, 1, 1),
         expires_on=date(2030, 1, 1),
     )
     with pytest.raises(ConflictError, match="gains nothing"):
@@ -208,7 +208,7 @@ def test_due_list_and_cancel(line_store: Store) -> None:
         "ANN",
         role="guard",
         assessed_on=date(2024, 7, 1),
-        expires_on=date(2026, 7, 1),
+        expires_on=date(2024, 7, 1),
     )
     due = training.training_due(line_store, on=DAY, within_days=90)
     ann = next(e for e in due["due"] if e["person"] == "ANN")

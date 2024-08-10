@@ -7,7 +7,7 @@ from whistlepost import crew, earthworks
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_people(store: Store) -> None:
@@ -18,7 +18,7 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "SE01",
         role="structures_examiner",
-        assessed_on=date(2025, 1, 1),
+        assessed_on=date(2023, 1, 1),
         expires_on=date(2028, 1, 1),
     )
 
@@ -37,7 +37,7 @@ def add_slopes(store: Store) -> None:
         height_cm=650,
         angle_deg=33,
         material="clay",
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     earthworks.add_slope(
         store,
@@ -53,7 +53,7 @@ def add_slopes(store: Store) -> None:
         angle_deg=42,
         material="sand",
         drainage="poor",
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     earthworks.add_slope(
         store,
@@ -68,7 +68,7 @@ def add_slopes(store: Store) -> None:
         height_cm=900,
         angle_deg=70,
         material="rock",
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
 
 
@@ -113,7 +113,7 @@ def test_registration_rules(line_store: Store) -> None:
         height_cm=400,
         angle_deg=30,
         material="ash",
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     with pytest.raises(ConflictError, match="not on section"):
         earthworks.add_slope(
@@ -186,7 +186,7 @@ def test_inspection_verdicts_and_defect_on_failure(line_store: Store) -> None:
         "S1-EMB",
         inspector_ref="PW01",
         movement_mm=2,
-        on=date(2026, 3, 1),
+        on=date(2024, 3, 1),
     )
     assert passed["inspection"]["verdict"] == "pass"
     assert passed["sound"] is True
@@ -198,7 +198,7 @@ def test_inspection_verdicts_and_defect_on_failure(line_store: Store) -> None:
         movement_mm=12,
         waterlogged=True,
         burrows=7,
-        on=date(2026, 3, 2),
+        on=date(2024, 3, 2),
     )
     assert advisory["inspection"]["verdict"] == "advisory"
     assert advisory["open_defects"] == []
@@ -210,7 +210,7 @@ def test_inspection_verdicts_and_defect_on_failure(line_store: Store) -> None:
             "S1-CUT",
             inspector_ref="PW01",
             kind="principal",
-            on=date(2026, 3, 3),
+            on=date(2024, 3, 3),
         )
     failed = earthworks.record_inspection(
         line_store,
@@ -220,7 +220,7 @@ def test_inspection_verdicts_and_defect_on_failure(line_store: Store) -> None:
         kind="principal",
         movement_mm=260,
         cracking=True,
-        on=date(2026, 3, 4),
+        on=date(2024, 3, 4),
         note="Crest crack opened after rain",
     )
     assert failed["inspection"]["verdict"] == "fail"
@@ -228,7 +228,7 @@ def test_inspection_verdicts_and_defect_on_failure(line_store: Store) -> None:
     assert failed["closes_section"] is True
     defect = failed["open_defects"][0]
     assert defect["severity"] == "critical"
-    assert defect["due_on"] == "2026-03-06"
+    assert defect["due_on"] == "2024-03-06"
     risk = earthworks.section_risk(line_store, "S1", on=ON)
     assert risk["closed"] is True
     assert risk["restricted_by"][0]["slope"] == "S1-CUT"
@@ -242,7 +242,7 @@ def test_defects_works_and_reinspection(line_store: Store) -> None:
         ACTOR,
         "S2-ROCK",
         inspector_ref="PW01",
-        on=date(2026, 2, 1),
+        on=date(2024, 2, 1),
     )
     view = earthworks.report_defect(
         line_store,
@@ -252,10 +252,10 @@ def test_defects_works_and_reinspection(line_store: Store) -> None:
         severity="major",
         description="Blocks on the cess",
         reported_by_ref="PW01",
-        on=date(2026, 5, 1),
+        on=date(2024, 5, 1),
     )
     assert view["speed_cap_kmh"] == 15
-    assert view["open_defects"][0]["due_on"] == "2026-05-31"
+    assert view["open_defects"][0]["due_on"] == "2024-05-31"
     defect_code = view["defect"]["code"]
     with pytest.raises(ValidationError, match="exactly one"):
         earthworks.plan_work(
@@ -264,7 +264,7 @@ def test_defects_works_and_reinspection(line_store: Store) -> None:
             defect_code,
             kind="netting",
             description="Net the face",
-            planned_on=date(2026, 5, 10),
+            planned_on=date(2024, 5, 10),
             lead_ref="PW01",
             contractor="RockCo",
         )
@@ -274,7 +274,7 @@ def test_defects_works_and_reinspection(line_store: Store) -> None:
         defect_code,
         kind="netting",
         description="Net the face",
-        planned_on=date(2026, 6, 15),
+        planned_on=date(2024, 6, 15),
         contractor="RockCo",
     )
     assert planned["work"]["planned_late"] is True
@@ -286,7 +286,7 @@ def test_defects_works_and_reinspection(line_store: Store) -> None:
         completed_by_ref="PW01",
         cost_cents=480_000,
         outcome_note="Netting pinned and tensioned",
-        on=date(2026, 6, 16),
+        on=date(2024, 6, 16),
     )
     assert done["open_defects"] == []
     assert done["owes_reinspection"] is True
@@ -299,10 +299,10 @@ def test_defects_works_and_reinspection(line_store: Store) -> None:
         "S2-ROCK",
         inspector_ref="SE01",
         kind="principal",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     assert again["owes_reinspection"] is False
-    report = earthworks.report(line_store, on=date(2026, 6, 21))
+    report = earthworks.report(line_store, on=date(2024, 6, 21))
     assert report["slopes"] == 3
     assert report["works_cost_cents"] == 480_000
     assert report["by_kind"]["rock_face"] == 1
@@ -353,7 +353,7 @@ def test_status_and_kind_fit_rules(line_store: Store) -> None:
         view["defect"]["code"],
         kind="burrow_fill",
         description="Fill and mesh",
-        planned_on=date(2026, 7, 1),
+        planned_on=date(2024, 7, 1),
         lead_ref="PW01",
     )
     cancelled = earthworks.cancel_work(
@@ -361,7 +361,7 @@ def test_status_and_kind_fit_rules(line_store: Store) -> None:
         ACTOR,
         planned["work"]["code"],
         reason="Mesh on order",
-        on=date(2026, 7, 2),
+        on=date(2024, 7, 2),
     )
     assert cancelled["work"]["status"] == "cancelled"
     assert cancelled["open_defects"]  # cancelling work leaves the defect

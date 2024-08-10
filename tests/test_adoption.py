@@ -11,7 +11,7 @@ from whistlepost import adoption, crew
 from whistlepost.errors import ConflictError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def people(store: Store) -> None:
@@ -30,7 +30,7 @@ def group(store: Store) -> dict:
         name="Friends of Bexhill Road",
         station_ref="BEX",
         lead_ref="LEAD",
-        started_on=date(2026, 1, 1),
+        started_on=date(2024, 1, 1),
     )
 
 
@@ -47,7 +47,7 @@ def test_one_group_per_station_and_tasks(line_store: Store) -> None:
         "ADOPT0001",
         title="Spring planters",
         kind="planters",
-        due_on=date(2026, 5, 1),
+        due_on=date(2024, 5, 1),
         on=ON,
     )
     assert task["overdue"] is True
@@ -94,7 +94,7 @@ def test_inspection_independence_and_ending(line_store: Store) -> None:
         "ADOPT0001",
         title="Paint the shelter",
         kind="painting",
-        due_on=date(2026, 7, 1),
+        due_on=date(2024, 7, 1),
         on=ON,
     )
     with pytest.raises(ConflictError, match="planned task"):
@@ -115,7 +115,7 @@ def test_report_unadopted_overdue_and_stale(line_store: Store) -> None:
         "ADOPT0001",
         title="Litter pick",
         kind="litter",
-        due_on=date(2026, 5, 15),
+        due_on=date(2024, 5, 15),
         on=ON,
     )
     report = adoption.adoption_report(line_store, on=ON)

@@ -66,7 +66,7 @@ def seed(db: Path) -> None:
 def test_departures_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     db = tmp_path / "line.db"
     seed(db)
-    code = run(db, "--json", "departures", "board", "BEX", "--on", "2026-06-06")
+    code = run(db, "--json", "departures", "board", "BEX", "--on", "2024-06-06")
     assert code == 0
     board = json.loads(capsys.readouterr().out)
     assert board["departures"][0]["time"] == "09:19"
@@ -79,7 +79,7 @@ def test_departures_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "ALP",
         "CIN",
         "--on",
-        "2026-06-06",
+        "2024-06-06",
         "--after",
         "08:00",
     )
@@ -87,7 +87,7 @@ def test_departures_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     journey = json.loads(capsys.readouterr().out)
     assert journey["options"][0]["arrive"] == "09:35"
 
-    code = run(db, "--json", "departures", "day", "--on", "2026-06-06")
+    code = run(db, "--json", "departures", "day", "--on", "2024-06-06")
     assert code == 0
     day = json.loads(capsys.readouterr().out)
     assert day["count"] == 1

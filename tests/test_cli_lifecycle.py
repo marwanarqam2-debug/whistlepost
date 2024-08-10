@@ -40,7 +40,7 @@ def test_lifecycle_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--target",
         "12000.00",
         "--from",
-        "2026-01-01",
+        "2024-01-01",
         "--months",
         "12",
     )
@@ -60,7 +60,7 @@ def test_lifecycle_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--amount",
         "3000.00",
         "--on",
-        "2026-04-01",
+        "2024-04-01",
     )
     assert code == 0
     view = json.loads(capsys.readouterr().out)
@@ -73,9 +73,9 @@ def test_lifecycle_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "cost",
         "7802",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
     )
     assert code == 0
     cost = json.loads(capsys.readouterr().out)
@@ -88,11 +88,11 @@ def test_lifecycle_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "lifecycle",
         "report",
         "--from",
-        "2026-06-01",
+        "2024-06-01",
         "--to",
-        "2026-06-30",
+        "2024-06-30",
         "--on",
-        "2026-10-01",
+        "2024-10-01",
     )
     assert code == 0
     report = json.loads(capsys.readouterr().out)

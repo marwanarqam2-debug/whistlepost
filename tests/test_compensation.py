@@ -308,7 +308,7 @@ def test_decision_due_and_report(line_store: Store) -> None:
     assert report["average_delay_min"] == 45.0
     assert report["by_outcome"] == [{"outcome": "ran", "claims": 2}]
     empty = compensation.compensation_report(
-        line_store, from_date=date(2027, 1, 1), to_date=date(2027, 1, 31)
+        line_store, from_date=date(2025, 1, 1), to_date=date(2025, 1, 31)
     )
     assert empty["claims"] == 0
     assert empty["approval_rate_percent"] is None

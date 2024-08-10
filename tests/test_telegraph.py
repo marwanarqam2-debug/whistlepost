@@ -7,7 +7,7 @@ from whistlepost import crew, telegraph
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_people(store: Store) -> None:
@@ -17,8 +17,8 @@ def setup_people(store: Store) -> None:
         ACTOR,
         "ST01",
         role="signalling_technician",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="SM01", name="Sam Signalman")
 
@@ -34,7 +34,7 @@ def add_circuits(store: Store) -> None:
         station_b_ref="BEX",
         pairs=2,
         spare_pairs=1,
-        commissioned_on=date(2026, 1, 1),
+        commissioned_on=date(2024, 1, 1),
     )
     telegraph.add_circuit(
         store,
@@ -46,7 +46,7 @@ def add_circuits(store: Store) -> None:
         station_b_ref="BEX",
         pairs=4,
         spare_pairs=2,
-        commissioned_on=date(2026, 1, 1),
+        commissioned_on=date(2024, 1, 1),
     )
 
 
@@ -119,7 +119,7 @@ def test_test_verdicts_and_reliance(line_store: Store) -> None:
         insulation_mohm=1,
         loop_ohms=400,
         battery_tenths=120,
-        on=date(2026, 6, 7),
+        on=date(2024, 6, 7),
         note="earth on the down side",
     )
     assert view["test"]["verdict"] == "fail"
@@ -137,7 +137,7 @@ def test_test_verdicts_and_reliance(line_store: Store) -> None:
         restored_by_ref="ST01",
         note="re-insulated joint",
         cost_cents=12000,
-        on=date(2026, 6, 8),
+        on=date(2024, 6, 8),
     )
     assert view["fault"]["days_open"] == 1
     assert view["restoration_cost_cents"] == 12000
@@ -168,7 +168,7 @@ def test_faults_due_and_report(line_store: Store) -> None:
     )
     assert view["fault"]["code"] == "WFT0001"
     assert view["reliable"] is False
-    due = telegraph.due_list(line_store, on=date(2026, 7, 1))
+    due = telegraph.due_list(line_store, on=date(2024, 7, 1))
     assert due["overdue_faults"][0]["code"] == "WFT0001"
     assert "ALP-BEX-BELL" in due["never_tested"]
     report = telegraph.report(line_store, on=ON)

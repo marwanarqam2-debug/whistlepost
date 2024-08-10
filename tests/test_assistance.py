@@ -211,7 +211,7 @@ def test_report(line_store: Store) -> None:
     assistance.decide_request(line_store, ACTOR, req["code"], confirm=True)
     assistance.close_request(line_store, ACTOR, req["code"], outcome="completed", on=ON)
     report = assistance.assistance_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30)
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30)
     )
     assert report["requests"] == 1
     assert report["fulfilled"] == 1
@@ -224,5 +224,5 @@ def test_report(line_store: Store) -> None:
         assistance.list_requests(line_store, status="pending")
     with pytest.raises(ValidationError):
         assistance.assistance_report(
-            line_store, from_date=date(2026, 7, 1), to_date=date(2026, 6, 1)
+            line_store, from_date=date(2024, 7, 1), to_date=date(2024, 6, 1)
         )

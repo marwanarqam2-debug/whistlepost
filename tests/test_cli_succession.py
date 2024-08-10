@@ -23,17 +23,17 @@ def test_succession_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             store, ACTOR, code="SIG", name="Sue Signal", joined_on=date(2020, 1, 1)
         )
         crew.add_person(
-            store, ACTOR, code="NEW", name="Ned New", joined_on=date(2025, 1, 1)
+            store, ACTOR, code="NEW", name="Ned New", joined_on=date(2023, 1, 1)
         )
         crew.grant_competency(
             store,
             ACTOR,
             "SIG",
             role="signalman",
-            assessed_on=date(2025, 1, 1),
-            expires_on=date(2027, 1, 1),
+            assessed_on=date(2023, 1, 1),
+            expires_on=date(2025, 1, 1),
         )
-    code = run(db, "--json", "succession", "depth", "--on", "2026-06-01")
+    code = run(db, "--json", "succession", "depth", "--on", "2024-06-01")
     assert code == 0
     depth = json.loads(capsys.readouterr().out)
     assert "signalman" in depth["critical"]
@@ -52,15 +52,15 @@ def test_succession_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         "--mentor",
         "SIG",
         "--target",
-        "2026-12-01",
+        "2024-12-01",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     plan = json.loads(capsys.readouterr().out)
     assert plan["code"] == "SUC0001"
 
-    code = run(db, "--json", "succession", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "succession", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["key_people"] == [{"person": "SIG", "sole_holder_of": ["signalman"]}]

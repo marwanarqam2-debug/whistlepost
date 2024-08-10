@@ -12,8 +12,8 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-SALE_ON = date(2026, 7, 4)
+ON = date(2024, 6, 1)
+SALE_ON = date(2024, 7, 4)
 OTHER = "B. Treasurer"
 THIRD = "C. Auctioneer"
 
@@ -110,7 +110,7 @@ def test_increment_opening_and_split_rules():
 
 def test_sale_terms_freeze_at_cataloguing(store: Store):
     with pytest.raises(ValidationError):
-        make_sale(store, sale_on=date(2026, 5, 1))
+        make_sale(store, sale_on=date(2024, 5, 1))
     with pytest.raises(ValidationError):
         make_sale(store, buyer_premium_percent=51)
     with pytest.raises(ValidationError):

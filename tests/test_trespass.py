@@ -11,7 +11,7 @@ from whistlepost import crew, trespass
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def world(store: Store) -> None:
@@ -59,13 +59,13 @@ def test_actions_gate_closure(line_store: Store) -> None:
         kind="fence_repair",
         title="Repair the gap by the footbridge",
         owner_ref="PW",
-        due_on=date(2026, 6, 10),
+        due_on=date(2024, 6, 10),
         on=ON,
     )
     assert action["code"] == "TRA0001"
     with pytest.raises(ConflictError, match="planned action"):
         trespass.close_incident(line_store, ACTOR, "TRS0001", on=ON)
-    trespass.complete_action(line_store, ACTOR, "TRA0001", on=date(2026, 6, 5))
+    trespass.complete_action(line_store, ACTOR, "TRA0001", on=date(2024, 6, 5))
     closed = trespass.close_incident(line_store, ACTOR, "TRS0001", on=ON)
     assert closed["status"] == "closed"
     assert closed["open_actions"] == 0
@@ -77,7 +77,7 @@ def test_actions_gate_closure(line_store: Store) -> None:
             kind="patrol",
             title="Patrol",
             owner_ref="PW",
-            due_on=date(2026, 6, 20),
+            due_on=date(2024, 6, 20),
             on=ON,
         )
 
@@ -119,7 +119,7 @@ def test_report_hotspots_overdue_and_cost(line_store: Store) -> None:
         kind="signage",
         title="No trespassing signs at the gap",
         owner_ref="PW",
-        due_on=date(2026, 5, 20),
+        due_on=date(2024, 5, 20),
         on=ON,
     )
     report = trespass.trespass_report(line_store, on=ON)
@@ -131,6 +131,6 @@ def test_report_hotspots_overdue_and_cost(line_store: Store) -> None:
     assert report["with_police_ref"] == 1
     assert [a["code"] for a in report["overdue_actions"]] == ["TRA0001"]
     # Outside the window the hotspot evidence ages away.
-    later = trespass.trespass_report(line_store, on=date(2026, 12, 1))
+    later = trespass.trespass_report(line_store, on=date(2024, 12, 1))
     assert later["hotspots"] == []
     assert later["incidents_in_window"] == 0

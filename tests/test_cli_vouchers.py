@@ -121,7 +121,7 @@ def test_voucher_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         == 1
     )
     capsys.readouterr()
-    assert run(db, "--actor", "A", "voucher", "sweep", "--on", "2027-06-07") == 0
+    assert run(db, "--actor", "A", "voucher", "sweep", "--on", "2025-06-07") == 0
     capsys.readouterr()
     assert (
         run(
@@ -132,7 +132,7 @@ def test_voucher_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--from",
             issued,
             "--to",
-            "2027-12-31",
+            "2025-12-31",
         )
         == 0
     )

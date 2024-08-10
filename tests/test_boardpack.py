@@ -10,8 +10,8 @@ from whistlepost import boardpack
 from whistlepost.errors import ValidationError
 from whistlepost.store import Store
 
-NOW = "2026-06-01T09:00:00"
-JUNE = (date(2026, 6, 1), date(2026, 6, 30))
+NOW = "2024-06-01T09:00:00"
+JUNE = (date(2024, 6, 1), date(2024, 6, 30))
 
 
 def seed(store: Store) -> None:
@@ -38,7 +38,7 @@ def seed(store: Store) -> None:
         " max_speed_kmh, tractive_effort_deci_kn, boiler_cert_expires,"
         " exam_due, home_station_id, status, created_at, length_m) VALUES"
         " (1, '5521', 'Alport', 'steam', '2-6-2', 1927, 60000, 300000,"
-        " 40, 900, '2026-08-15', '2026-07-20', 1, 'operational', ?, 12)",
+        " 40, 900, '2024-08-15', '2024-07-20', 1, 'operational', ?, 12)",
         (NOW,),
     )
     c.execute(
@@ -55,11 +55,11 @@ def seed(store: Store) -> None:
     )
     # June: three services (ran late, ran, cancelled), one unrecorded.
     services = [
-        (1, "2026-06-06", 600, 640),
-        (2, "2026-06-13", 600, 640),
-        (3, "2026-06-20", 600, 640),
-        (4, "2026-06-27", 600, 640),
-        (5, "2026-05-09", 600, 640),  # previous period
+        (1, "2024-06-06", 600, 640),
+        (2, "2024-06-13", 600, 640),
+        (3, "2024-06-20", 600, 640),
+        (4, "2024-06-27", 600, 640),
+        (5, "2024-05-09", 600, 640),  # previous period
     ]
     for sid, day, dep, arr in services:
         c.execute(
@@ -100,9 +100,9 @@ def seed(store: Store) -> None:
     c.execute(
         "INSERT INTO sales (code, station_id, sold_on, payment_method,"
         " subtotal_cents, discount_cents, total_cents, status, refunded_on, created_at)"
-        " VALUES ('R1', 1, '2026-06-06', 'card', 3000, 300, 2700,"
+        " VALUES ('R1', 1, '2024-06-06', 'card', 3000, 300, 2700,"
         " 'completed', NULL, ?),"
-        " ('R2', 1, '2026-06-07', 'cash', 1000, 0, 1000, 'refunded', '2026-06-08', ?)",
+        " ('R2', 1, '2024-06-07', 'cash', 1000, 0, 1000, 'refunded', '2024-06-08', ?)",
         (NOW, NOW),
     )
     c.execute(
@@ -114,23 +114,23 @@ def seed(store: Store) -> None:
     c.execute(
         "INSERT INTO members (id, code, name, email, type_id, people,"
         " joined_on, expires_on, status, gift_aid, created_at) VALUES"
-        " (1, 'M1', 'Ada', 'a@x', 1, 1, '2026-06-02', '2027-06-01',"
+        " (1, 'M1', 'Ada', 'a@x', 1, 1, '2024-06-02', '2025-06-01',"
         " 'active', 1, ?),"
-        " (2, 'M2', 'Ben', 'b@x', 1, 1, '2025-06-02', '2026-06-01',"
+        " (2, 'M2', 'Ben', 'b@x', 1, 1, '2023-06-02', '2024-06-01',"
         " 'lapsed', 0, ?)",
         (NOW, NOW),
     )
     c.execute(
         "INSERT INTO member_payments (member_id, kind, amount_cents,"
         " period_from, period_to, on_date, created_at) VALUES"
-        " (1, 'join', 3000, '2026-06-02', '2027-06-01', '2026-06-02', ?)",
+        " (1, 'join', 3000, '2024-06-02', '2025-06-01', '2024-06-02', ?)",
         (NOW,),
     )
     c.execute(
         "INSERT INTO donations (donor_name, amount_cents, purpose,"
         " gift_aid, on_date, created_at) VALUES"
-        " ('Ada', 5000, 'boiler', 1, '2026-06-10', ?),"
-        " ('Ben', 1000, 'general', 0, '2026-06-11', ?)",
+        " ('Ada', 5000, 'boiler', 1, '2024-06-10', ?),"
+        " ('Ben', 1000, 'general', 0, '2024-06-11', ?)",
         (NOW, NOW),
     )
     c.execute(
@@ -144,49 +144,49 @@ def seed(store: Store) -> None:
         " starts_min, ends_min, party_size, price_cents, deposit_cents,"
         " status, notes, cancelled_on, cancel_reason, cancellation_fee_cents,"
         " refund_due_cents, created_at) VALUES"
-        " ('CH1', 1, 'station_event', 1, '2026-06-15', 540, 1020, 30, 90000, 20000,"
+        " ('CH1', 1, 'station_event', 1, '2024-06-15', 540, 1020, 30, 90000, 20000,"
         " 'completed', '', NULL, '', 0, 0, ?),"
-        " ('CH2', 1, 'station_event', 1, '2026-06-22', 540, 1020, 50, 70000, 0,"
-        " 'cancelled', '', '2026-06-20', 'weather', 5000, 0, ?)",
+        " ('CH2', 1, 'station_event', 1, '2024-06-22', 540, 1020, 50, 70000, 0,"
+        " 'cancelled', '', '2024-06-20', 'weather', 5000, 0, ?)",
         (NOW, NOW),
     )
     c.execute(
         "INSERT INTO invoices (id, code, customer_id, status, issued_on,"
         " due_on, void_reason, created_at) VALUES"
-        " (1, 'INV1', 1, 'issued', '2026-06-03', '2026-06-17', '', ?),"
-        " (2, 'INV2', 1, 'paid', '2026-06-04', '2026-06-18', '', ?)",
+        " (1, 'INV1', 1, 'issued', '2024-06-03', '2024-06-17', '', ?),"
+        " (2, 'INV2', 1, 'paid', '2024-06-04', '2024-06-18', '', ?)",
         (NOW, NOW),
     )
     c.execute(
         "INSERT INTO invoice_payments (invoice_id, amount_cents, method,"
         " reference, on_date, created_at) VALUES"
-        " (2, 40000, 'bank', 'T1', '2026-06-09', ?)",
+        " (2, 40000, 'bank', 'T1', '2024-06-09', ?)",
         (NOW,),
     )
     c.execute(
         "INSERT INTO incidents (code, kind, severity, occurred_on,"
         " title, description, immediate_action, status, notifiable,"
         " notified_on, root_cause, closed_on, created_at) VALUES"
-        " ('I1', 'near_miss', 'serious', '2026-06-06', 'Signal passed',"
+        " ('I1', 'near_miss', 'serious', '2024-06-06', 'Signal passed',"
         " 'd', 'stopped', 'investigating', 1, NULL, '', NULL, ?),"
-        " ('I2', 'passenger_injury', 'minor', '2026-06-07', 'Slip', 'd', 'first aid',"
-        " 'closed', 0, NULL, '', '2026-06-09', ?)",
+        " ('I2', 'passenger_injury', 'minor', '2024-06-07', 'Slip', 'd', 'first aid',"
+        " 'closed', 0, NULL, '', '2024-06-09', ?)",
         (NOW, NOW),
     )
     c.execute(
         "INSERT INTO defects (locomotive_id, title, severity, status, reported_on,"
         " reported_by, resolved_on, resolution, created_at) VALUES"
-        " (1, 'Brake leak', 'safety', 'open', '2026-06-05', 'Ada', NULL,"
+        " (1, 'Brake leak', 'safety', 'open', '2024-06-05', 'Ada', NULL,"
         " '', ?),"
-        " (1, 'Paint chip', 'minor', 'resolved', '2026-05-20', 'Ben',"
-        " '2026-06-08', 'touched up', ?)",
+        " (1, 'Paint chip', 'minor', 'resolved', '2024-05-20', 'Ben',"
+        " '2024-06-08', 'touched up', ?)",
         (NOW, NOW),
     )
     c.execute(
         "INSERT INTO workshop_jobs (locomotive_id, title, kind, status, scheduled_on,"
         " completed_on, cost_cents, created_at) VALUES"
-        " (1, 'Valve exam', 'exam', 'completed', '2026-06-01',"
-        " '2026-06-08', 25000, ?)",
+        " (1, 'Valve exam', 'exam', 'completed', '2024-06-01',"
+        " '2024-06-08', 25000, ?)",
         (NOW,),
     )
     c.execute(
@@ -199,7 +199,7 @@ def seed(store: Store) -> None:
     c.execute(
         "INSERT INTO duty_shifts (id, code, station_id, role, shift_date,"
         " start_min, end_min, needed_count, status, notes, created_at)"
-        " VALUES (1, 'D1', 1, 'station_host', '2026-06-06', 540, 1020, 3,"
+        " VALUES (1, 'D1', 1, 'station_host', '2024-06-06', 540, 1020, 3,"
         " 'open', '', ?)",
         (NOW,),
     )
@@ -215,8 +215,8 @@ def seed(store: Store) -> None:
 def test_pack_sections(store: Store) -> None:
     seed(store)
     pack = boardpack.board_pack(store, from_date=JUNE[0], to_date=JUNE[1])
-    assert pack["period"] == {"from": "2026-06-01", "to": "2026-06-30", "days": 30}
-    assert pack["previous_period"]["from"] == "2026-05-02"
+    assert pack["period"] == {"from": "2024-06-01", "to": "2024-06-30", "days": 30}
+    assert pack["previous_period"]["from"] == "2024-05-02"
     ops = pack["sections"]["operations"]
     assert ops["services_planned"] == 4
     assert ops["services_ran"] == 2
@@ -286,7 +286,7 @@ def test_attention_flags(store: Store) -> None:
 
 def test_empty_period_is_honest_zeroes(store: Store) -> None:
     pack = boardpack.board_pack(
-        store, from_date=date(2026, 1, 1), to_date=date(2026, 1, 31)
+        store, from_date=date(2024, 1, 1), to_date=date(2024, 1, 31)
     )
     assert pack["headline"]["income_cents"] == 0
     ops = pack["sections"]["operations"]
@@ -298,14 +298,14 @@ def test_empty_period_is_honest_zeroes(store: Store) -> None:
 def test_period_validation(store: Store) -> None:
     with pytest.raises(ValidationError):
         boardpack.board_pack(
-            store, from_date=date(2026, 6, 30), to_date=date(2026, 6, 1)
+            store, from_date=date(2024, 6, 30), to_date=date(2024, 6, 1)
         )
     with pytest.raises(ValidationError):
         boardpack.board_pack(
-            store, from_date=date(2025, 1, 1), to_date=date(2026, 6, 1)
+            store, from_date=date(2023, 1, 1), to_date=date(2024, 6, 1)
         )
     pack = boardpack.board_pack(
-        store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 1)
+        store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 1)
     )
     assert pack["period"]["days"] == 1
-    assert pack["previous_period"]["from"] == "2026-05-31"
+    assert pack["previous_period"]["from"] == "2024-05-31"

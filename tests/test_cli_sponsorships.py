@@ -26,7 +26,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--tractive-effort-kn",
             "200",
             "--exam-due",
-            "2027-01-01",
+            "2025-01-01",
             "--boiler-cert",
             "2030-01-01",
             "--name",
@@ -45,7 +45,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--ref",
             "7802",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "sponsorship",
@@ -58,7 +58,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--ref",
             "ALP",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "sponsorship",
@@ -69,14 +69,14 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--contact-email",
             "sponsors@acme.example",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "sponsorship",
             "sponsor-add",
             "Beta Ltd",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -103,14 +103,14 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--asset",
             "LOCO7802",
             "--starts-on",
-            "2026-07-01",
+            "2024-07-01",
             "--years",
             "3",
             "--naming",
             "--display-name",
             "Acme Manor",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -128,11 +128,11 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--asset",
             "LOCO7802",
             "--starts-on",
-            "2027-07-01",
+            "2025-07-01",
             "--years",
             "3",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -147,7 +147,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "agreement-activate",
             "SPAG0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -161,7 +161,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--agreement",
             "SPAG0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -183,7 +183,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--reference",
             "TXN-1",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -197,7 +197,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "agreement-activate",
             "SPAG0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -210,7 +210,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "agreement-show",
             "SPAG0001",
             "--on",
-            "2026-07-01",
+            "2024-07-01",
         )
         == 0
     )
@@ -231,7 +231,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--text",
             "Acme Manor — sponsored by Acme Rail Ltd",
             "--on",
-            "2026-07-01",
+            "2024-07-01",
         )
         == 0
     )
@@ -245,7 +245,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "plaque-approve",
             "SPPL0001",
             "--on",
-            "2026-07-01",
+            "2024-07-01",
         )
         == 1
     )
@@ -259,7 +259,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "plaque-approve",
             "SPPL0001",
             "--on",
-            "2026-07-02",
+            "2024-07-02",
         )
         == 0
     )
@@ -273,7 +273,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "plaque-install",
             "SPPL0001",
             "--on",
-            "2026-07-03",
+            "2024-07-03",
         )
         == 0
     )
@@ -295,7 +295,7 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--guest",
             "Guest",
             "--on",
-            "2026-09-01",
+            "2024-09-01",
         )
         == 0
     )
@@ -324,17 +324,17 @@ def test_sponsorship_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]
             "--availability",
             "sponsored",
             "--on",
-            "2026-09-01",
+            "2024-09-01",
         )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert [a["code"] for a in payload["assets"]] == ["LOCO7802"]
-    assert run(db, "--json", "sponsorship", "report", "--on", "2026-09-01") == 0
+    assert run(db, "--json", "sponsorship", "report", "--on", "2024-09-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["annualised_income_cents"] == 500_000
     assert payload["available_assets"] == ["ALPSTN"]
-    assert run(db, "--json", "sponsorship", "due", "--on", "2027-08-15") == 0
+    assert run(db, "--json", "sponsorship", "due", "--on", "2025-08-15") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["overdue_instalments"][0]["days_overdue"] == 45
     assert payload["overdue_instalments"][0]["termination_eligible"] is True
@@ -358,11 +358,11 @@ def test_sponsorship_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[st
             "--asset",
             "ALPSTN",
             "--starts-on",
-            "2026-07-01",
+            "2024-07-01",
             "--years",
             "9",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -374,7 +374,7 @@ def test_sponsorship_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[st
             "sponsor-add",
             "No Actor Ltd",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -394,7 +394,7 @@ def test_sponsorship_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[st
             "--name",
             "Dupe",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )

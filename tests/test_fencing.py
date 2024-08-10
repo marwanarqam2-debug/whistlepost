@@ -7,7 +7,7 @@ from whistlepost import crew, fencing
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_people(store: Store) -> None:
@@ -27,7 +27,7 @@ def add_runs(store: Store) -> None:
         side="up",
         has_gate=True,
         livestock_adjacent=True,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     fencing.add_run(
         store,
@@ -40,7 +40,7 @@ def add_runs(store: Store) -> None:
         to_m=6400,
         side="down",
         public_footpath=True,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
     fencing.add_run(
         store,
@@ -50,7 +50,7 @@ def add_runs(store: Store) -> None:
         kind="hedge",
         station_ref="ALP",
         length_m=180,
-        registered_on=date(2026, 1, 1),
+        registered_on=date(2024, 1, 1),
     )
 
 
@@ -117,7 +117,7 @@ def test_inspection_verdict_depends_on_what_is_beyond(
         "S1-DN",
         inspector_ref="PW01",
         gaps=1,
-        on=date(2026, 3, 1),
+        on=date(2024, 3, 1),
     )
     assert advisory["inspection"]["verdict"] == "advisory"
     assert advisory["open_breaches"] == []
@@ -128,13 +128,13 @@ def test_inspection_verdict_depends_on_what_is_beyond(
         "S1-UP",
         inspector_ref="PW01",
         gaps=1,
-        on=date(2026, 3, 1),
+        on=date(2024, 3, 1),
         note="Gap by the field gate",
     )
     assert failed["inspection"]["verdict"] == "fail"
     breach = failed["open_breaches"][0]
     assert breach["severity"] == "critical"
-    assert breach["due_on"] == "2026-03-02"
+    assert breach["due_on"] == "2024-03-02"
     integrity = fencing.section_integrity(line_store, "S1", on=ON)
     assert integrity["secure"] is False
     assert integrity["boundary_length_m"] == 9600
@@ -144,7 +144,7 @@ def test_breach_two_stage_repair(line_store: Store) -> None:
     setup_people(line_store)
     add_runs(line_store)
     fencing.record_inspection(
-        line_store, ACTOR, "S1-UP", inspector_ref="PW01", on=date(2026, 5, 1)
+        line_store, ACTOR, "S1-UP", inspector_ref="PW01", on=date(2024, 5, 1)
     )
     view = fencing.report_breach(
         line_store,
@@ -154,7 +154,7 @@ def test_breach_two_stage_repair(line_store: Store) -> None:
         severity="critical",
         description="Sheep on the line at 1.2km",
         reported_by_ref="PW01",
-        on=date(2026, 5, 20),
+        on=date(2024, 5, 20),
     )
     code = view["breach"]["code"]
     assert view["secure"] is False
@@ -164,7 +164,7 @@ def test_breach_two_stage_repair(line_store: Store) -> None:
         code,
         repaired_by_ref="PW01",
         note="Hurdles wired across the gap",
-        on=date(2026, 5, 20),
+        on=date(2024, 5, 20),
     )
     # A temporary fix is not a closed breach.
     assert temporary["open_breaches"][0]["status"] == "temporarily_repaired"
@@ -178,7 +178,7 @@ def test_breach_two_stage_repair(line_store: Store) -> None:
         repaired_by_ref="PW01",
         cost_cents=36_000,
         note="New posts and stock netting",
-        on=date(2026, 6, 2),
+        on=date(2024, 6, 2),
     )
     assert repaired["open_breaches"] == []
     assert repaired["breach"]["days_open"] == 13
@@ -218,7 +218,7 @@ def test_renewal_by_the_metre(line_store: Store) -> None:
             kind="hedge_laying",
             metres=200,
             description="Too much hedge",
-            planned_on=date(2026, 11, 1),
+            planned_on=date(2024, 11, 1),
             lead_ref="PW01",
         )
     with pytest.raises(ConflictError, match="not a hedge"):
@@ -229,7 +229,7 @@ def test_renewal_by_the_metre(line_store: Store) -> None:
             kind="hedge_laying",
             metres=100,
             description="Lay the wire",
-            planned_on=date(2026, 11, 1),
+            planned_on=date(2024, 11, 1),
             lead_ref="PW01",
         )
     planned = fencing.plan_renewal(
@@ -239,7 +239,7 @@ def test_renewal_by_the_metre(line_store: Store) -> None:
         kind="renewal",
         metres=800,
         description="Renew the meadow length",
-        planned_on=date(2026, 7, 1),
+        planned_on=date(2024, 7, 1),
         contractor="FenceCo",
     )
     done = fencing.complete_renewal(
@@ -249,11 +249,11 @@ def test_renewal_by_the_metre(line_store: Store) -> None:
         completed_by_ref="PW01",
         cost_cents=960_000,
         outcome_note="800m stock fence renewed",
-        on=date(2026, 7, 20),
+        on=date(2024, 7, 20),
     )
     assert done["renewal"]["cost_per_metre_cents"] == 1200
-    assert done["last_renewed_on"] == "2026-07-20"
-    report = fencing.report(line_store, on=date(2026, 7, 21))
+    assert done["last_renewed_on"] == "2024-07-20"
+    report = fencing.report(line_store, on=date(2024, 7, 21))
     assert report["runs"] == 3
     assert report["cost_per_metre_cents"] == 1200
     assert report["livestock_runs"] == ["S1-UP"]

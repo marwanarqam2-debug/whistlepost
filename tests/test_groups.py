@@ -9,7 +9,7 @@ from whistlepost import billing, charters, groups, tickets
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-BOOKED = date(2026, 5, 1)  # 36 days before travel
+BOOKED = date(2024, 5, 1)  # 36 days before travel
 
 
 def setup_group_train(store: Store) -> None:
@@ -76,7 +76,7 @@ def test_group_full_cycle(line_store: Store) -> None:
     assert view["party_size"] == 35
     assert view["total_cents"] == 30 * 800 + 4 * 1800
     assert view["deposit_cents"] == 7800  # 25%
-    assert view["hold_expires_on"] == "2026-05-15"
+    assert view["hold_expires_on"] == "2024-05-15"
     # Amending the provisional hold reprices lines and free places.
     view = groups.amend_group(
         line_store, ACTOR, "GRP0001", lines=[("CH-RTN", 40), ("AD-RTN", 4)]
@@ -88,20 +88,20 @@ def test_group_full_cycle(line_store: Store) -> None:
     deposit = view["invoices"][0]
     assert deposit["source_type"] == "group_deposit"
     assert deposit["total_cents"] == 9800
-    assert deposit["due_on"] == "2026-05-08"
+    assert deposit["due_on"] == "2024-05-08"
     with pytest.raises(ConflictError, match="outstanding"):
         groups.confirm_group(line_store, ACTOR, "GRP0001", on=BOOKED)
     pay_charge(line_store, view, "group_deposit")
-    view = groups.confirm_group(line_store, ACTOR, "GRP0001", on=date(2026, 5, 2))
+    view = groups.confirm_group(line_store, ACTOR, "GRP0001", on=date(2024, 5, 2))
     assert view["status"] == "confirmed"
     balance = next(i for i in view["invoices"] if i["source_type"] == "group_balance")
     assert balance["total_cents"] == 29400
-    assert balance["due_on"] == "2026-05-16"
+    assert balance["due_on"] == "2024-05-16"
     with pytest.raises(ConflictError, match="cannot complete before"):
-        groups.complete_group(line_store, ACTOR, "GRP0001", on=date(2026, 5, 20))
+        groups.complete_group(line_store, ACTOR, "GRP0001", on=date(2024, 5, 20))
     with pytest.raises(ConflictError, match="outstanding"):
         groups.complete_group(line_store, ACTOR, "GRP0001", on=ON)
-    pay_charge(line_store, view, "group_balance", on=date(2026, 5, 10))
+    pay_charge(line_store, view, "group_balance", on=date(2024, 5, 10))
     view = groups.complete_group(line_store, ACTOR, "GRP0001", on=ON)
     assert view["status"] == "completed"
 
@@ -147,8 +147,8 @@ def test_hold_expiry(line_store: Store) -> None:
     setup_group_train(line_store)
     create(line_store)
     with pytest.raises(ConflictError, match="hold expired"):
-        groups.request_deposit(line_store, ACTOR, "GRP0001", on=date(2026, 5, 16))
-    expired = groups.expire_holds(line_store, ACTOR, on=date(2026, 5, 16))
+        groups.request_deposit(line_store, ACTOR, "GRP0001", on=date(2024, 5, 16))
+    expired = groups.expire_holds(line_store, ACTOR, on=date(2024, 5, 16))
     assert [g["code"] for g in expired] == ["GRP0001"]
     assert expired[0]["status"] == "expired"
     assert tickets.availability(line_store, "2A01", on=ON)["available"] == 128
@@ -159,7 +159,7 @@ def test_cancel_unpaid_deposit_invoices_the_fee(line_store: Store) -> None:
     create(line_store)
     groups.request_deposit(line_store, ACTOR, "GRP0001", on=BOOKED)
     # 20 days' notice: fee is the deposit, nothing was paid.
-    view = groups.cancel_group(line_store, ACTOR, "GRP0001", on=date(2026, 5, 17))
+    view = groups.cancel_group(line_store, ACTOR, "GRP0001", on=date(2024, 5, 17))
     assert view["cancellation_fee_cents"] == 7800
     assert view["refund_due_cents"] == 0
     by_source = {i["source_type"]: i for i in view["invoices"]}
@@ -176,7 +176,7 @@ def test_cancel_early_refunds_everything_paid(line_store: Store) -> None:
     view = groups.confirm_group(line_store, ACTOR, "GRP0001", on=BOOKED)
     pay_charge(line_store, view, "group_balance")
     # 32 days' notice: no fee, the whole value is refund due.
-    view = groups.cancel_group(line_store, ACTOR, "GRP0001", on=date(2026, 5, 5))
+    view = groups.cancel_group(line_store, ACTOR, "GRP0001", on=date(2024, 5, 5))
     assert view["cancellation_fee_cents"] == 0
     assert view["refund_due_cents"] == 31200
 
@@ -189,7 +189,7 @@ def test_cancel_late_fee_beyond_deposit(line_store: Store) -> None:
     groups.confirm_group(line_store, ACTOR, "GRP0001", on=BOOKED)
     # 3 days' notice: fee 75% of value; balance invoice voided, the
     # shortfall over the paid deposit invoiced as cancellation fee.
-    view = groups.cancel_group(line_store, ACTOR, "GRP0001", on=date(2026, 6, 3))
+    view = groups.cancel_group(line_store, ACTOR, "GRP0001", on=date(2024, 6, 3))
     assert view["cancellation_fee_cents"] == 31200 * 3 // 4
     assert view["refund_due_cents"] == 0
     by_source = {i["source_type"]: i for i in view["invoices"]}
@@ -213,7 +213,7 @@ def test_group_report_and_charter_invoice_isolation(line_store: Store) -> None:
         ACTOR,
         customer="C0001",
         kind="footplate",
-        hire_date=date(2026, 7, 11),
+        hire_date=date(2024, 7, 11),
         starts_min=600,
         ends_min=660,
         locomotive="7802",

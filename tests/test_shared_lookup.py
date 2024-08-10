@@ -27,6 +27,6 @@ def test_get_record_names_what_is_missing(line_store: Store) -> None:
 
 
 def test_parse_stored_date_reads_iso_text() -> None:
-    assert parse_stored_date("2026-04-15") == date(2026, 4, 15)
+    assert parse_stored_date("2024-04-15") == date(2024, 4, 15)
     with pytest.raises(ValueError):
         parse_stored_date("not a date")

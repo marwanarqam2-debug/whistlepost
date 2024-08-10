@@ -12,7 +12,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 CLOSER = "B. Manager"
 
 
@@ -27,7 +27,7 @@ def setup_world(store: Store) -> None:
         max_trailing_kg=400_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=2000,
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         name="Bradley Manor",
         boiler_cert_expires=date(2030, 1, 1),
         home_station="ALP",
@@ -40,7 +40,7 @@ def setup_world(store: Store) -> None:
         weight_kg=30_000,
         length_m=19,
         brake_type="vacuum",
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         seats=48,
         home_station="ALP",
     )
@@ -183,9 +183,9 @@ def test_licensable_rule():
 
 
 def test_add_months_clamps():
-    assert asbestos.add_months(date(2026, 1, 31), 1) == date(2026, 2, 28)
-    assert asbestos.add_months(date(2026, 6, 1), 24) == date(2028, 6, 1)
-    assert asbestos.add_months(date(2026, 12, 15), 3) == date(2027, 3, 15)
+    assert asbestos.add_months(date(2024, 1, 31), 1) == date(2024, 2, 28)
+    assert asbestos.add_months(date(2024, 6, 1), 24) == date(2028, 6, 1)
+    assert asbestos.add_months(date(2024, 12, 15), 3) == date(2025, 3, 15)
 
 
 def test_survey_locations_and_lifecycle(line_store: Store):
@@ -290,7 +290,7 @@ def test_material_recording_and_derived_scores(line_store: Store):
     assert high["combined_score"] == 24
     assert high["risk_band"] == "very_high"
     assert high["reinspection_months"] == 3
-    assert high["next_reinspection_due"] == "2026-09-01"
+    assert high["next_reinspection_due"] == "2024-09-01"
     assert high["licensable"] is True
     # Unassessed: no priority factors, monthly chase, no band.
     presumed = material(
@@ -309,7 +309,7 @@ def test_material_recording_and_derived_scores(line_store: Store):
     assert presumed["assessed"] is False
     assert presumed["risk_band"] is None
     assert presumed["recommended_action"] == "assess"
-    assert presumed["next_reinspection_due"] == "2026-07-01"
+    assert presumed["next_reinspection_due"] == "2024-07-01"
     assessed = asbestos.assess_material(
         line_store,
         ACTOR,
@@ -318,13 +318,13 @@ def test_material_recording_and_derived_scores(line_store: Store):
         activity=1,
         exposure=1,
         maintenance=1,
-        on=date(2026, 6, 15),
+        on=date(2024, 6, 15),
     )
     assert assessed["priority_score"] == 4
     assert assessed["combined_score"] == 13
     assert assessed["risk_band"] == "high"
     # Interval restarts from the later of inspection and assessment.
-    assert assessed["next_reinspection_due"] == "2026-12-15"
+    assert assessed["next_reinspection_due"] == "2024-12-15"
     # Partial priority factors are unusable input.
     with pytest.raises(ValidationError):
         material(line_store, found["code"], activity=None)
@@ -391,7 +391,7 @@ def test_close_survey_gates(line_store: Store):
             code,
             kind="monitor",
             owner="Estates",
-            due_on=date(2027, 6, 1),
+            due_on=date(2025, 6, 1),
             on=close_on,
         )
     closed = asbestos.close_survey(line_store, CLOSER, found["code"], on=close_on)
@@ -476,7 +476,7 @@ def test_samples_confirm_and_downgrade_second_person(line_store: Store):
         other["code"],
         kind="monitor",
         owner="Estates",
-        due_on=date(2027, 1, 1),
+        due_on=date(2025, 1, 1),
         on=ON,
     )
     asbestos.record_sample(
@@ -554,7 +554,7 @@ def test_actions_effects_and_overdue(line_store: Store):
         board["code"],
         kind="encapsulate",
         owner="Estates",
-        due_on=date(2026, 7, 1),
+        due_on=date(2024, 7, 1),
         on=ON,
     )
     with pytest.raises(ConflictError):
@@ -564,7 +564,7 @@ def test_actions_effects_and_overdue(line_store: Store):
             board["code"],
             kind="encapsulate",
             owner="Estates",
-            due_on=date(2026, 8, 1),
+            due_on=date(2024, 8, 1),
             on=ON,
         )
     with pytest.raises(ValidationError):
@@ -574,22 +574,22 @@ def test_actions_effects_and_overdue(line_store: Store):
             board["code"],
             kind="monitor",
             owner="Estates",
-            due_on=date(2026, 5, 1),
+            due_on=date(2024, 5, 1),
             on=ON,
         )
-    overdue = asbestos.list_actions(line_store, overdue_only=True, on=date(2026, 7, 11))
+    overdue = asbestos.list_actions(line_store, overdue_only=True, on=date(2024, 7, 11))
     assert overdue[0]["code"] == action["code"]
     assert overdue[0]["days_overdue"] == 10
-    asbestos.start_action(line_store, ACTOR, action["code"], on=date(2026, 7, 12))
+    asbestos.start_action(line_store, ACTOR, action["code"], on=date(2024, 7, 12))
     done = asbestos.complete_action(
-        line_store, ACTOR, action["code"], on=date(2026, 7, 20)
+        line_store, ACTOR, action["code"], on=date(2024, 7, 20)
     )
     assert done["status"] == "done"
-    view = asbestos.show_material(line_store, board["code"], on=date(2026, 7, 20))
+    view = asbestos.show_material(line_store, board["code"], on=date(2024, 7, 20))
     # Encapsulation seals the surface: score drops, clock restarts.
     assert view["surface_treatment"] == "sealed"
     assert view["material_score"] == 5
-    assert view["last_inspected_on"] == "2026-07-20"
+    assert view["last_inspected_on"] == "2024-07-20"
     # Enclosure makes a material inaccessible.
     enclose = asbestos.add_action(
         line_store,
@@ -597,11 +597,11 @@ def test_actions_effects_and_overdue(line_store: Store):
         board["code"],
         kind="enclose",
         owner="Estates",
-        due_on=date(2026, 9, 1),
-        on=date(2026, 7, 21),
+        due_on=date(2024, 9, 1),
+        on=date(2024, 7, 21),
     )
-    asbestos.complete_action(line_store, ACTOR, enclose["code"], on=date(2026, 8, 1))
-    view = asbestos.show_material(line_store, board["code"], on=date(2026, 8, 1))
+    asbestos.complete_action(line_store, ACTOR, enclose["code"], on=date(2024, 8, 1))
+    view = asbestos.show_material(line_store, board["code"], on=date(2024, 8, 1))
     assert view["accessibility"] == "inaccessible"
     # A remove action cannot be completed by hand.
     remove = asbestos.add_action(
@@ -610,17 +610,17 @@ def test_actions_effects_and_overdue(line_store: Store):
         board["code"],
         kind="remove",
         owner="Estates",
-        due_on=date(2026, 12, 1),
-        on=date(2026, 8, 2),
+        due_on=date(2024, 12, 1),
+        on=date(2024, 8, 2),
     )
     with pytest.raises(ConflictError):
-        asbestos.complete_action(line_store, ACTOR, remove["code"], on=date(2026, 8, 3))
+        asbestos.complete_action(line_store, ACTOR, remove["code"], on=date(2024, 8, 3))
     cancelled = asbestos.cancel_action(
-        line_store, ACTOR, remove["code"], reason="deferred", on=date(2026, 8, 4)
+        line_store, ACTOR, remove["code"], reason="deferred", on=date(2024, 8, 4)
     )
     assert cancelled["status"] == "cancelled"
     with pytest.raises(TransitionError):
-        asbestos.start_action(line_store, ACTOR, remove["code"], on=date(2026, 8, 5))
+        asbestos.start_action(line_store, ACTOR, remove["code"], on=date(2024, 8, 5))
 
 
 def test_reinspection_recomputes_and_keeps_history(line_store: Store):
@@ -638,8 +638,8 @@ def test_reinspection_recomputes_and_keeps_history(line_store: Store):
         activity=3,
         exposure=2,
         maintenance=2,
-        inspected_on=date(2027, 6, 1),
-        on=date(2027, 6, 1),
+        inspected_on=date(2025, 6, 1),
+        on=date(2025, 6, 1),
     )
     assert result["previous_condition"] == "good"
     assert result["condition_changed"] is True
@@ -648,8 +648,8 @@ def test_reinspection_recomputes_and_keeps_history(line_store: Store):
     assert result["previous_risk_band"] == "low"
     assert result["risk_band"] == "very_high"
     # Very-high band: three months from the reinspection.
-    assert result["next_reinspection_due"] == "2027-09-01"
-    view = asbestos.show_material(line_store, low["code"], on=date(2027, 9, 2))
+    assert result["next_reinspection_due"] == "2025-09-01"
+    view = asbestos.show_material(line_store, low["code"], on=date(2025, 9, 2))
     assert view["reinspection_overdue"] is True
     assert view["days_overdue"] == 1
     assert len(view["reinspections"]) == 1
@@ -661,11 +661,11 @@ def test_reinspection_recomputes_and_keeps_history(line_store: Store):
             inspector="I",
             condition="good",
             surface_treatment="sealed",
-            inspected_on=date(2027, 5, 1),
-            on=date(2027, 6, 2),
+            inspected_on=date(2025, 5, 1),
+            on=date(2025, 6, 2),
         )
     overdue = asbestos.list_materials(
-        line_store, overdue_only=True, on=date(2027, 9, 2)
+        line_store, overdue_only=True, on=date(2025, 9, 2)
     )
     assert [row["code"] for row in overdue] == [low["code"]]
 
@@ -679,7 +679,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
         high["code"],
         kind="remove",
         owner="Estates",
-        due_on=date(2026, 12, 1),
+        due_on=date(2024, 12, 1),
         on=ON,
     )
     monitor = asbestos.add_action(
@@ -688,7 +688,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
         high["code"],
         kind="monitor",
         owner="Estates",
-        due_on=date(2026, 12, 1),
+        due_on=date(2024, 12, 1),
         on=ON,
     )
     # Licensable: unlicensed contractor refused.
@@ -698,7 +698,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             ACTOR,
             high["code"],
             contractor="Cheap & Co",
-            planned_start_on=date(2026, 7, 1),
+            planned_start_on=date(2024, 7, 1),
             on=ON,
         )
     # Licensed but no notification, then short notification.
@@ -710,7 +710,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             contractor="SafeStrip Ltd",
             licensed=True,
             licence_ref="LIC-9",
-            planned_start_on=date(2026, 7, 1),
+            planned_start_on=date(2024, 7, 1),
             on=ON,
         )
     with pytest.raises(ConflictError):
@@ -721,8 +721,8 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             contractor="SafeStrip Ltd",
             licensed=True,
             licence_ref="LIC-9",
-            notified_on=date(2026, 6, 20),
-            planned_start_on=date(2026, 7, 1),
+            notified_on=date(2024, 6, 20),
+            planned_start_on=date(2024, 7, 1),
             on=ON,
         )
     with pytest.raises(ValidationError):
@@ -733,7 +733,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             contractor="SafeStrip Ltd",
             licensed=True,
             notified_on=ON,
-            planned_start_on=date(2026, 7, 1),
+            planned_start_on=date(2024, 7, 1),
             on=ON,
         )
     removal = asbestos.plan_removal(
@@ -744,7 +744,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
         licensed=True,
         licence_ref="LIC-9",
         notified_on=ON,
-        planned_start_on=date(2026, 6, 15),
+        planned_start_on=date(2024, 6, 15),
         on=ON,
     )
     assert removal["notification_lead_days"] == 14
@@ -758,22 +758,22 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             licensed=True,
             licence_ref="LIC-2",
             notified_on=ON,
-            planned_start_on=date(2026, 7, 1),
+            planned_start_on=date(2024, 7, 1),
             on=ON,
         )
     # Enclosure required, and the notification period must have run.
     with pytest.raises(ConflictError):
-        asbestos.start_removal(line_store, ACTOR, removal["code"], on=date(2026, 6, 15))
+        asbestos.start_removal(line_store, ACTOR, removal["code"], on=date(2024, 6, 15))
     with pytest.raises(ConflictError):
         asbestos.start_removal(
             line_store,
             ACTOR,
             removal["code"],
             enclosure=True,
-            on=date(2026, 6, 10),
+            on=date(2024, 6, 10),
         )
     started = asbestos.start_removal(
-        line_store, ACTOR, removal["code"], enclosure=True, on=date(2026, 6, 15)
+        line_store, ACTOR, removal["code"], enclosure=True, on=date(2024, 6, 15)
     )
     assert started["status"] == "in_progress"
     with pytest.raises(TransitionError):
@@ -782,7 +782,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             ACTOR,
             removal["code"],
             reason="changed mind",
-            on=date(2026, 6, 16),
+            on=date(2024, 6, 16),
         )
     # Failed air test: negative answer, material stays present.
     with pytest.raises(ConflictError):
@@ -794,7 +794,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             air_test_result="fail",
             waste_consignment_ref="WCN-1",
             cost_cents=850_000,
-            on=date(2026, 6, 20),
+            on=date(2024, 6, 20),
         )
     assert (
         asbestos.show_material(line_store, high["code"], on=ON)["status"] == "present"
@@ -807,13 +807,13 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
         air_test_result="pass",
         waste_consignment_ref="WCN-1",
         cost_cents=850_000,
-        on=date(2026, 6, 21),
+        on=date(2024, 6, 21),
     )
     assert done["status"] == "completed"
     assert done["cost"] == "$8,500.00"
-    view = asbestos.show_material(line_store, high["code"], on=date(2026, 6, 21))
+    view = asbestos.show_material(line_store, high["code"], on=date(2024, 6, 21))
     assert view["status"] == "removed"
-    assert view["removed_on"] == "2026-06-21"
+    assert view["removed_on"] == "2024-06-21"
     actions = {
         a["kind"]: a["status"]
         for a in asbestos.list_actions(line_store, material_ref=high["code"], on=ON)
@@ -829,7 +829,7 @@ def test_licensed_removal_gates_and_clearance(line_store: Store):
             licensed=True,
             licence_ref="LIC-9",
             notified_on=ON,
-            planned_start_on=date(2026, 8, 1),
+            planned_start_on=date(2024, 8, 1),
             on=ON,
         )
 
@@ -842,7 +842,7 @@ def test_unlicensed_removal_and_cancel(line_store: Store):
         ACTOR,
         low["code"],
         contractor="Estates gang",
-        planned_start_on=date(2026, 6, 10),
+        planned_start_on=date(2024, 6, 10),
         on=ON,
     )
     assert removal["licensable"] is False
@@ -855,10 +855,10 @@ def test_unlicensed_removal_and_cancel(line_store: Store):
         ACTOR,
         low["code"],
         contractor="Estates gang",
-        planned_start_on=date(2026, 6, 12),
+        planned_start_on=date(2024, 6, 12),
         on=ON,
     )
-    asbestos.start_removal(line_store, ACTOR, again["code"], on=date(2026, 6, 12))
+    asbestos.start_removal(line_store, ACTOR, again["code"], on=date(2024, 6, 12))
     done = asbestos.complete_removal(
         line_store,
         ACTOR,
@@ -867,7 +867,7 @@ def test_unlicensed_removal_and_cancel(line_store: Store):
         air_test_result="pass",
         waste_consignment_ref="WCN-9",
         cost_cents=0,
-        on=date(2026, 6, 13),
+        on=date(2024, 6, 13),
     )
     assert done["cost_cents"] == 0
     rows = asbestos.list_removals(line_store, status="completed", on=ON)
@@ -942,12 +942,12 @@ def test_permit_check_matrix(line_store: Store):
         high["code"],
         kind="remove",
         owner="Estates",
-        due_on=date(2026, 6, 10),
+        due_on=date(2024, 6, 10),
         on=ON,
     )
     reported(line_store, second["code"])
     check = asbestos.permit_check(
-        line_store, location_kind="station", ref="BEX", on=date(2026, 6, 20)
+        line_store, location_kind="station", ref="BEX", on=date(2024, 6, 20)
     )
     assert check["allowed"] is False
     assert any("overdue" in blocker for blocker in check["blockers"])
@@ -958,12 +958,12 @@ def test_permit_check_matrix(line_store: Store):
         high["code"],
         kind="restrict_access",
         owner="Estates",
-        due_on=date(2026, 6, 25),
-        on=date(2026, 6, 20),
+        due_on=date(2024, 6, 25),
+        on=date(2024, 6, 20),
     )
-    asbestos.complete_action(line_store, ACTOR, restrict["code"], on=date(2026, 6, 21))
+    asbestos.complete_action(line_store, ACTOR, restrict["code"], on=date(2024, 6, 21))
     check = asbestos.permit_check(
-        line_store, location_kind="station", ref="BEX", on=date(2026, 6, 22)
+        line_store, location_kind="station", ref="BEX", on=date(2024, 6, 22)
     )
     assert any("restricted" in blocker for blocker in check["blockers"])
     # An active removal enclosure blocks even non-intrusive work.
@@ -974,19 +974,19 @@ def test_permit_check_matrix(line_store: Store):
         contractor="SafeStrip Ltd",
         licensed=True,
         licence_ref="LIC-9",
-        notified_on=date(2026, 6, 1),
-        planned_start_on=date(2026, 6, 22),
-        on=date(2026, 6, 22),
+        notified_on=date(2024, 6, 1),
+        planned_start_on=date(2024, 6, 22),
+        on=date(2024, 6, 22),
     )
     asbestos.start_removal(
-        line_store, ACTOR, removal["code"], enclosure=True, on=date(2026, 6, 22)
+        line_store, ACTOR, removal["code"], enclosure=True, on=date(2024, 6, 22)
     )
     check = asbestos.permit_check(
         line_store,
         location_kind="station",
         ref="BEX",
         intrusive=False,
-        on=date(2026, 6, 23),
+        on=date(2024, 6, 23),
     )
     assert check["allowed"] is False
     assert any("enclosure" in blocker for blocker in check["blockers"])
@@ -1011,7 +1011,7 @@ def test_due_list_and_report(line_store: Store):
         high["code"],
         kind="remove",
         owner="Estates",
-        due_on=date(2026, 6, 10),
+        due_on=date(2024, 6, 10),
         on=ON,
     )
     removal = asbestos.plan_removal(
@@ -1019,12 +1019,12 @@ def test_due_list_and_report(line_store: Store):
         ACTOR,
         low["code"],
         contractor="Estates gang",
-        planned_start_on=date(2026, 6, 20),
+        planned_start_on=date(2024, 6, 20),
         on=ON,
     )
     reported(line_store, found["code"])
     stale = survey(line_store, location_kind="station", ref="BEX")
-    due = asbestos.due_list(line_store, on=date(2026, 8, 15), within_days=30)
+    due = asbestos.due_list(line_store, on=date(2024, 8, 15), within_days=30)
     assert due["overdue_actions"] == 1
     assert due["actions_due"][0]["material"] == high["code"]
     # High band reinspection (3 months) falls inside the horizon;
@@ -1035,7 +1035,7 @@ def test_due_list_and_report(line_store: Store):
     assert [row["code"] for row in due["unassessed_materials"]] == [unassessed["code"]]
     assert [row["code"] for row in due["removals_planned"]] == [removal["code"]]
     assert [row["code"] for row in due["stale_surveys"]] == [stale["code"]]
-    asbestos.start_removal(line_store, ACTOR, removal["code"], on=date(2026, 8, 16))
+    asbestos.start_removal(line_store, ACTOR, removal["code"], on=date(2024, 8, 16))
     asbestos.complete_removal(
         line_store,
         ACTOR,
@@ -1044,9 +1044,9 @@ def test_due_list_and_report(line_store: Store):
         air_test_result="pass",
         waste_consignment_ref="WCN-1",
         cost_cents=120_000,
-        on=date(2026, 8, 17),
+        on=date(2024, 8, 17),
     )
-    report = asbestos.report(line_store, on=date(2026, 8, 18))
+    report = asbestos.report(line_store, on=date(2024, 8, 18))
     assert report["surveys"] == 2
     assert report["materials_present"] == 2
     assert report["materials_removed"] == 1

@@ -127,7 +127,7 @@ def test_report(line_store: Store) -> None:
     view = reserve(line_store, booking, quantity=2)
     cycles.pay(line_store, ACTOR, view["code"], amount_cents=1000, method="card")
     report = cycles.cycle_report(
-        line_store, from_date=date(2026, 6, 1), to_date=date(2026, 6, 30)
+        line_store, from_date=date(2024, 6, 1), to_date=date(2024, 6, 30)
     )
     assert report["reservations"] == 1
     assert report["collected_cents"] == 1000 and report["net_cents"] == 1000
@@ -139,5 +139,5 @@ def test_report(line_store: Store) -> None:
         cycles.list_reservations(line_store, status="lost")
     with pytest.raises(ValidationError):
         cycles.cycle_report(
-            line_store, from_date=date(2026, 7, 1), to_date=date(2026, 6, 1)
+            line_store, from_date=date(2024, 7, 1), to_date=date(2024, 6, 1)
         )

@@ -13,7 +13,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 9, 1)
+ON = date(2024, 9, 1)
 
 
 def setup_people(store: Store) -> None:
@@ -31,8 +31,8 @@ def setup_people(store: Store) -> None:
                 ACTOR,
                 code,
                 role=role,
-                assessed_on=date(2026, 1, 1),
-                expires_on=date(2027, 6, 1),
+                assessed_on=date(2024, 1, 1),
+                expires_on=date(2025, 6, 1),
             )
 
 
@@ -47,8 +47,8 @@ def setup_stock(store: Store) -> None:
         max_trailing_kg=200_000,
         max_speed_kmh=80,
         tractive_effort_deci_kn=1200,
-        exam_due=date(2027, 12, 1),
-        boiler_cert_expires=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
+        boiler_cert_expires=date(2025, 12, 1),
     )
     stock.add_vehicle(
         store,
@@ -59,7 +59,7 @@ def setup_stock(store: Store) -> None:
         weight_kg=28_000,
         length_m=17,
         brake_type="vacuum",
-        exam_due=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
     )
     stock.add_vehicle(
         store,
@@ -70,7 +70,7 @@ def setup_stock(store: Store) -> None:
         weight_kg=9_000,
         length_m=8,
         brake_type="hand",
-        exam_due=date(2027, 12, 1),
+        exam_due=date(2025, 12, 1),
     )
 
 
@@ -86,7 +86,7 @@ def make_wheelset(store: Store, serial: str = "AX-100", **kw: object) -> dict:
         "nominal_diameter_tenths": 9140,
         "min_diameter_tenths": 8500,
         "current_diameter_tenths": 9000,
-        "acquired_on": date(2026, 1, 5),
+        "acquired_on": date(2024, 1, 5),
         "location": "Wheel store road 2",
         "recorded_by_ref": "FT01",
         "on": ON,
@@ -107,7 +107,7 @@ def measure(store: Store, ref: str = "WS0001", **kw: object) -> dict:
         "left_tread_hollow_tenths": 10,
         "right_tread_hollow_tenths": 10,
         "back_to_back_tenths": 13600,
-        "on": date(2026, 8, 1),
+        "on": date(2024, 8, 1),
     }
     args.update(kw)
     return wheelsets.record_measurement(store, ACTOR, ref, **args)  # type: ignore[arg-type]
@@ -123,7 +123,7 @@ def evidence(store: Store, ref: str = "WS0001", **measure_kw: object) -> None:
         method="ultrasonic",
         tester_ref="FT01",
         result="pass",
-        on=date(2026, 8, 2),
+        on=date(2024, 8, 2),
     )
     wheelsets.record_bearing_exam(
         store,
@@ -135,7 +135,7 @@ def evidence(store: Store, ref: str = "WS0001", **measure_kw: object) -> None:
         clearance_tenths=5,
         clearance_limit_tenths=20,
         result="pass",
-        on=date(2026, 8, 3),
+        on=date(2024, 8, 3),
     )
 
 
@@ -192,7 +192,7 @@ def test_registration_and_limits(line_store: Store) -> None:
             kind="coupled",
             nominal_diameter_tenths=9140,
             min_diameter_tenths=8500,
-            acquired_on=date(2026, 1, 5),
+            acquired_on=date(2024, 1, 5),
             on=ON,
         )
     with pytest.raises(ConflictError, match="no fitter competency"):
@@ -257,7 +257,7 @@ def test_fit_requires_evidence_and_right_host(line_store: Store) -> None:
         method="ultrasonic",
         tester_ref="FT01",
         result="pass",
-        on=date(2026, 8, 2),
+        on=date(2024, 8, 2),
     )
     with pytest.raises(FitnessError, match="no bearing exam"):
         fit(line_store)
@@ -271,7 +271,7 @@ def test_fit_requires_evidence_and_right_host(line_store: Store) -> None:
         clearance_tenths=3,
         clearance_limit_tenths=15,
         result="pass",
-        on=date(2026, 8, 3),
+        on=date(2024, 8, 3),
     )
     # A coupled set does not go under a carriage.
     with pytest.raises(ConflictError, match="fits a locomotive"):
@@ -351,7 +351,7 @@ def test_remove_and_mileage(line_store: Store) -> None:
         delta_m=12_500,
         by_ref="FT01",
         source="weekly diagram",
-        on=date(2026, 9, 7),
+        on=date(2024, 9, 7),
     )
     assert entry["odometer_m"] == 112_500
     with pytest.raises(ValidationError, match="runs backwards"):
@@ -362,7 +362,7 @@ def test_remove_and_mileage(line_store: Store) -> None:
             by_ref="FT01",
             reason="exam",
             mileage_m=110_000,
-            on=date(2026, 9, 8),
+            on=date(2024, 9, 8),
         )
     view = wheelsets.remove_wheelset(
         line_store,
@@ -371,7 +371,7 @@ def test_remove_and_mileage(line_store: Store) -> None:
         by_ref="FT01",
         reason="annual exam",
         mileage_m=115_000,
-        on=date(2026, 9, 8),
+        on=date(2024, 9, 8),
     )
     assert view["status"] == "spare"
     assert view["mileage_m"] == 115_000
@@ -405,7 +405,7 @@ def test_measurement_verdicts_and_restrictions(line_store: Store) -> None:
     # Restricted: flange below minimum, hollow over maximum.
     view = measure(
         line_store,
-        on=date(2026, 8, 10),
+        on=date(2024, 8, 10),
         left_flange_thickness_tenths=215,
         right_flange_thickness_tenths=230,
         left_tread_hollow_tenths=60,
@@ -427,7 +427,7 @@ def test_measurement_verdicts_and_restrictions(line_store: Store) -> None:
         method="ultrasonic",
         tester_ref="FT01",
         result="pass",
-        on=date(2026, 8, 11),
+        on=date(2024, 8, 11),
     )
     wheelsets.record_bearing_exam(
         line_store,
@@ -439,7 +439,7 @@ def test_measurement_verdicts_and_restrictions(line_store: Store) -> None:
         clearance_tenths=5,
         clearance_limit_tenths=20,
         result="pass",
-        on=date(2026, 8, 12),
+        on=date(2024, 8, 12),
     )
     with pytest.raises(FitnessError, match="restricted"):
         fit(line_store)
@@ -454,7 +454,7 @@ def test_measurement_verdicts_and_restrictions(line_store: Store) -> None:
             on=ON,
         )
     # A clean measurement clears measurement restrictions.
-    view = measure(line_store, on=date(2026, 8, 20))
+    view = measure(line_store, on=date(2024, 8, 20))
     assert view["verdict"] == "pass"
     assert view["wheelset_status"] == "spare"
     assert (
@@ -469,20 +469,20 @@ def test_back_to_back_quarantines_and_blocks(line_store: Store) -> None:
     make_wheelset(line_store)
     evidence(line_store)
     fit(line_store)
-    view = measure(line_store, on=date(2026, 9, 5), back_to_back_tenths=13560)
+    view = measure(line_store, on=date(2024, 9, 5), back_to_back_tenths=13560)
     assert view["verdict"] == "quarantined"
     assert view["wheelset_status"] == "quarantined"
-    shown = wheelsets.show_wheelset(line_store, "WS0001", on=date(2026, 9, 6))
+    shown = wheelsets.show_wheelset(line_store, "WS0001", on=date(2024, 9, 6))
     assert shown["fit"] is False
     assert any("back-to-back" in r for r in shown["unfit_reasons"])
     host = wheelsets.host_wheelsets(
-        line_store, "locomotive", "7820", on=date(2026, 9, 6)
+        line_store, "locomotive", "7820", on=date(2024, 9, 6)
     )
     assert host["all_fit"] is False
     assert host["unfit_positions"] == ["coupled-1"]
     # Above the band quarantines too, on a second set.
     make_wheelset(line_store, "AX-200")
-    view = measure(line_store, "WS0002", on=date(2026, 9, 5), back_to_back_tenths=13660)
+    view = measure(line_store, "WS0002", on=date(2024, 9, 5), back_to_back_tenths=13660)
     assert view["verdict"] == "quarantined"
     with pytest.raises(FitnessError, match="quarantined"):
         fit(line_store, "WS0002", position="coupled-2")
@@ -499,7 +499,7 @@ def test_diameter_below_minimum_condemns(line_store: Store) -> None:
     assert view["verdict"] == "condemned"
     assert view["wheelset_status"] == "condemned"
     with pytest.raises(ConflictError, match="condemned"):
-        measure(line_store, on=date(2026, 8, 5))
+        measure(line_store, on=date(2024, 8, 5))
     with pytest.raises(FitnessError, match="condemned"):
         fit(line_store)
     with pytest.raises(ConflictError, match="turning cannot save"):
@@ -625,7 +625,7 @@ def test_turning_lifecycle_and_gates(line_store: Store) -> None:
             on=ON,
         )
     started = wheelsets.start_turning(
-        line_store, ACTOR, "WST0001", operator_ref="FT02", on=date(2026, 9, 2)
+        line_store, ACTOR, "WST0001", operator_ref="FT02", on=date(2024, 9, 2)
     )
     assert started["before_diameter_tenths"] == 9000
     assert wheelsets.show_wheelset(line_store, "WS0001", on=ON)["status"] == (
@@ -642,7 +642,7 @@ def test_turning_lifecycle_and_gates(line_store: Store) -> None:
             after_flange_height_tenths=280,
             after_tread_hollow_tenths=5,
             after_back_to_back_tenths=13600,
-            on=date(2026, 9, 3),
+            on=date(2024, 9, 3),
         )
     # Still-thin flange refuses completion.
     with pytest.raises(FitnessError, match="still outside limits"):
@@ -655,7 +655,7 @@ def test_turning_lifecycle_and_gates(line_store: Store) -> None:
             after_flange_height_tenths=280,
             after_tread_hollow_tenths=5,
             after_back_to_back_tenths=13600,
-            on=date(2026, 9, 3),
+            on=date(2024, 9, 3),
         )
     # Back-to-back still out refuses completion.
     with pytest.raises(FitnessError, match="back_to_back"):
@@ -668,7 +668,7 @@ def test_turning_lifecycle_and_gates(line_store: Store) -> None:
             after_flange_height_tenths=280,
             after_tread_hollow_tenths=5,
             after_back_to_back_tenths=13500,
-            on=date(2026, 9, 3),
+            on=date(2024, 9, 3),
         )
     done = wheelsets.complete_turning(
         line_store,
@@ -680,7 +680,7 @@ def test_turning_lifecycle_and_gates(line_store: Store) -> None:
         after_tread_hollow_tenths=5,
         after_back_to_back_tenths=13600,
         cost_cents=85_000,
-        on=date(2026, 9, 3),
+        on=date(2024, 9, 3),
     )
     assert done["metal_removed_tenths"] == 60
     assert done["metal_removed"] == "6.0mm"
@@ -716,7 +716,7 @@ def test_turning_cancel_returns_to_spare(line_store: Store) -> None:
         on=ON,
     )
     wheelsets.start_turning(
-        line_store, ACTOR, "WST0001", operator_ref="FT01", on=date(2026, 9, 2)
+        line_store, ACTOR, "WST0001", operator_ref="FT01", on=date(2024, 9, 2)
     )
     cancelled = wheelsets.cancel_turning(
         line_store,
@@ -724,7 +724,7 @@ def test_turning_cancel_returns_to_spare(line_store: Store) -> None:
         "WST0001",
         by_ref="FT01",
         reason="lathe breakdown",
-        on=date(2026, 9, 3),
+        on=date(2024, 9, 3),
     )
     assert cancelled["status"] == "cancelled"
     assert wheelsets.show_wheelset(line_store, "WS0001", on=ON)["status"] == "spare"
@@ -782,7 +782,7 @@ def test_axle_tests(line_store: Store) -> None:
         cost_cents=12_500,
         on=ON,
     )
-    assert monitor["next_due_on"] == "2027-02-28"  # 180 days
+    assert monitor["next_due_on"] == "2025-02-28"  # 180 days
     assert monitor["wheelset_status"] == "spare"  # monitor only
     with pytest.raises(ValidationError, match="re-tested within"):
         wheelsets.record_axle_test(
@@ -794,8 +794,8 @@ def test_axle_tests(line_store: Store) -> None:
             result="monitor",
             defect_location="wheel seat",
             defect_depth_tenths=12,
-            next_due_on=date(2027, 9, 1),
-            on=date(2026, 9, 2),
+            next_due_on=date(2025, 9, 1),
+            on=date(2024, 9, 2),
         )
     failed = wheelsets.record_axle_test(
         line_store,
@@ -806,7 +806,7 @@ def test_axle_tests(line_store: Store) -> None:
         result="fail",
         defect_location="axle centre",
         defect_depth_tenths=45,
-        on=date(2026, 9, 10),
+        on=date(2024, 9, 10),
     )
     assert failed["next_due_on"] is None
     assert failed["wheelset_status"] == "quarantined"
@@ -820,7 +820,7 @@ def test_axle_tests(line_store: Store) -> None:
         method="ultrasonic",
         tester_ref="FT01",
         result="pass",
-        on=date(2026, 10, 1),
+        on=date(2024, 10, 1),
     )
     assert passed["wheelset_status"] == "spare"
     assert passed["restrictions_cleared"]
@@ -868,7 +868,7 @@ def test_bearing_exams(line_store: Store) -> None:
         clearance_tenths=38,
         clearance_limit_tenths=20,
         result="replace",
-        on=date(2026, 9, 5),
+        on=date(2024, 9, 5),
     )
     assert replace["wheelset_status"] == "restricted"
     passed = wheelsets.record_bearing_exam(
@@ -882,7 +882,7 @@ def test_bearing_exams(line_store: Store) -> None:
         clearance_limit_tenths=20,
         result="pass",
         cost_cents=30_000,
-        on=date(2026, 9, 20),
+        on=date(2024, 9, 20),
     )
     assert passed["wheelset_status"] == "spare"
     assert len(passed["restrictions_cleared"]) == 2
@@ -897,7 +897,7 @@ def test_bearing_exams(line_store: Store) -> None:
         clearance_limit_tenths=20,
         result="fail",
         notes="spalled race, hot box",
-        on=date(2026, 10, 1),
+        on=date(2024, 10, 1),
     )
     assert failed["wheelset_status"] == "quarantined"
     assert failed["next_due_on"] is None
@@ -936,7 +936,7 @@ def test_manual_restriction_lifecycle(line_store: Store) -> None:
         restriction["code"],
         by_ref="FT02",
         clearance="flat dressed on lathe, profile checked",
-        on=date(2026, 9, 4),
+        on=date(2024, 9, 4),
     )
     assert cleared["status"] == "cleared"
     assert cleared["wheelset_status"] == "spare"
@@ -982,7 +982,7 @@ def test_swap_atomicity(line_store: Store) -> None:
         reason="thin flange on WS0001",
         mileage_m=62_000,
         cost_cents=45_000,
-        on=date(2026, 9, 10),
+        on=date(2024, 9, 10),
     )
     assert swap["code"] == "WSW0001"
     assert swap["out_status"] == "spare"
@@ -1019,18 +1019,18 @@ def test_wear_rates_and_forecast_exact(line_store: Store) -> None:
     rates = wheelsets.wear_rates(line_store, "WS0001")
     assert rates["flange_wear_tenths_per_10000km"] is None
     assert rates["reason"] == "fewer than two measurements"
-    # 2026-01-10 at 0m, flange 28.0mm; 2026-07-10 at 20,000km,
+    # 2024-01-10 at 0m, flange 28.0mm; 2024-07-10 at 20,000km,
     # flange 26.0mm: 20 tenths over 20,000km = 10 per 10,000km.
     measure(
         line_store,
-        on=date(2026, 1, 10),
+        on=date(2024, 1, 10),
         mileage_m=0,
         left_flange_thickness_tenths=280,
         right_flange_thickness_tenths=285,
     )
     measure(
         line_store,
-        on=date(2026, 7, 10),
+        on=date(2024, 7, 10),
         mileage_m=20_000_000,
         left_diameter_tenths=8980,
         right_diameter_tenths=8980,
@@ -1044,7 +1044,7 @@ def test_wear_rates_and_forecast_exact(line_store: Store) -> None:
     assert rates["diameter_wear_tenths_per_10000km"] == 10
     assert rates["days_between"] == 181
     assert rates["mileage_per_day_m"] == 20_000_000 // 181
-    forecast = wheelsets.forecast(line_store, "WS0001", on=date(2026, 7, 10))
+    forecast = wheelsets.forecast(line_store, "WS0001", on=date(2024, 7, 10))
     # Flange margin 40 tenths at 10/10,000km = 40,000km exactly.
     assert forecast["flange_margin_tenths"] == 40
     assert forecast["mileage_to_flange_limit_m"] == 40_000_000
@@ -1058,17 +1058,17 @@ def test_wear_rates_and_forecast_exact(line_store: Store) -> None:
 
     assert (
         forecast["forecast_flange_limit_on"]
-        == (date(2026, 7, 10) + timedelta(days=expected_days)).isoformat()
+        == (date(2024, 7, 10) + timedelta(days=expected_days)).isoformat()
     )
 
 
 def test_wear_rate_ignores_pre_turning_measurements(line_store: Store) -> None:
     setup_book(line_store)
     make_wheelset(line_store)
-    measure(line_store, on=date(2026, 1, 10), mileage_m=0)
+    measure(line_store, on=date(2024, 1, 10), mileage_m=0)
     measure(
         line_store,
-        on=date(2026, 3, 10),
+        on=date(2024, 3, 10),
         mileage_m=5_000_000,
         left_flange_thickness_tenths=215,
     )
@@ -1080,10 +1080,10 @@ def test_wear_rate_ignores_pre_turning_measurements(line_store: Store) -> None:
         reason="thin flange",
         target_diameter_tenths=8940,
         planned_by_ref="FT01",
-        on=date(2026, 3, 12),
+        on=date(2024, 3, 12),
     )
     wheelsets.start_turning(
-        line_store, ACTOR, "WST0001", operator_ref="FT01", on=date(2026, 3, 13)
+        line_store, ACTOR, "WST0001", operator_ref="FT01", on=date(2024, 3, 13)
     )
     wheelsets.complete_turning(
         line_store,
@@ -1094,14 +1094,14 @@ def test_wear_rate_ignores_pre_turning_measurements(line_store: Store) -> None:
         after_flange_height_tenths=280,
         after_tread_hollow_tenths=5,
         after_back_to_back_tenths=13600,
-        on=date(2026, 3, 14),
+        on=date(2024, 3, 14),
     )
     # Only pre-turning measurements exist: no honest rate.
     rates = wheelsets.wear_rates(line_store, "WS0001")
     assert rates["reason"] == "fewer than two measurements since the last turning"
     measure(
         line_store,
-        on=date(2026, 3, 20),
+        on=date(2024, 3, 20),
         mileage_m=5_000_000,
         left_diameter_tenths=8940,
         right_diameter_tenths=8940,
@@ -1110,7 +1110,7 @@ def test_wear_rate_ignores_pre_turning_measurements(line_store: Store) -> None:
     )
     measure(
         line_store,
-        on=date(2026, 9, 20),
+        on=date(2024, 9, 20),
         mileage_m=15_000_000,
         left_diameter_tenths=8930,
         right_diameter_tenths=8930,
@@ -1167,7 +1167,7 @@ def test_condemn_and_dispose_under_witness(line_store: Store) -> None:
         reason="ultrasonic axle crack, 4.5mm deep",
         authorised_by_ref="SM01",
         witness_ref="FT01",
-        on=date(2026, 9, 5),
+        on=date(2024, 9, 5),
     )
     assert condemnation["code"] == "WSC0001"
     assert condemnation["status"] == "condemned"
@@ -1195,7 +1195,7 @@ def test_condemn_and_dispose_under_witness(line_store: Store) -> None:
             disposed_by_ref="FT01",
             witness_ref="FT01",
             certificate_ref="SCRAP-1",
-            on=date(2026, 9, 20),
+            on=date(2024, 9, 20),
         )
     disposed = wheelsets.dispose_wheelset(
         line_store,
@@ -1204,9 +1204,9 @@ def test_condemn_and_dispose_under_witness(line_store: Store) -> None:
         method="scrap_merchant",
         disposed_by_ref="FT01",
         witness_ref="GD01",
-        certificate_ref="SCRAP-2026-44",
+        certificate_ref="SCRAP-2024-44",
         proceeds_cents=18_750,
-        on=date(2026, 9, 20),
+        on=date(2024, 9, 20),
     )
     assert disposed["status"] == "disposed"
     assert disposed["proceeds"] == "$187.50"
@@ -1222,7 +1222,7 @@ def test_condemn_and_dispose_under_witness(line_store: Store) -> None:
             disposed_by_ref="FT01",
             witness_ref="GD01",
             certificate_ref="SCRAP-2",
-            on=date(2026, 9, 21),
+            on=date(2024, 9, 21),
         )
     assert len(wheelsets.list_condemnations(line_store, status="disposed")) == 1
 
@@ -1278,14 +1278,14 @@ def test_stale_or_overdue_evidence_blocks_fitting(line_store: Store) -> None:
         ACTOR,
         "FT01",
         role="fitter",
-        assessed_on=date(2027, 5, 1),
+        assessed_on=date(2025, 5, 1),
         expires_on=date(2028, 6, 1),
     )
     with pytest.raises(FitnessError, match="days old"):
-        fit(line_store, on=date(2027, 9, 1))
+        fit(line_store, on=date(2025, 9, 1))
     # Axle test overdue (short next-due recorded explicitly).
     make_wheelset(line_store, "AX-200")
-    measure(line_store, "WS0002", on=date(2026, 8, 1))
+    measure(line_store, "WS0002", on=date(2024, 8, 1))
     wheelsets.record_axle_test(
         line_store,
         ACTOR,
@@ -1295,8 +1295,8 @@ def test_stale_or_overdue_evidence_blocks_fitting(line_store: Store) -> None:
         result="monitor",
         defect_location="journal",
         defect_depth_tenths=5,
-        next_due_on=date(2026, 9, 15),
-        on=date(2026, 8, 2),
+        next_due_on=date(2024, 9, 15),
+        on=date(2024, 8, 2),
     )
     wheelsets.record_bearing_exam(
         line_store,
@@ -1308,10 +1308,10 @@ def test_stale_or_overdue_evidence_blocks_fitting(line_store: Store) -> None:
         clearance_tenths=5,
         clearance_limit_tenths=20,
         result="pass",
-        on=date(2026, 8, 3),
+        on=date(2024, 8, 3),
     )
     with pytest.raises(FitnessError, match="axle test overdue"):
-        fit(line_store, "WS0002", position="coupled-2", on=date(2026, 10, 1))
+        fit(line_store, "WS0002", position="coupled-2", on=date(2024, 10, 1))
 
 
 def test_due_at_risk_spare_cover_and_report(line_store: Store) -> None:
@@ -1333,7 +1333,7 @@ def test_due_at_risk_spare_cover_and_report(line_store: Store) -> None:
     due_keys = {(d["wheelset"], d["what"]) for d in due["due"]}
     assert ("WS0002", "measurement") in due_keys
     assert ("WS0002", "axle_test") in due_keys
-    assert ("WS0001", "measurement") not in due_keys  # due 2027-01-28
+    assert ("WS0001", "measurement") not in due_keys  # due 2025-01-28
     risk = wheelsets.at_risk(line_store, on=ON)
     risk_codes = {r["wheelset"] for r in risk["at_risk"]}
     assert "WS0003" in risk_codes  # 6.0mm diameter margin, 1.2mm flange
@@ -1371,7 +1371,7 @@ def test_history_timeline(line_store: Store) -> None:
         by_ref="FT01",
         reason="exam",
         mileage_m=5_000,
-        on=date(2026, 9, 10),
+        on=date(2024, 9, 10),
     )
     history = wheelsets.history(line_store, "WS0001", on=ON)
     kinds = [e["kind"] for e in history["events"]]
@@ -1391,11 +1391,11 @@ def test_measurement_bookkeeping_rules(line_store: Store) -> None:
     make_wheelset(line_store, mileage_m=1_000)
     with pytest.raises(ValidationError, match="runs backwards"):
         measure(line_store, mileage_m=500)
-    measure(line_store, on=date(2026, 8, 10), mileage_m=2_000)
+    measure(line_store, on=date(2024, 8, 10), mileage_m=2_000)
     with pytest.raises(ValidationError, match="before the latest measurement"):
-        measure(line_store, on=date(2026, 8, 1), mileage_m=2_000)
+        measure(line_store, on=date(2024, 8, 1), mileage_m=2_000)
     with pytest.raises(ConflictError, match="no fitter competency"):
-        measure(line_store, measured_by_ref="GD01", on=date(2026, 8, 20))
+        measure(line_store, measured_by_ref="GD01", on=date(2024, 8, 20))
     rows = wheelsets.list_measurements(line_store, "WS0001", verdict="pass")
     assert len(rows) == 1
     assert rows[0]["diameter_difference_tenths"] == 0

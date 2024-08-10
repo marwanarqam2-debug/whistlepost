@@ -64,7 +64,7 @@ def test_cycle_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "--quantity",
             "2",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -100,5 +100,5 @@ def test_cycle_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
         == 0
     )
     capsys.readouterr()
-    assert run(db, "cycle", "report", "--from", "2026-06-01", "--to", "2026-06-30") == 0
+    assert run(db, "cycle", "report", "--from", "2024-06-01", "--to", "2024-06-30") == 0
     assert "net_cents" in capsys.readouterr().out

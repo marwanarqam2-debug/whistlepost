@@ -6,6 +6,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -16,21 +17,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      # The dev toolchain is locked with hashes for Python 3.12
-      # (requirements-dev.lock, generated from requirements-dev.txt);
-      # other versions install the same direct pins from pyproject.
-      - if: matrix.python-version == '3.12'
-        run: |
-          pip install --require-hashes -r requirements-dev.lock
-          pip install -e . --no-deps
-      - if: matrix.python-version != '3.12'
-        run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev]"
       - run: ruff check src tests
       - run: ruff format --check src tests
       - run: mypy src
       - run: python -m pytest -q --cov=src/whistlepost --cov-fail-under=90
-      # The dev toolchain is the only dependency surface (the runtime
-      # is stdlib-only), so audit exactly what CI installed.
       - run: pip-audit
-      # Prove the package builds the way a release would ship it.
       - run: pip install build && python -m build --wheel

@@ -12,7 +12,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 1, 5)
+ON = date(2024, 1, 5)
 
 
 def setup_world(store: Store) -> None:
@@ -33,40 +33,40 @@ def record_nesting(store: Store, site: str = "ECO0001", **kw) -> dict:
     kw.setdefault("species_name", "Song thrush")
     kw.setdefault("protected_class", "nesting_birds")
     kw.setdefault("individual_count", 3)
-    kw.setdefault("observed_on", date(2026, 4, 10))
+    kw.setdefault("observed_on", date(2024, 4, 10))
     kw.setdefault("evidence_kind", "nest")
     kw.setdefault("breeding_evidence", True)
-    kw.setdefault("on", date(2026, 4, 10))
+    kw.setdefault("on", date(2024, 4, 10))
     return ecology.record_species(store, ACTOR, site, **kw)
 
 
 @pytest.mark.parametrize(
     ("protected_class", "on", "label"),
     [
-        ("nesting_birds", date(2026, 2, 28), None),
-        ("nesting_birds", date(2026, 3, 1), "nesting_season"),
-        ("nesting_birds", date(2026, 8, 31), "nesting_season"),
-        ("nesting_birds", date(2026, 9, 1), None),
-        ("schedule1", date(2026, 3, 1), "schedule1_breeding"),
-        ("schedule1", date(2026, 9, 1), None),
-        ("bats", date(2026, 10, 31), None),
-        ("bats", date(2026, 11, 1), "bat_hibernation"),
-        ("bats", date(2027, 1, 15), "bat_hibernation"),
-        ("bats", date(2027, 3, 31), "bat_hibernation"),
-        ("bats", date(2027, 4, 1), None),
-        ("bats", date(2027, 4, 30), None),
-        ("bats", date(2027, 5, 1), "bat_maternity"),
-        ("bats", date(2027, 8, 31), "bat_maternity"),
-        ("bats", date(2027, 9, 1), None),
-        ("great_crested_newt", date(2026, 2, 14), None),
-        ("great_crested_newt", date(2026, 2, 15), "newt_breeding"),
-        ("great_crested_newt", date(2026, 6, 15), "newt_breeding"),
-        ("great_crested_newt", date(2026, 6, 16), None),
-        ("badger", date(2026, 11, 30), None),
-        ("badger", date(2026, 12, 1), "badger_breeding"),
-        ("badger", date(2027, 6, 30), "badger_breeding"),
-        ("badger", date(2027, 7, 1), None),
-        ("none", date(2026, 5, 1), None),
+        ("nesting_birds", date(2024, 2, 28), None),
+        ("nesting_birds", date(2024, 3, 1), "nesting_season"),
+        ("nesting_birds", date(2024, 8, 31), "nesting_season"),
+        ("nesting_birds", date(2024, 9, 1), None),
+        ("schedule1", date(2024, 3, 1), "schedule1_breeding"),
+        ("schedule1", date(2024, 9, 1), None),
+        ("bats", date(2024, 10, 31), None),
+        ("bats", date(2024, 11, 1), "bat_hibernation"),
+        ("bats", date(2025, 1, 15), "bat_hibernation"),
+        ("bats", date(2025, 3, 31), "bat_hibernation"),
+        ("bats", date(2025, 4, 1), None),
+        ("bats", date(2025, 4, 30), None),
+        ("bats", date(2025, 5, 1), "bat_maternity"),
+        ("bats", date(2025, 8, 31), "bat_maternity"),
+        ("bats", date(2025, 9, 1), None),
+        ("great_crested_newt", date(2024, 2, 14), None),
+        ("great_crested_newt", date(2024, 2, 15), "newt_breeding"),
+        ("great_crested_newt", date(2024, 6, 15), "newt_breeding"),
+        ("great_crested_newt", date(2024, 6, 16), None),
+        ("badger", date(2024, 11, 30), None),
+        ("badger", date(2024, 12, 1), "badger_breeding"),
+        ("badger", date(2025, 6, 30), "badger_breeding"),
+        ("badger", date(2025, 7, 1), None),
+        ("none", date(2024, 5, 1), None),
     ],
 )
 def test_restriction_windows(protected_class, on, label):
@@ -75,29 +75,29 @@ def test_restriction_windows(protected_class, on, label):
 
 
 def test_restriction_window_dates_wrap_the_year():
-    window = ecology.restriction_for("bats", date(2027, 1, 15))
-    assert window["starts_on"] == "2026-11-01"
-    assert window["ends_on"] == "2027-03-31"
-    window = ecology.restriction_for("badger", date(2026, 12, 25))
-    assert window["starts_on"] == "2026-12-01"
-    assert window["ends_on"] == "2027-06-30"
+    window = ecology.restriction_for("bats", date(2025, 1, 15))
+    assert window["starts_on"] == "2024-11-01"
+    assert window["ends_on"] == "2025-03-31"
+    window = ecology.restriction_for("badger", date(2024, 12, 25))
+    assert window["starts_on"] == "2024-12-01"
+    assert window["ends_on"] == "2025-06-30"
     with pytest.raises(ValidationError, match="protected class"):
         ecology.restriction_for("otters", ON)
 
 
 def test_restrictions_between_spans_seasons():
-    windows = ecology.restrictions_between("bats", date(2026, 12, 1), date(2027, 6, 1))
+    windows = ecology.restrictions_between("bats", date(2024, 12, 1), date(2025, 6, 1))
     assert [w["restriction"] for w in windows] == [
         "bat_hibernation",
         "bat_maternity",
     ]
     windows = ecology.restrictions_between(
-        "nesting_birds", date(2026, 8, 1), date(2027, 4, 1)
+        "nesting_birds", date(2024, 8, 1), date(2025, 4, 1)
     )
     assert len(windows) == 2
-    assert ecology.restrictions_between("none", ON, date(2026, 12, 31)) == []
+    assert ecology.restrictions_between("none", ON, date(2024, 12, 31)) == []
     with pytest.raises(ValidationError, match="before"):
-        ecology.restrictions_between("bats", date(2026, 5, 1), ON)
+        ecology.restrictions_between("bats", date(2024, 5, 1), ON)
 
 
 def test_site_rules(line_store: Store):
@@ -157,7 +157,7 @@ def test_site_retirement_blockers(line_store: Store):
         "ECO0001",
         kind="nest_box",
         title="Boxes",
-        planned_on=date(2026, 2, 1),
+        planned_on=date(2024, 2, 1),
         estimated_cost_cents=10_000,
         on=ON,
     )
@@ -184,7 +184,7 @@ def test_site_retirement_blockers(line_store: Store):
         "ECO0001",
         invasive_species="rhododendron",
         area_sqm=300,
-        discovered_on=date(2025, 6, 1),
+        discovered_on=date(2023, 6, 1),
         on=ON,
     )
     with pytest.raises(ConflictError, match="invasive stand"):
@@ -220,12 +220,12 @@ def test_record_rules(line_store: Store):
     with pytest.raises(ValidationError, match="not breeding"):
         record_nesting(line_store, evidence_kind="droppings")
     with pytest.raises(ValidationError, match="future"):
-        record_nesting(line_store, observed_on=date(2026, 5, 1), on=date(2026, 4, 10))
+        record_nesting(line_store, observed_on=date(2024, 5, 1), on=date(2024, 4, 10))
     with pytest.raises(ValidationError, match="individual_count"):
         record_nesting(line_store, individual_count=0)
     with pytest.raises(ValidationError, match="protected class"):
         record_nesting(line_store, protected_class="otters")
-    view = ecology.show_site(line_store, "ECO0001", on=date(2026, 5, 1))
+    view = ecology.show_site(line_store, "ECO0001", on=date(2024, 5, 1))
     assert view["species_records"] == 1
     assert view["protected_classes"] == ["nesting_birds"]
     assert view["records"][0]["species_name"] == "Song thrush"
@@ -240,8 +240,8 @@ def test_works_clearance_season_and_inspection(line_store: Store):
     blocked = ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )
     assert blocked["cleared"] is False
     assert blocked["blockers"][0]["restriction"] == "nesting_season"
@@ -251,29 +251,29 @@ def test_works_clearance_season_and_inspection(line_store: Store):
     assert ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 9, 1),
-        ends_on=date(2026, 9, 5),
+        starts_on=date(2024, 9, 1),
+        ends_on=date(2024, 9, 5),
     )["cleared"]
     assert ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
         works_kind="inspection",
     )["cleared"]
     # Works straddling the season start are blocked too.
     assert not ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2027, 2, 25),
-        ends_on=date(2027, 3, 2),
+        starts_on=date(2025, 2, 25),
+        ends_on=date(2025, 3, 2),
     )["cleared"]
     with pytest.raises(ValidationError, match="before"):
         ecology.works_clearance(
             line_store,
             "ECO0001",
-            starts_on=date(2026, 5, 5),
-            ends_on=date(2026, 5, 1),
+            starts_on=date(2024, 5, 5),
+            ends_on=date(2024, 5, 1),
         )
     with pytest.raises(ValidationError, match="works kind"):
         ecology.works_clearance(
@@ -299,8 +299,8 @@ def test_works_clearance_lookback_and_breeding(line_store: Store):
     result = ecology.works_clearance(
         line_store,
         stale["code"],
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )
     assert result["cleared"] is True
     assert any("outside the lookback" in w for w in result["warnings"])
@@ -315,24 +315,24 @@ def test_works_clearance_lookback_and_breeding(line_store: Store):
     assert not ecology.works_clearance(
         line_store,
         breeding["code"],
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )["cleared"]
     # ...but not beyond five years.
     assert ecology.works_clearance(
         line_store,
         breeding["code"],
-        starts_on=date(2026, 6, 2),
-        ends_on=date(2026, 6, 5),
+        starts_on=date(2024, 6, 2),
+        ends_on=date(2024, 6, 5),
     )["cleared"]
 
 
 def add_licence(store: Store, **kw) -> dict:
     kw.setdefault("authority", "Natural England")
-    kw.setdefault("reference", "NE-2026-001")
+    kw.setdefault("reference", "NE-2024-001")
     kw.setdefault("protected_class", "nesting_birds")
-    kw.setdefault("valid_from", date(2026, 1, 1))
-    kw.setdefault("valid_to", date(2026, 12, 31))
+    kw.setdefault("valid_from", date(2024, 1, 1))
+    kw.setdefault("valid_to", date(2024, 12, 31))
     kw.setdefault("site_ref", "ECO0001")
     kw.setdefault("on", ON)
     return ecology.add_licence(store, ACTOR, **kw)
@@ -350,8 +350,8 @@ def test_licence_clears_works(line_store: Store):
     result = ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )
     assert result["cleared"] is True
     assert result["licensed"][0]["licence"] == "ECL0001"
@@ -360,22 +360,22 @@ def test_licence_clears_works(line_store: Store):
     record_nesting(line_store, other["code"])
     add_licence(
         line_store,
-        reference="NE-2026-002",
+        reference="NE-2024-002",
         site_ref=None,
         protected_class="bats",
     )
     assert not ecology.works_clearance(
         line_store,
         other["code"],
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )["cleared"]  # the line-wide licence is for bats, not birds
-    add_licence(line_store, reference="NE-2026-003", site_ref=None)
+    add_licence(line_store, reference="NE-2024-003", site_ref=None)
     assert ecology.works_clearance(
         line_store,
         other["code"],
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )["cleared"]
 
 
@@ -391,15 +391,15 @@ def test_licence_must_cover_whole_period(line_store: Store):
     add_licence(
         line_store,
         protected_class="bats",
-        valid_from=date(2026, 1, 1),
-        valid_to=date(2026, 6, 30),
+        valid_from=date(2024, 1, 1),
+        valid_to=date(2024, 6, 30),
     )
     # August works run past the licence end, inside maternity season.
     result = ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 8, 1),
-        ends_on=date(2026, 8, 5),
+        starts_on=date(2024, 8, 1),
+        ends_on=date(2024, 8, 5),
     )
     assert result["cleared"] is False
     assert "not the whole works period" in result["blockers"][0]["reason"]
@@ -410,8 +410,8 @@ def test_licence_must_cover_whole_period(line_store: Store):
     result = ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 5, 1),
-        ends_on=date(2026, 5, 5),
+        starts_on=date(2024, 5, 1),
+        ends_on=date(2024, 5, 5),
     )
     assert result["cleared"] is False
     assert "was revoked" in result["blockers"][0]["reason"]
@@ -428,17 +428,17 @@ def test_licence_rules(line_store: Store):
     with pytest.raises(ConflictError, match="already recorded"):
         add_licence(line_store, site_ref=None)
     with pytest.raises(ConflictError, match="already covers"):
-        add_licence(line_store, reference="NE-2026-009")
+        add_licence(line_store, reference="NE-2024-009")
     # Renewal after the first licence ends is fine.
     renewal = add_licence(
         line_store,
-        reference="NE-2027-001",
-        valid_from=date(2027, 1, 1),
-        valid_to=date(2027, 12, 31),
+        reference="NE-2025-001",
+        valid_from=date(2025, 1, 1),
+        valid_to=date(2025, 12, 31),
     )
     assert renewal["status"] == "not_yet_valid"
     assert (
-        ecology.show_licence(line_store, "ECL0001", on=date(2027, 6, 1))["status"]
+        ecology.show_licence(line_store, "ECL0001", on=date(2025, 6, 1))["status"]
         == "expired"
     )
     with pytest.raises(ValidationError, match="protected class"):
@@ -447,8 +447,8 @@ def test_licence_rules(line_store: Store):
         add_licence(
             line_store,
             reference="X-2",
-            valid_from=date(2026, 6, 1),
-            valid_to=date(2026, 5, 1),
+            valid_from=date(2024, 6, 1),
+            valid_to=date(2024, 5, 1),
         )
     assert len(ecology.list_licences(line_store, site_ref="ECO0001", on=ON)) == 2
 
@@ -469,7 +469,7 @@ def test_mitigation_gates_licence_clearance(line_store: Store):
         "ECO0001",
         kind="bat_box",
         title="Bat boxes on the signal box",
-        planned_on=date(2026, 4, 1),
+        planned_on=date(2024, 4, 1),
         estimated_cost_cents=45_000,
         licence_ref="ECL0001",
         on=ON,
@@ -478,8 +478,8 @@ def test_mitigation_gates_licence_clearance(line_store: Store):
     result = ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 5, 10),
-        ends_on=date(2026, 5, 12),
+        starts_on=date(2024, 5, 10),
+        ends_on=date(2024, 5, 12),
     )
     assert result["cleared"] is False
     assert "mitigation ECM0001" in result["blockers"][0]["reason"]
@@ -489,15 +489,15 @@ def test_mitigation_gates_licence_clearance(line_store: Store):
         "ECM0001",
         "completed",
         actual_cost_cents=51_240,
-        on=date(2026, 4, 15),
+        on=date(2024, 4, 15),
     )
     assert done["actual_cost"] == "$512.40"
-    assert done["completed_on"] == "2026-04-15"
+    assert done["completed_on"] == "2024-04-15"
     assert ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 5, 10),
-        ends_on=date(2026, 5, 12),
+        starts_on=date(2024, 5, 10),
+        ends_on=date(2024, 5, 12),
     )["cleared"]
     with pytest.raises(TransitionError, match="already completed"):
         ecology.set_mitigation_status(line_store, ACTOR, "ECM0001", "completed", on=ON)
@@ -514,7 +514,7 @@ def test_mitigation_rules(line_store: Store):
             "ECO0001",
             kind="nest_box",
             title="Boxes",
-            planned_on=date(2026, 4, 1),
+            planned_on=date(2024, 4, 1),
             estimated_cost_cents=100,
             licence_ref="ECL0001",
             on=ON,
@@ -526,7 +526,7 @@ def test_mitigation_rules(line_store: Store):
             "ECO0001",
             kind="bat_box",
             title="Late",
-            planned_on=date(2027, 2, 1),
+            planned_on=date(2025, 2, 1),
             estimated_cost_cents=100,
             licence_ref="ECL0001",
             on=ON,
@@ -539,7 +539,7 @@ def test_mitigation_rules(line_store: Store):
             other["code"],
             kind="bat_box",
             title="Boxes",
-            planned_on=date(2026, 4, 1),
+            planned_on=date(2024, 4, 1),
             estimated_cost_cents=100,
             licence_ref="ECL0001",
             on=ON,
@@ -550,13 +550,13 @@ def test_mitigation_rules(line_store: Store):
         "ECO0001",
         kind="signage",
         title="Signs",
-        planned_on=date(2026, 2, 1),
+        planned_on=date(2024, 2, 1),
         estimated_cost_cents=5_000,
         on=ON,
     )
     assert planned["overdue"] is False
     assert (
-        ecology.show_mitigation(line_store, planned["code"], on=date(2026, 3, 1))[
+        ecology.show_mitigation(line_store, planned["code"], on=date(2024, 3, 1))[
             "overdue"
         ]
         is True
@@ -572,7 +572,7 @@ def test_mitigation_rules(line_store: Store):
         "ECO0001",
         kind="bat_box",
         title="Boxes",
-        planned_on=date(2026, 12, 1),
+        planned_on=date(2024, 12, 1),
         estimated_cost_cents=100,
         licence_ref="ECL0001",
         on=ON,
@@ -583,11 +583,11 @@ def test_mitigation_rules(line_store: Store):
             ACTOR,
             late["code"],
             "completed",
-            on=date(2027, 1, 15),
+            on=date(2025, 1, 15),
         )
     # Actual cost defaults to the estimate.
     done = ecology.set_mitigation_status(
-        line_store, ACTOR, planned["code"], "completed", on=date(2026, 2, 2)
+        line_store, ACTOR, planned["code"], "completed", on=date(2024, 2, 2)
     )
     assert done["actual_cost_cents"] == 5_000
 
@@ -600,15 +600,15 @@ def test_survey_updates_site_and_review(line_store: Store):
         ACTOR,
         "ECO0001",
         condition_score=72,
-        surveyed_on=date(2026, 3, 1),
+        surveyed_on=date(2024, 3, 1),
         surveyor_ref="ECO01",
         method="UKHab",
-        on=date(2026, 3, 2),
+        on=date(2024, 3, 2),
     )
     assert survey["code"] == "ECS0001"
     assert survey["condition_band"] == "good"
     assert survey["review_due_on"] == "2028-03-01"
-    site = ecology.show_site(line_store, "ECO0001", on=date(2026, 3, 2))
+    site = ecology.show_site(line_store, "ECO0001", on=date(2024, 3, 2))
     assert site["condition_score"] == 72
     assert site["management_review_on"] == "2028-03-01"
     # A backdated survey is history; it cannot overwrite the latest.
@@ -617,10 +617,10 @@ def test_survey_updates_site_and_review(line_store: Store):
         ACTOR,
         "ECO0001",
         condition_score=40,
-        surveyed_on=date(2025, 3, 1),
-        on=date(2026, 3, 2),
+        surveyed_on=date(2023, 3, 1),
+        on=date(2024, 3, 2),
     )
-    site = ecology.show_site(line_store, "ECO0001", on=date(2026, 3, 2))
+    site = ecology.show_site(line_store, "ECO0001", on=date(2024, 3, 2))
     assert site["condition_score"] == 72
     assert len(site["surveys"]) == 2
     with pytest.raises(ConflictError, match="one score per day"):
@@ -629,8 +629,8 @@ def test_survey_updates_site_and_review(line_store: Store):
             ACTOR,
             "ECO0001",
             condition_score=50,
-            surveyed_on=date(2026, 3, 1),
-            on=date(2026, 3, 2),
+            surveyed_on=date(2024, 3, 1),
+            on=date(2024, 3, 2),
         )
     with pytest.raises(ValidationError, match="future"):
         ecology.record_survey(
@@ -638,11 +638,11 @@ def test_survey_updates_site_and_review(line_store: Store):
             ACTOR,
             "ECO0001",
             condition_score=50,
-            surveyed_on=date(2026, 4, 1),
-            on=date(2026, 3, 2),
+            surveyed_on=date(2024, 4, 1),
+            on=date(2024, 3, 2),
         )
     # Leap-day surveys review on 28 February two years later.
-    assert ecology.review_due_on(date(2024, 2, 29)) == date(2026, 2, 28)
+    assert ecology.review_due_on(date(2024, 2, 29)) == date(2024, 2, 28)
     assert ecology.condition_band(None) == "unassessed"
     assert ecology.condition_band(39) == "poor"
     assert ecology.condition_band(70) == "good"
@@ -771,22 +771,22 @@ def test_eradication_derivation(line_store: Store):
             on=checked,
         )
     # Two clear checks are not enough, however long they span.
-    view = ecology.show_stand(line_store, "ECI0001", on=date(2025, 1, 1))
+    view = ecology.show_stand(line_store, "ECI0001", on=date(2023, 1, 1))
     assert view["consecutive_clear_checks"] == 2
     assert view["eligible_for_eradication"] is False
     ecology.record_invasive_check(
         line_store,
         ACTOR,
         "ECI0001",
-        checked_on=date(2025, 6, 1),
+        checked_on=date(2023, 6, 1),
         present=False,
-        on=date(2025, 6, 1),
+        on=date(2023, 6, 1),
     )
-    view = ecology.show_stand(line_store, "ECI0001", on=date(2025, 6, 2))
+    view = ecology.show_stand(line_store, "ECI0001", on=date(2023, 6, 2))
     assert view["derived_status"] == "ready_to_declare"
     assert view["current_area_sqm"] == 0
     declared = ecology.set_stand_status(
-        line_store, ACTOR, "ECI0001", "eradicated", on=date(2025, 6, 2)
+        line_store, ACTOR, "ECI0001", "eradicated", on=date(2023, 6, 2)
     )
     assert declared["status"] == "eradicated"
     with pytest.raises(ConflictError, match="eradicated"):
@@ -795,19 +795,19 @@ def test_eradication_derivation(line_store: Store):
             ACTOR,
             "ECI0001",
             method="cutting",
-            treated_on=date(2025, 7, 1),
+            treated_on=date(2023, 7, 1),
             cost_cents=100,
-            on=date(2025, 7, 1),
+            on=date(2023, 7, 1),
         )
     # Regrowth reopens the stand without anyone flipping a status.
     regrown = ecology.record_invasive_check(
         line_store,
         ACTOR,
         "ECI0001",
-        checked_on=date(2025, 8, 1),
+        checked_on=date(2023, 8, 1),
         present=True,
         area_sqm=5,
-        on=date(2025, 8, 1),
+        on=date(2023, 8, 1),
     )
     assert regrown["status"] == "active"
     assert regrown["consecutive_clear_checks"] == 0
@@ -850,8 +850,8 @@ def test_works_blocked_by_invasive_stand(line_store: Store):
     result = ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 9, 1),
-        ends_on=date(2026, 9, 5),
+        starts_on=date(2024, 9, 1),
+        ends_on=date(2024, 9, 5),
     )
     assert result["cleared"] is False
     assert result["blockers"][0]["type"] == "invasive_stand"
@@ -859,8 +859,8 @@ def test_works_blocked_by_invasive_stand(line_store: Store):
     assert ecology.works_clearance(
         line_store,
         "ECO0001",
-        starts_on=date(2026, 9, 1),
-        ends_on=date(2026, 9, 5),
+        starts_on=date(2024, 9, 1),
+        ends_on=date(2024, 9, 5),
         works_kind="inspection",
     )["cleared"]
 
@@ -884,10 +884,10 @@ def test_restrictions_on_and_report(line_store: Store):
         species_name="Great crested newt",
         protected_class="great_crested_newt",
         individual_count=6,
-        observed_on=date(2026, 4, 20),
+        observed_on=date(2024, 4, 20),
         evidence_kind="sighting",
         breeding_evidence=True,
-        on=date(2026, 4, 20),
+        on=date(2024, 4, 20),
     )
     make_stand(line_store)
     ecology.add_mitigation(
@@ -896,7 +896,7 @@ def test_restrictions_on_and_report(line_store: Store):
         "ECO0001",
         kind="nest_box",
         title="Boxes",
-        planned_on=date(2026, 2, 1),
+        planned_on=date(2024, 2, 1),
         estimated_cost_cents=10_000,
         on=ON,
     )
@@ -906,9 +906,9 @@ def test_restrictions_on_and_report(line_store: Store):
         "ECM0001",
         "completed",
         actual_cost_cents=9_500,
-        on=date(2026, 2, 3),
+        on=date(2024, 2, 3),
     )
-    on = date(2026, 5, 1)
+    on = date(2024, 5, 1)
     active = ecology.restrictions_on(line_store, on=on)
     assert {(r["site"], r["restriction"]) for r in active} == {
         ("ECO0001", "nesting_season"),
@@ -937,16 +937,16 @@ def test_due_list(line_store: Store):
     make_site(
         line_store,
         condition_score=60,
-        management_review_on=date(2025, 12, 1),
+        management_review_on=date(2023, 12, 1),
     )
-    add_licence(line_store, valid_to=date(2026, 2, 15))
+    add_licence(line_store, valid_to=date(2024, 2, 15))
     ecology.add_mitigation(
         line_store,
         ACTOR,
         "ECO0001",
         kind="signage",
         title="Signs",
-        planned_on=date(2025, 12, 20),
+        planned_on=date(2023, 12, 20),
         estimated_cost_cents=5_000,
         on=ON,
     )

@@ -48,13 +48,13 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--tractive-effort-kn",
             "90",
             "--boiler-cert",
-            "2027-03-01",
+            "2025-03-01",
             "--exam-due",
-            "2026-12-01",
+            "2024-12-01",
             "--home",
             "ALP",
         ),
-        ("locomotive", "status", "7820", "operational", "--on", "2026-06-01"),
+        ("locomotive", "status", "7820", "operational", "--on", "2024-06-01"),
         ("person", "add", "DR01", "Dan Driver"),
         (
             "person",
@@ -62,9 +62,9 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
         ("person", "add", "GD01", "Gail Guard"),
         (
@@ -73,9 +73,9 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "GD01",
             "guard",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-06-01",
+            "2025-06-01",
         ),
     )
     for args in setup:
@@ -90,11 +90,11 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--theme",
         "Great Western",
         "--starts",
-        "2026-09-04",
+        "2024-09-04",
         "--ends",
-        "2026-09-06",
+        "2024-09-06",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     # Mutations need an actor.
     assert run(db, *add_args) == 2
@@ -105,7 +105,7 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert payload["gala_days"] == 3
 
     # Publishing with nothing rostered is a negative answer.
-    assert run(db, *ACTOR, "gala", "publish", "GAL0001", "--on", "2026-06-01") == 1
+    assert run(db, *ACTOR, "gala", "publish", "GAL0001", "--on", "2024-06-01") == 1
     capsys.readouterr()
 
     payload = call(
@@ -119,13 +119,13 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--hire-fee",
         "900",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     roster_id = payload["locomotive"]["roster_id"]
     assert payload["locomotive"]["hire_fee_cents"] == 90_000
     assert payload["hire_fees_outstanding_cents"] == 90_000
 
-    for day in ("2026-09-04", "2026-09-05", "2026-09-06"):
+    for day in ("2024-09-04", "2024-09-05", "2024-09-06"):
         payload = call(
             db,
             capsys,
@@ -151,7 +151,7 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--trailing",
             "150",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         assert payload["slot"]["engine"] == "7820"
     # An overlapping single-line slot is refused with exit 1.
@@ -167,7 +167,7 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--section",
             "S1",
             "--date",
-            "2026-09-04",
+            "2024-09-04",
             "--departs",
             "10:20",
             "--arrives",
@@ -175,7 +175,7 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--direction",
             "down",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -198,7 +198,7 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--capacity",
         "200",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert payload["product"]["code"] == "GPR0001"
     assert payload["product"]["validity_days"] == 3
@@ -214,13 +214,13 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--buyer",
             "Ada",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
     capsys.readouterr()
 
-    for day in ("2026-09-04", "2026-09-05", "2026-09-06"):
+    for day in ("2024-09-04", "2024-09-05", "2024-09-06"):
         for person, role in (("DR01", "driver"), ("GD01", "guard")):
             call(
                 db,
@@ -239,12 +239,12 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
                 "--ends",
                 "16:00",
                 "--on",
-                "2026-06-01",
+                "2024-06-01",
             )
 
-    payload = call(db, capsys, "gala", "readiness", "GAL0001", "--on", "2026-06-01")
+    payload = call(db, capsys, "gala", "readiness", "GAL0001", "--on", "2024-06-01")
     assert payload["ready"] is True
-    payload = call(db, capsys, "gala", "publish", "GAL0001", "--on", "2026-06-01")
+    payload = call(db, capsys, "gala", "publish", "GAL0001", "--on", "2024-06-01")
     assert payload["status"] == "published"
 
     payload = call(
@@ -258,18 +258,18 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--quantity",
         "10",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert payload["sale"]["code"] == "GSA0001"
     assert payload["sale"]["total_cents"] == 60_000
 
-    payload = call(db, capsys, "gala", "start", "GAL0001", "--on", "2026-09-04")
+    payload = call(db, capsys, "gala", "start", "GAL0001", "--on", "2024-09-04")
     assert payload["status"] == "running"
-    payload = call(db, capsys, "gala", "check-in", "GSA0001", "--on", "2026-09-04")
+    payload = call(db, capsys, "gala", "check-in", "GSA0001", "--on", "2024-09-04")
     assert payload["sale"]["wristband_code"] == "WB-GSA0001"
 
     # Closing unsettled is a negative answer; paying the fee opens it.
-    assert run(db, *ACTOR, "gala", "close", "GAL0001", "--on", "2026-09-07") == 1
+    assert run(db, *ACTOR, "gala", "close", "GAL0001", "--on", "2024-09-07") == 1
     capsys.readouterr()
     payload = call(
         db,
@@ -281,20 +281,20 @@ def test_gala_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
         "--amount",
         "900",
         "--on",
-        "2026-09-07",
+        "2024-09-07",
     )
     assert payload["locomotive"]["fee_status"] == "paid"
-    payload = call(db, capsys, "gala", "close", "GAL0001", "--on", "2026-09-07")
+    payload = call(db, capsys, "gala", "close", "GAL0001", "--on", "2024-09-07")
     assert payload["status"] == "closed"
     assert payload["settlement"]["net_revenue_cents"] == 60_000
     assert payload["settlement"]["net_position_cents"] == -30_000
 
     payload = call(db, capsys, "gala", "list", "--status", "closed")
     assert payload["count"] == 1
-    payload = call(db, capsys, "gala", "show", "GAL0001", "--on", "2026-09-07")
+    payload = call(db, capsys, "gala", "show", "GAL0001", "--on", "2024-09-07")
     assert len(payload["slots"]) == 3
     assert len(payload["shifts"]) == 6
-    payload = call(db, capsys, "gala", "report", "--on", "2026-09-07")
+    payload = call(db, capsys, "gala", "report", "--on", "2024-09-07")
     assert payload["galas"] == 1
     assert payload["by_status"] == {"closed": 1}
 
@@ -341,9 +341,9 @@ def test_gala_cli_cancel_and_refund(
             "--tractive-effort-kn",
             "70",
             "--exam-due",
-            "2026-12-01",
+            "2024-12-01",
         ),
-        ("locomotive", "status", "D7017", "operational", "--on", "2026-06-01"),
+        ("locomotive", "status", "D7017", "operational", "--on", "2024-06-01"),
     )
     for args in setup:
         assert run(db, *ACTOR, *args) == 0, args
@@ -357,11 +357,11 @@ def test_gala_cli_cancel_and_refund(
         "--name",
         "Diesel Weekend",
         "--starts",
-        "2026-09-04",
+        "2024-09-04",
         "--ends",
-        "2026-09-05",
+        "2024-09-05",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     payload = call(
         db,
@@ -372,7 +372,7 @@ def test_gala_cli_cancel_and_refund(
         "--loco",
         "D7017",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     roster_id = payload["locomotive"]["roster_id"]
     call(
@@ -386,7 +386,7 @@ def test_gala_cli_cancel_and_refund(
         "--section",
         "S1",
         "--date",
-        "2026-09-04",
+        "2024-09-04",
         "--departs",
         "10:00",
         "--arrives",
@@ -394,7 +394,7 @@ def test_gala_cli_cancel_and_refund(
         "--direction",
         "up",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     call(
         db,
@@ -411,9 +411,9 @@ def test_gala_cli_cancel_and_refund(
         "--capacity",
         "50",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
-    call(db, capsys, "gala", "publish", "GAL0001", "--on", "2026-06-01")
+    call(db, capsys, "gala", "publish", "GAL0001", "--on", "2024-06-01")
     payload = call(
         db,
         capsys,
@@ -425,7 +425,7 @@ def test_gala_cli_cancel_and_refund(
         "--quantity",
         "2",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert payload["sale"]["total_cents"] == 5_000
     payload = call(
@@ -437,12 +437,12 @@ def test_gala_cli_cancel_and_refund(
         "--reason",
         "Flooded cutting",
         "--on",
-        "2026-08-20",
+        "2024-08-20",
     )
     assert payload["status"] == "cancelled"
     assert payload["refunded_cents"] == 5_000
     payload = call(db, capsys, "gala", "settlement", "GAL0001")
     assert payload["net_revenue_cents"] == 0
     assert payload["settled"] is True
-    payload = call(db, capsys, "gala", "due", "--on", "2026-08-20")
+    payload = call(db, capsys, "gala", "due", "--on", "2024-08-20")
     assert payload["fees_outstanding"] == []

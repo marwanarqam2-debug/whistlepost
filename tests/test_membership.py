@@ -7,7 +7,7 @@ from whistlepost import membership
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def setup_types(store: Store) -> None:
@@ -31,9 +31,9 @@ def setup_types(store: Store) -> None:
 
 
 def test_add_months_clamps() -> None:
-    assert membership.add_months(date(2026, 1, 31), 1) == date(2026, 2, 28)
-    assert membership.add_months(date(2026, 6, 1), 12) == date(2027, 6, 1)
-    assert membership.add_months(date(2026, 12, 15), 2) == date(2027, 2, 15)
+    assert membership.add_months(date(2024, 1, 31), 1) == date(2024, 2, 28)
+    assert membership.add_months(date(2024, 6, 1), 12) == date(2025, 6, 1)
+    assert membership.add_months(date(2024, 12, 15), 2) == date(2025, 2, 15)
 
 
 def test_join_and_household_cap(line_store: Store) -> None:
@@ -48,7 +48,7 @@ def test_join_and_household_cap(line_store: Store) -> None:
         on=ON,
     )
     assert view["code"] == "M0001"
-    assert view["expires_on"] == "2027-06-01"
+    assert view["expires_on"] == "2025-06-01"
     assert view["in_date"] is True
     with pytest.raises(ValidationError):  # individual covers one
         membership.join(
@@ -71,7 +71,7 @@ def test_join_and_household_cap(line_store: Store) -> None:
 def test_renewal_extends_from_expiry_then_lapse(line_store: Store) -> None:
     setup_types(line_store)
     membership.join(line_store, ACTOR, name="Ada", type_ref="IND", on=ON)
-    early = membership.renew(line_store, ACTOR, "M0001", on=date(2026, 12, 1))
+    early = membership.renew(line_store, ACTOR, "M0001", on=date(2024, 12, 1))
     assert early["expires_on"] == "2028-06-01"  # no time lost
     # Let it lapse, sweep, then renew from the renewal date.
     sweep = membership.lapse_sweep(line_store, ACTOR, on=date(2028, 7, 1))
@@ -145,6 +145,6 @@ def test_report_and_expiring(line_store: Store) -> None:
     expiring = membership.list_members(line_store, expiring_within_days=400, on=ON)
     assert [m["code"] for m in expiring] == ["M0001"]
     with pytest.raises(ValidationError):
-        membership.membership_report(line_store, from_date=ON, to_date=date(2026, 5, 1))
+        membership.membership_report(line_store, from_date=ON, to_date=date(2024, 5, 1))
     with pytest.raises(ValidationError):
         membership.list_members(line_store, status="bogus")

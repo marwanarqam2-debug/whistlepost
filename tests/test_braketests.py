@@ -11,7 +11,7 @@ from whistlepost import braketests, crew, stock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def world(store: Store) -> None:
@@ -28,7 +28,7 @@ def world(store: Store) -> None:
         max_trailing_kg=400_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=2000,
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         boiler_cert_expires=date(2030, 1, 1),
         home_station="ALP",
     )
@@ -42,7 +42,7 @@ def world(store: Store) -> None:
         max_trailing_kg=300_000,
         max_speed_kmh=50,
         tractive_effort_deci_kn=1500,
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         home_station="ALP",
     )
     for number in ("C101", "C102"):
@@ -54,7 +54,7 @@ def world(store: Store) -> None:
             weight_kg=30_000,
             length_m=19,
             brake_type="vacuum",
-            exam_due=date(2027, 1, 1),
+            exam_due=date(2025, 1, 1),
             seats=48,
             home_station="ALP",
         )
@@ -253,6 +253,6 @@ def test_report_restricted_stale_and_pass_rate(line_store: Store) -> None:
     assert report["tests_in_window"] == 2
     assert report["pass_rate_percent"] == 50.0
     # Four weeks on, even the passing locomotive's proof is stale.
-    later = braketests.braketest_report(line_store, on=date(2026, 6, 29))
+    later = braketests.braketest_report(line_store, on=date(2024, 6, 29))
     assert later["stale_passes"] == ["7802", "D101"]
     assert later["pass_rate_percent"] is None

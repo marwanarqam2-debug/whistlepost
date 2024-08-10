@@ -9,7 +9,7 @@ from whistlepost import billing, line, membership, passes, trains
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-START = ON  # 2026-06-06
+START = ON  # 2024-06-06
 
 
 def make_types(store: Store) -> None:
@@ -51,7 +51,7 @@ def make_types(store: Store) -> None:
 
 def make_member(store: Store, name: str = "Mabel Member") -> dict:
     membership.add_type(store, ACTOR, code="STD", name="Standard", price_cents=3000)
-    return membership.join(store, ACTOR, name=name, type_ref="STD", on=date(2026, 1, 1))
+    return membership.join(store, ACTOR, name=name, type_ref="STD", on=date(2024, 1, 1))
 
 
 def issue(store: Store, **kw: object) -> dict:
@@ -165,7 +165,7 @@ def test_issue_snapshot_discount_and_overlap(line_store: Store) -> None:
         ACTOR,
         name="Larry Lapsed",
         type_ref="OLD",
-        on=date(2025, 1, 1),
+        on=date(2023, 1, 1),
     )
     with pytest.raises(FitnessError, match="not in date"):
         issue(line_store, holder_name="Larry Lapsed", member_ref=lapsed["code"])

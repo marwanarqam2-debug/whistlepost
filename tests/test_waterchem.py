@@ -11,7 +11,7 @@ from whistlepost import crew, stock, waterchem
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def world(store: Store) -> None:
@@ -28,7 +28,7 @@ def world(store: Store) -> None:
         max_trailing_kg=400_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=2000,
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         boiler_cert_expires=date(2030, 1, 1),
         home_station="ALP",
     )
@@ -42,7 +42,7 @@ def world(store: Store) -> None:
         max_trailing_kg=300_000,
         max_speed_kmh=50,
         tractive_effort_deci_kn=1500,
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         home_station="ALP",
     )
 
@@ -144,6 +144,6 @@ def test_report_open_actions_overdue_and_rate(line_store: Store) -> None:
     assert [a["locomotive"] for a in report["open_actions"]] == ["7802"]
     assert report["samples_overdue"] == []
     assert report["in_spec_rate_percent"] == 50.0
-    later = waterchem.waterchem_report(line_store, on=date(2026, 7, 1))
+    later = waterchem.waterchem_report(line_store, on=date(2024, 7, 1))
     assert later["samples_overdue"] == ["7802"]
     assert later["in_spec_rate_percent"] is None

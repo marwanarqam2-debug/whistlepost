@@ -12,7 +12,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def setup_world(store: Store) -> None:
@@ -161,16 +161,16 @@ def test_examination_clocks_by_kind(line_store: Store):
     crane = lifting.show_equipment(line_store, "CRANE-1", on=ON)
     assert crane["fit"] is True
     assert crane["exam_interval_months"] == 12
-    assert crane["exam_due_on"] == "2027-06-05"
+    assert crane["exam_due_on"] == "2025-06-05"
     sling = lifting.show_equipment(line_store, "SLING-1", on=ON)
     assert sling["exam_interval_months"] == 6
-    assert sling["exam_due_on"] == "2026-12-05"
+    assert sling["exam_due_on"] == "2024-12-05"
     # Six months on the sling is out of date; the crane is not.
-    later = date(2026, 12, 6)
+    later = date(2024, 12, 6)
     assert lifting.show_equipment(line_store, "SLING-1", on=later)["fit"] is False
     assert lifting.show_equipment(line_store, "CRANE-1", on=later)["fit"] is True
     # On the due day itself the examination still holds.
-    due_day = date(2026, 12, 5)
+    due_day = date(2024, 12, 5)
     assert lifting.show_equipment(line_store, "SLING-1", on=due_day)["fit"] is True
 
 
@@ -226,7 +226,7 @@ def test_plan_thresholds_need_a_written_plan(line_store: Store):
     lift = plan(line_store, "CHAIN-1", load_kg=4600, plan_ref="LP-2")
     assert lift["plan_required"] is True
     # A light lift well inside the chart needs no plan.
-    lift = plan(line_store, "SLING-1", load_kg=1000, planned_on=date(2026, 6, 7))
+    lift = plan(line_store, "SLING-1", load_kg=1000, planned_on=date(2024, 6, 7))
     assert lift["plan_required"] is False
 
 
@@ -244,7 +244,7 @@ def test_overdue_examination_blocks_planning(line_store: Store):
     examine_all(line_store)
     # The sling's examination expires before this planned day.
     with pytest.raises(ConflictError, match="not fit to lift"):
-        plan(line_store, "SLING-1", load_kg=1000, planned_on=date(2026, 12, 6))
+        plan(line_store, "SLING-1", load_kg=1000, planned_on=date(2024, 12, 6))
     # Unexamined kit cannot be planned at all.
     lifting.add_equipment(
         line_store,
@@ -302,7 +302,7 @@ def test_tandem_lift_rules(line_store: Store):
             radius_m=4,
             plan_ref="LP-4",
             tandem_ref="GANTRY-1",
-            planned_on=date(2026, 6, 8),
+            planned_on=date(2024, 6, 8),
         )
 
 
@@ -341,7 +341,7 @@ def test_double_booking_same_day(line_store: Store):
     with pytest.raises(ConflictError, match="already booked"):
         plan(line_store, load_description="second lift same day")
     # Another day is fine.
-    plan(line_store, planned_on=date(2026, 6, 7))
+    plan(line_store, planned_on=date(2024, 6, 7))
 
 
 def test_defects_ground_by_severity(line_store: Store):
@@ -359,7 +359,7 @@ def test_defects_ground_by_severity(line_store: Store):
     )
     # A minor defect is chased, not grounding.
     assert view["fit"] is True
-    assert view["open_defects"][0]["due_on"] == "2026-07-06"
+    assert view["open_defects"][0]["due_on"] == "2024-07-06"
     view = lifting.report_defect(
         line_store,
         ACTOR,
@@ -372,9 +372,9 @@ def test_defects_ground_by_severity(line_store: Store):
     assert view["status"] == "faulty"
     assert view["fit"] is False
     critical = [d for d in view["open_defects"] if d["severity"] == "critical"][0]
-    assert critical["due_on"] == "2026-06-07"
+    assert critical["due_on"] == "2024-06-07"
     with pytest.raises(ConflictError, match="not fit to lift"):
-        plan(line_store, planned_on=date(2026, 6, 9))
+        plan(line_store, planned_on=date(2024, 6, 9))
     view = lifting.remedy_defect(
         line_store,
         ACTOR,
@@ -382,7 +382,7 @@ def test_defects_ground_by_severity(line_store: Store):
         by_ref="EX01",
         remedy_note="weld ground out and rewelded",
         cost_cents=42000,
-        on=date(2026, 6, 8),
+        on=date(2024, 6, 8),
     )
     # Repaired is not proved: still faulty until an examination passes.
     assert view["status"] == "faulty"
@@ -392,7 +392,7 @@ def test_defects_ground_by_severity(line_store: Store):
         "GANTRY-1",
         by_ref="EX01",
         result="pass",
-        on=date(2026, 6, 8),
+        on=date(2024, 6, 8),
     )
     assert view["status"] == "in_service"
     assert view["fit"] is True
@@ -403,7 +403,7 @@ def test_defects_ground_by_severity(line_store: Store):
             critical["code"],
             by_ref="EX01",
             remedy_note="again",
-            on=date(2026, 6, 9),
+            on=date(2024, 6, 9),
         )
 
 
@@ -435,7 +435,7 @@ def test_completion_rechecks_fitness_but_abort_always_works(
     setup_world(line_store)
     add_kit(line_store)
     examine_all(line_store)
-    lift = plan(line_store, planned_on=date(2026, 6, 10))
+    lift = plan(line_store, planned_on=date(2024, 6, 10))
     with pytest.raises(ValidationError, match="before its planned day"):
         lifting.finish_lift(line_store, ACTOR, lift["code"], "completed", on=ON)
     # A defect found after planning blocks completion...
@@ -446,30 +446,30 @@ def test_completion_rechecks_fitness_but_abort_always_works(
         severity="major",
         description="hoist brake slipping",
         by_ref="EX01",
-        on=date(2026, 6, 10),
+        on=date(2024, 6, 10),
     )
     with pytest.raises(ConflictError, match="not fit to lift"):
         lifting.finish_lift(
-            line_store, ACTOR, lift["code"], "completed", on=date(2026, 6, 10)
+            line_store, ACTOR, lift["code"], "completed", on=date(2024, 6, 10)
         )
     # ...but nobody is talked out of aborting.
     with pytest.raises(ValidationError, match="says why"):
         lifting.finish_lift(
-            line_store, ACTOR, lift["code"], "aborted", on=date(2026, 6, 10)
+            line_store, ACTOR, lift["code"], "aborted", on=date(2024, 6, 10)
         )
     view = lifting.finish_lift(
         line_store,
         ACTOR,
         lift["code"],
         "aborted",
-        on=date(2026, 6, 10),
+        on=date(2024, 6, 10),
         reason="brake fault found on pre-lift check",
     )
     assert view["status"] == "aborted"
     assert "brake fault" in view["outcome_reason"]
     with pytest.raises(TransitionError, match="cannot go from aborted"):
         lifting.finish_lift(
-            line_store, ACTOR, lift["code"], "completed", on=date(2026, 6, 11)
+            line_store, ACTOR, lift["code"], "completed", on=date(2024, 6, 11)
         )
 
 
@@ -480,7 +480,7 @@ def test_complete_and_cancel_lifts(line_store: Store):
     lift = plan(line_store)
     view = lifting.finish_lift(line_store, ACTOR, lift["code"], "completed", on=ON)
     assert view["status"] == "completed"
-    assert view["outcome_on"] == "2026-06-06"
+    assert view["outcome_on"] == "2024-06-06"
     other = plan(line_store, "CHAIN-1", load_kg=1000)
     view = lifting.finish_lift(
         line_store,
@@ -543,12 +543,12 @@ def test_due_list_and_report(line_store: Store):
     assert report["lifts_completed"] == 1
     assert report["kg_lifted"] == 2000
     # A month on, the stale planned lift and nothing else is due.
-    due = lifting.due_list(line_store, on=date(2026, 7, 6))
+    due = lifting.due_list(line_store, on=date(2024, 7, 6))
     assert [entry["code"] for entry in due["stale_planned_lifts"]] == [stale["code"]]
     # In December the sling examination is overdue and it is unfit.
-    due = lifting.due_list(line_store, on=date(2026, 12, 6))
+    due = lifting.due_list(line_store, on=date(2024, 12, 6))
     assert [e["equipment"] for e in due["exams_overdue"]] == ["SLING-1"]
     assert "SLING-1" in [e["equipment"] for e in due["unfit_equipment"]]
     # A fortnight before, it is merely due soon.
-    due = lifting.due_list(line_store, on=date(2026, 11, 20))
+    due = lifting.due_list(line_store, on=date(2024, 11, 20))
     assert [e["equipment"] for e in due["exams_due_soon"]] == ["SLING-1"]

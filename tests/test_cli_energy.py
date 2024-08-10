@@ -43,14 +43,14 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--dial-digits",
             "5",
             "--installed-on",
-            "2026-01-01",
+            "2024-01-01",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
     capsys.readouterr()
-    for read_on, value in (("2026-01-01", "10000"), ("2026-01-31", "10300")):
+    for read_on, value in (("2024-01-01", "10000"), ("2024-01-31", "10300")):
         assert (
             run(
                 db,
@@ -70,7 +70,7 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         ), read_on
         capsys.readouterr()
     assert (
-        run(db, "--json", "energy", "meter-show", "ENM0001", "--on", "2026-01-31") == 0
+        run(db, "--json", "energy", "meter-show", "ENM0001", "--on", "2024-01-31") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["total_units"] == 300
@@ -86,23 +86,23 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "bill-add",
             "ENM0001",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-01-31",
+            "2024-01-31",
             "--due",
-            "2026-02-14",
+            "2024-02-14",
             "--units",
             "330",
             "--amount",
             "114.00",
             "--on",
-            "2026-01-31",
+            "2024-01-31",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", "energy", "bill-show", "ENB0001", "--on", "2026-02-20") == 0
+        run(db, "--json", "energy", "bill-show", "ENB0001", "--on", "2024-02-20") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["variance_percent"] == 10
@@ -118,7 +118,7 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "ENB0001",
             "paid",
             "--on",
-            "2026-02-20",
+            "2024-02-20",
         )
         == 0
     )
@@ -135,35 +135,35 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--capacity-watts",
             "10000",
             "--installed-on",
-            "2026-01-01",
+            "2024-01-01",
             "--export-percent",
             "40",
             "--export-rate",
             "0.15",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         ),
         (
             "energy",
             "generation-add",
             "ENA0001",
             "--read-on",
-            "2026-01-01",
+            "2024-01-01",
             "--cumulative",
             "0",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         ),
         (
             "energy",
             "generation-add",
             "ENA0001",
             "--read-on",
-            "2026-01-31",
+            "2024-01-31",
             "--cumulative",
             "300",
             "--on",
-            "2026-01-31",
+            "2024-01-31",
         ),
         (
             "energy",
@@ -173,9 +173,9 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--grams",
             "200",
             "--effective-from",
-            "2026-01-01",
+            "2024-01-01",
             "--source",
-            "grid 2026",
+            "grid 2024",
         ),
         (
             "energy",
@@ -211,9 +211,9 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "energy",
             "carbon-report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-01-31",
+            "2024-01-31",
             "--operating-days",
             "20",
         )
@@ -232,11 +232,11 @@ def test_energy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "energy",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-01-31",
+            "2024-01-31",
             "--on",
-            "2026-01-31",
+            "2024-01-31",
         )
         == 0
     )
@@ -282,9 +282,9 @@ def test_energy_cli_errors_and_due(tmp_path: Path, capsys: pytest.CaptureFixture
             "--tariff",
             "2.00",
             "--installed-on",
-            "2026-01-01",
+            "2024-01-01",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
@@ -306,7 +306,7 @@ def test_energy_cli_errors_and_due(tmp_path: Path, capsys: pytest.CaptureFixture
             "--tariff",
             "2.00",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 1
     )
@@ -327,7 +327,7 @@ def test_energy_cli_errors_and_due(tmp_path: Path, capsys: pytest.CaptureFixture
             "--tariff",
             "0.105",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 2
     )
@@ -335,10 +335,10 @@ def test_energy_cli_errors_and_due(tmp_path: Path, capsys: pytest.CaptureFixture
     assert run(db, "energy", "meter-show", "ENM9999") == 2
     capsys.readouterr()
     # No readings since installation: the meter is stale by April.
-    assert run(db, "--json", "energy", "due", "--on", "2026-04-01") == 0
+    assert run(db, "--json", "energy", "due", "--on", "2024-04-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert [m["meter"] for m in payload["stale_meters"]] == ["ENM0001"]
-    assert run(db, "--json", "energy", "anomalies", "--on", "2026-04-01") == 0
+    assert run(db, "--json", "energy", "anomalies", "--on", "2024-04-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 0
     # Retiring then reading is a negative answer, not a crash.
@@ -354,7 +354,7 @@ def test_energy_cli_errors_and_due(tmp_path: Path, capsys: pytest.CaptureFixture
             "--reason",
             "supply capped",
             "--on",
-            "2026-04-01",
+            "2024-04-01",
         )
         == 0
     )
@@ -368,11 +368,11 @@ def test_energy_cli_errors_and_due(tmp_path: Path, capsys: pytest.CaptureFixture
             "reading-add",
             "ENM0001",
             "--read-on",
-            "2026-04-01",
+            "2024-04-01",
             "--value",
             "10",
             "--on",
-            "2026-04-01",
+            "2024-04-01",
         )
         == 1
     )

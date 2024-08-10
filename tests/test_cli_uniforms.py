@@ -17,9 +17,9 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "GD01",
             "guard",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
         ("person", "add", "DR01", "Dan Driver"),
         (
@@ -28,9 +28,9 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "DR01",
             "driver",
             "--assessed",
-            "2026-01-01",
+            "2024-01-01",
             "--expires",
-            "2027-01-01",
+            "2025-01-01",
         ),
     )
     for args in setup:
@@ -55,7 +55,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--stock",
             "2",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -80,7 +80,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--stock",
             "1",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -90,7 +90,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert run(db, "uniform", "issue", "UNIF0001", "GD01") == 2
     capsys.readouterr()
     assert (
-        run(db, *actor, "uniform", "issue", "UNIF0001", "DR01", "--on", "2026-06-01")
+        run(db, *actor, "uniform", "issue", "UNIF0001", "DR01", "--on", "2024-06-01")
         == 1
     )
     capsys.readouterr()
@@ -104,7 +104,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "UNIF0001",
             "GD01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -124,7 +124,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--amount",
             "60",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -143,7 +143,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "UNIS0001",
             "UNIF0002",
             "--on",
-            "2026-06-02",
+            "2024-06-02",
         )
         == 0
     )
@@ -168,7 +168,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "--charge",
             "20",
             "--on",
-            "2026-06-03",
+            "2024-06-03",
         )
         == 0
     )
@@ -177,10 +177,10 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert payload["charge_cents"] == 2000
     assert payload["refund_cents"] == 3000
     assert payload["laundry"] == "LAUN0002"
-    assert payload["laundry_ready_on"] == "2026-06-06"
+    assert payload["laundry_ready_on"] == "2024-06-06"
 
     # The laundry keeps it until its ready date.
-    assert run(db, *actor, "uniform", "collect", "LAUN0002", "--on", "2026-06-05") == 1
+    assert run(db, *actor, "uniform", "collect", "LAUN0002", "--on", "2024-06-05") == 1
     capsys.readouterr()
     assert (
         run(
@@ -191,7 +191,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "collect",
             "LAUN0002",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
@@ -200,7 +200,7 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert run(db, "--json", "uniform", "list", "--kind", "jacket") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 2
-    assert run(db, "--json", "uniform", "show", "UNIF0001", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "uniform", "show", "UNIF0001", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["in_laundry"] == 1
     assert payload["issue_rows"][0]["status"] == "exchanged"
@@ -213,11 +213,11 @@ def test_uniform_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert run(db, "--json", "uniform", "laundry", "--status", "in_laundry") == 0
     payload = json.loads(capsys.readouterr().out)
     assert [row["code"] for row in payload["laundry"]] == ["LAUN0001"]
-    assert run(db, "--json", "uniform", "due", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "uniform", "due", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["laundry_ready"] == ["LAUN0001"]
     assert payload["charges_outstanding"] == []
-    assert run(db, "--json", "uniform", "report", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "uniform", "report", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["refunds_cents"] == 4000
     assert payload["charges_assessed_cents"] == 2000

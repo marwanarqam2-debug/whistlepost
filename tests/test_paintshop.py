@@ -17,7 +17,7 @@ def add_vehicle(store: Store, number: str = "1001", length_m: int = 17) -> dict:
         weight_kg=30000,
         length_m=length_m,
         brake_type="vacuum",
-        exam_due=date(2027, 1, 1),
+        exam_due=date(2025, 1, 1),
         seats=64,
     )
 
@@ -43,7 +43,7 @@ def add_batch(store: Store, code: str = "TOP1", **kw: object) -> dict:
         "colour_name": "crimson",
         "paint_type": "topcoat",
         "supplier": "Heritage Paints",
-        "received_on": date(2026, 1, 31),
+        "received_on": date(2024, 1, 31),
         "shelf_life_months": 12,
         "volume_ml": 5000,
         "cost_cents": 12000,
@@ -58,8 +58,8 @@ def add_job(store: Store, code: str = "JOB1", **kw: object) -> dict:
         "livery_ref": "CRIM",
         "job_type": "touch_up",
         "vehicle_ref": "1001",
-        "planned_start_on": date(2026, 4, 1),
-        "planned_finish_on": date(2026, 4, 30),
+        "planned_start_on": date(2024, 4, 1),
+        "planned_finish_on": date(2024, 4, 30),
         "estimated_cost_cents": 250000,
     }
     args.update(kw)
@@ -115,25 +115,25 @@ def test_stage_order_skip_rules_and_hold(store: Store) -> None:
     add_livery(store)
     add_job(store, job_type="full_repaint")
     with pytest.raises(ConflictError):  # prep before strip
-        paintshop.start_stage(store, ACTOR, "JOB1", "prep", on=date(2026, 4, 1))
-    view = paintshop.start_stage(store, ACTOR, "JOB1", "strip", on=date(2026, 4, 1))
+        paintshop.start_stage(store, ACTOR, "JOB1", "prep", on=date(2024, 4, 1))
+    view = paintshop.start_stage(store, ACTOR, "JOB1", "strip", on=date(2024, 4, 1))
     assert view["status"] == "in_progress"
-    assert view["started_on"] == "2026-04-01"
+    assert view["started_on"] == "2024-04-01"
     with pytest.raises(ConflictError):  # strip is not skippable
         paintshop.skip_stage(store, ACTOR, "JOB1", "strip", reason="sound paint")
-    paintshop.finish_stage(store, ACTOR, "JOB1", "strip", on=date(2026, 4, 3))
+    paintshop.finish_stage(store, ACTOR, "JOB1", "strip", on=date(2024, 4, 3))
     for stage in ("prep", "primer", "undercoat", "topcoat"):
-        work_stage(store, "JOB1", stage, date(2026, 4, 5))
+        work_stage(store, "JOB1", stage, date(2024, 4, 5))
     with pytest.raises(ValidationError):  # skipping needs a reason
         paintshop.skip_stage(store, ACTOR, "JOB1", "lining", reason=" ")
     view = paintshop.skip_stage(
         store, ACTOR, "JOB1", "lining", reason="plain livery, no lining"
     )
     assert view["stages"][5]["status"] == "skipped"
-    work_stage(store, "JOB1", "signwriting", date(2026, 4, 10))
+    work_stage(store, "JOB1", "signwriting", date(2024, 4, 10))
     paintshop.hold_job(store, ACTOR, "JOB1")
     with pytest.raises(ConflictError):  # hold blocks stage work
-        paintshop.start_stage(store, ACTOR, "JOB1", "varnish", on=date(2026, 4, 11))
+        paintshop.start_stage(store, ACTOR, "JOB1", "varnish", on=date(2024, 4, 11))
     view = paintshop.resume_job(store, ACTOR, "JOB1")
     assert view["status"] == "in_progress"
     with pytest.raises(ConflictError):  # QC is never skipped
@@ -144,18 +144,18 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
     add_vehicle(store)
     add_livery(store)
     batch = add_batch(store, shelf_life_months=1)
-    assert batch["expires_on"] == "2026-02-28"  # calendar months, clamped
-    add_batch(store, code="TOP2", received_on=date(2026, 3, 1))
+    assert batch["expires_on"] == "2024-02-28"  # calendar months, clamped
+    add_batch(store, code="TOP2", received_on=date(2024, 3, 1))
     add_batch(
         store,
         code="PRI1",
         paint_type="primer",
-        received_on=date(2026, 3, 1),
+        received_on=date(2024, 3, 1),
         volume_ml=1000,
     )
     add_job(store)
-    work_stage(store, "JOB1", "prep", date(2026, 4, 1))
-    work_stage(store, "JOB1", "undercoat", date(2026, 4, 2))
+    work_stage(store, "JOB1", "prep", date(2024, 4, 1))
+    work_stage(store, "JOB1", "undercoat", date(2024, 4, 2))
     with pytest.raises(ConflictError):  # stage not in progress yet
         paintshop.use_batch(
             store,
@@ -164,9 +164,9 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
             "TOP2",
             stage="topcoat",
             volume_ml=100,
-            on=date(2026, 4, 3),
+            on=date(2024, 4, 3),
         )
-    paintshop.start_stage(store, ACTOR, "JOB1", "topcoat", on=date(2026, 4, 3))
+    paintshop.start_stage(store, ACTOR, "JOB1", "topcoat", on=date(2024, 4, 3))
     with pytest.raises(ConflictError):  # expired batch
         paintshop.use_batch(
             store,
@@ -175,7 +175,7 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
             "TOP1",
             stage="topcoat",
             volume_ml=100,
-            on=date(2026, 4, 3),
+            on=date(2024, 4, 3),
         )
     with pytest.raises(ConflictError):  # primer is not topcoat
         paintshop.use_batch(
@@ -185,7 +185,7 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
             "PRI1",
             stage="topcoat",
             volume_ml=100,
-            on=date(2026, 4, 3),
+            on=date(2024, 4, 3),
         )
     with pytest.raises(ConflictError):  # more than the tin holds
         paintshop.use_batch(
@@ -195,7 +195,7 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
             "TOP2",
             stage="topcoat",
             volume_ml=5001,
-            on=date(2026, 4, 3),
+            on=date(2024, 4, 3),
         )
     view = paintshop.use_batch(
         store,
@@ -204,7 +204,7 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
         "TOP2",
         stage="topcoat",
         volume_ml=5000,
-        on=date(2026, 4, 3),
+        on=date(2024, 4, 3),
     )
     assert view["remaining_ml"] == 0
     assert view["batch_status"] == "empty"
@@ -216,19 +216,19 @@ def test_batch_expiry_computed_and_use_rules(store: Store) -> None:
             "TOP2",
             stage="topcoat",
             volume_ml=1,
-            on=date(2026, 4, 3),
+            on=date(2024, 4, 3),
         )
 
 
 def test_quarantined_batch_refused(store: Store) -> None:
     add_vehicle(store)
     add_livery(store)
-    add_batch(store, received_on=date(2026, 3, 1))
+    add_batch(store, received_on=date(2024, 3, 1))
     paintshop.quarantine_batch(store, ACTOR, "TOP1", reason="skin in the tin")
     add_job(store)
-    work_stage(store, "JOB1", "prep", date(2026, 4, 1))
-    work_stage(store, "JOB1", "undercoat", date(2026, 4, 2))
-    paintshop.start_stage(store, ACTOR, "JOB1", "topcoat", on=date(2026, 4, 3))
+    work_stage(store, "JOB1", "prep", date(2024, 4, 1))
+    work_stage(store, "JOB1", "undercoat", date(2024, 4, 2))
+    paintshop.start_stage(store, ACTOR, "JOB1", "topcoat", on=date(2024, 4, 3))
     with pytest.raises(ConflictError):
         paintshop.use_batch(
             store,
@@ -237,7 +237,7 @@ def test_quarantined_batch_refused(store: Store) -> None:
             "TOP1",
             stage="topcoat",
             volume_ml=100,
-            on=date(2026, 4, 3),
+            on=date(2024, 4, 3),
         )
 
 
@@ -257,8 +257,8 @@ def test_booth_clash_length_service_and_window(store: Store) -> None:
         ACTOR,
         "BAY1",
         "JOB1",
-        from_date=date(2026, 4, 6),
-        to_date=date(2026, 4, 17),
+        from_date=date(2024, 4, 6),
+        to_date=date(2024, 4, 17),
     )
     assert booking["status"] == "booked"
     with pytest.raises(ConflictError):  # overlapping booking clashes
@@ -267,8 +267,8 @@ def test_booth_clash_length_service_and_window(store: Store) -> None:
             ACTOR,
             "BAY1",
             "JOB2",
-            from_date=date(2026, 4, 17),
-            to_date=date(2026, 4, 24),
+            from_date=date(2024, 4, 17),
+            to_date=date(2024, 4, 24),
         )
     with pytest.raises(ConflictError):  # carriage does not fit the short bay
         paintshop.book_booth(
@@ -276,8 +276,8 @@ def test_booth_clash_length_service_and_window(store: Store) -> None:
             ACTOR,
             "BAY2",
             "JOB2",
-            from_date=date(2026, 4, 20),
-            to_date=date(2026, 4, 24),
+            from_date=date(2024, 4, 20),
+            to_date=date(2024, 4, 24),
         )
     with pytest.raises(ConflictError):  # out-of-service booth
         paintshop.book_booth(
@@ -285,8 +285,8 @@ def test_booth_clash_length_service_and_window(store: Store) -> None:
             ACTOR,
             "BAY3",
             "JOB2",
-            from_date=date(2026, 4, 20),
-            to_date=date(2026, 4, 24),
+            from_date=date(2024, 4, 20),
+            to_date=date(2024, 4, 24),
         )
     with pytest.raises(ConflictError):  # outside the planned window
         paintshop.book_booth(
@@ -294,8 +294,8 @@ def test_booth_clash_length_service_and_window(store: Store) -> None:
             ACTOR,
             "BAY1",
             "JOB2",
-            from_date=date(2026, 4, 27),
-            to_date=date(2026, 5, 1),
+            from_date=date(2024, 4, 27),
+            to_date=date(2024, 5, 1),
         )
     paintshop.cancel_booth_booking(store, ACTOR, int(booking["id"]))
     view = paintshop.book_booth(
@@ -303,8 +303,8 @@ def test_booth_clash_length_service_and_window(store: Store) -> None:
         ACTOR,
         "BAY1",
         "JOB2",
-        from_date=date(2026, 4, 6),
-        to_date=date(2026, 4, 17),
+        from_date=date(2024, 4, 6),
+        to_date=date(2024, 4, 17),
     )
     assert view["job"] == "JOB2"
 
@@ -315,26 +315,26 @@ def test_completion_blocked_until_qc_and_signoff(store: Store) -> None:
     add_job(store)
     with pytest.raises(ConflictError):  # open stages block completion
         paintshop.complete_job(
-            store, ACTOR, "JOB1", signed_off_by="C&W Foreman", on=date(2026, 4, 20)
+            store, ACTOR, "JOB1", signed_off_by="C&W Foreman", on=date(2024, 4, 20)
         )
     for stage in ("prep", "undercoat", "topcoat"):
-        work_stage(store, "JOB1", stage, date(2026, 4, 5))
+        work_stage(store, "JOB1", stage, date(2024, 4, 5))
     with pytest.raises(ConflictError):  # QC still open
         paintshop.complete_job(
-            store, ACTOR, "JOB1", signed_off_by="C&W Foreman", on=date(2026, 4, 20)
+            store, ACTOR, "JOB1", signed_off_by="C&W Foreman", on=date(2024, 4, 20)
         )
-    work_stage(store, "JOB1", "qc", date(2026, 4, 18))
+    work_stage(store, "JOB1", "qc", date(2024, 4, 18))
     with pytest.raises(ValidationError):  # completion needs a sign-off name
         paintshop.complete_job(
-            store, ACTOR, "JOB1", signed_off_by=" ", on=date(2026, 4, 20)
+            store, ACTOR, "JOB1", signed_off_by=" ", on=date(2024, 4, 20)
         )
     view = paintshop.complete_job(
-        store, ACTOR, "JOB1", signed_off_by="C&W Foreman", on=date(2026, 4, 20)
+        store, ACTOR, "JOB1", signed_off_by="C&W Foreman", on=date(2024, 4, 20)
     )
     assert view["status"] == "completed"
     assert view["signed_off_by"] == "C&W Foreman"
     with pytest.raises(ConflictError):  # completed jobs are terminal
-        paintshop.start_stage(store, ACTOR, "JOB1", "prep", on=date(2026, 4, 21))
+        paintshop.start_stage(store, ACTOR, "JOB1", "prep", on=date(2024, 4, 21))
     with pytest.raises(TransitionError):
         paintshop.cancel_job(store, ACTOR, "JOB1")
 
@@ -342,7 +342,7 @@ def test_completion_blocked_until_qc_and_signoff(store: Store) -> None:
 def test_report_counts_expiring_bookings_and_paint_cost(store: Store) -> None:
     add_vehicle(store)
     add_livery(store)
-    add_batch(store, received_on=date(2026, 3, 1), shelf_life_months=2)
+    add_batch(store, received_on=date(2024, 3, 1), shelf_life_months=2)
     paintshop.add_booth(store, ACTOR, code="BAY1", name="Paint bay", length_m=20)
     add_job(store)
     paintshop.book_booth(
@@ -350,12 +350,12 @@ def test_report_counts_expiring_bookings_and_paint_cost(store: Store) -> None:
         ACTOR,
         "BAY1",
         "JOB1",
-        from_date=date(2026, 4, 6),
-        to_date=date(2026, 4, 17),
+        from_date=date(2024, 4, 6),
+        to_date=date(2024, 4, 17),
     )
-    work_stage(store, "JOB1", "prep", date(2026, 4, 6))
-    work_stage(store, "JOB1", "undercoat", date(2026, 4, 7))
-    paintshop.start_stage(store, ACTOR, "JOB1", "topcoat", on=date(2026, 4, 8))
+    work_stage(store, "JOB1", "prep", date(2024, 4, 6))
+    work_stage(store, "JOB1", "undercoat", date(2024, 4, 7))
+    paintshop.start_stage(store, ACTOR, "JOB1", "topcoat", on=date(2024, 4, 8))
     paintshop.use_batch(
         store,
         ACTOR,
@@ -363,14 +363,14 @@ def test_report_counts_expiring_bookings_and_paint_cost(store: Store) -> None:
         "TOP1",
         stage="topcoat",
         volume_ml=2500,
-        on=date(2026, 4, 8),
+        on=date(2024, 4, 8),
     )
     report = paintshop.paintshop_report(
         store,
-        from_date=date(2026, 4, 1),
-        to_date=date(2026, 4, 30),
+        from_date=date(2024, 4, 1),
+        to_date=date(2024, 4, 30),
         within_days=30,
-        on=date(2026, 4, 10),
+        on=date(2024, 4, 10),
     )
     assert report["jobs_by_status"] == {"in_progress": 1}
     assert [b["code"] for b in report["batches_expiring"]] == ["TOP1"]
@@ -379,5 +379,5 @@ def test_report_counts_expiring_bookings_and_paint_cost(store: Store) -> None:
     assert report["paint_cost_cents"] == 6000  # half the tin, half its cost
     with pytest.raises(ValidationError):
         paintshop.paintshop_report(
-            store, from_date=date(2026, 5, 1), to_date=date(2026, 4, 1)
+            store, from_date=date(2024, 5, 1), to_date=date(2024, 4, 1)
         )

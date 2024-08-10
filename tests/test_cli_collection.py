@@ -34,13 +34,13 @@ def test_collection_cli_flow(
             "--json",
             "collection",
             "accession",
-            "2026.001",
+            "2024.001",
             "--name",
             "Brass signal lamp",
             "--kind",
             "signalling",
             "--acquired",
-            "2026-01-15",
+            "2024-01-15",
             "--station",
             "ALP",
             "--insured-value",
@@ -64,19 +64,19 @@ def test_collection_cli_flow(
             "--purpose",
             "Signals exhibition",
             "--from",
-            "2026-07-01",
+            "2024-07-01",
             "--due-back",
-            "2026-09-30",
+            "2024-09-30",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, *actor, "collection", "dispatch", "ARL0001", "--on", "2026-07-01") == 0
+        run(db, *actor, "collection", "dispatch", "ARL0001", "--on", "2024-07-01") == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", "collection", "loans", "--on", "2026-10-05", "--overdue") == 0
+        run(db, "--json", "collection", "loans", "--on", "2024-10-05", "--overdue") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
@@ -88,7 +88,7 @@ def test_collection_cli_flow(
             "return",
             "ARL0001",
             "--on",
-            "2026-10-06",
+            "2024-10-06",
             "--condition",
             "good",
         )
@@ -102,9 +102,9 @@ def test_collection_cli_flow(
             "collection",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

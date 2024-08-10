@@ -8,7 +8,7 @@ from whistlepost import actuals, trains
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def confirmed(store: Store, code: str = "2A01", **kw: object) -> dict:
@@ -294,6 +294,6 @@ def test_missing_and_report(line_store: Store) -> None:
     assert report["worst_arrivals"][0]["service"] == "2A03"
     assert report["worst_arrivals"][0]["arrive_delay_min"] == 30
     with pytest.raises(ValidationError):
-        actuals.punctuality_report(line_store, from_date=ON, to_date=date(2026, 6, 1))
+        actuals.punctuality_report(line_store, from_date=ON, to_date=date(2024, 6, 1))
     with pytest.raises(ValidationError):
-        actuals.missing_actuals(line_store, from_date=ON, to_date=date(2026, 6, 1))
+        actuals.missing_actuals(line_store, from_date=ON, to_date=date(2024, 6, 1))

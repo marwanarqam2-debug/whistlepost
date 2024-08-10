@@ -35,7 +35,7 @@ def test_weather_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition",
             "fog",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--time",
             "07:00",
             "--section",
@@ -53,7 +53,7 @@ def test_weather_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--condition",
             "fog",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--time",
             "07:00",
             "--section",
@@ -75,11 +75,11 @@ def test_weather_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--observation",
             "WX0001",
             "--from",
-            "2026-06-06",
+            "2024-06-06",
             "--from-time",
             "07:00",
             "--to",
-            "2026-06-06",
+            "2024-06-06",
             "--to-time",
             "12:00",
         )
@@ -100,7 +100,7 @@ def test_weather_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "lift",
             "WR0001",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--time",
             "11:00",
             "--reason",
@@ -109,5 +109,5 @@ def test_weather_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         == 0
     )
     assert (
-        run(db, "weather", "report", "--from", "2026-06-06", "--to", "2026-06-06") == 0
+        run(db, "weather", "report", "--from", "2024-06-06", "--to", "2024-06-06") == 0
     )

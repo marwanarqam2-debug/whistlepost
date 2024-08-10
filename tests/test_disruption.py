@@ -13,7 +13,7 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def two_services(store: Store) -> None:
@@ -294,6 +294,6 @@ def test_station_disruption_and_report(line_store: Store) -> None:
     assert report["mean_clearance_minutes"] == 120.0
     assert report["by_kind"] == [{"kind": "crew_shortage", "disruptions": 1}]
     with pytest.raises(ValidationError):
-        disruption.disruption_report(line_store, from_date=date(2026, 6, 7), to_date=ON)
+        disruption.disruption_report(line_store, from_date=date(2024, 6, 7), to_date=ON)
     with pytest.raises(ValidationError):
         disruption.list_disruptions(line_store, status="banana")

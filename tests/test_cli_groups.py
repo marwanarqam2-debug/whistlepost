@@ -52,9 +52,9 @@ def test_group_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--organiser",
             "Ms Patel",
             "--service-date",
-            "2026-06-06",
+            "2024-06-06",
             "--on",
-            "2026-05-01",
+            "2024-05-01",
         )
         == 0
     )
@@ -78,13 +78,13 @@ def test_group_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert run(db, "group", "list", "--status", "provisional") == 0
     assert run(db, "group", "show", "GRP0001") == 0
     assert (
-        run(db, "--actor", ACTOR, "group", "deposit", "GRP0001", "--on", "2026-05-01")
+        run(db, "--actor", ACTOR, "group", "deposit", "GRP0001", "--on", "2024-05-01")
         == 0
     )
     # Confirming before the deposit is paid is a negative answer.
     assert (
-        run(db, "--actor", ACTOR, "group", "confirm", "GRP0001", "--on", "2026-05-01")
+        run(db, "--actor", ACTOR, "group", "confirm", "GRP0001", "--on", "2024-05-01")
         == 1
     )
-    assert run(db, "group", "report", "--from", "2026-06-06", "--to", "2026-06-06") == 0
-    assert run(db, "--actor", ACTOR, "group", "sweep", "--on", "2026-05-20") == 0
+    assert run(db, "group", "report", "--from", "2024-06-06", "--to", "2024-06-06") == 0
+    assert run(db, "--actor", ACTOR, "group", "sweep", "--on", "2024-05-20") == 0

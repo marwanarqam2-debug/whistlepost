@@ -8,7 +8,7 @@ from whistlepost import crossings
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def add(store: Store, **kw: object) -> dict:
@@ -18,7 +18,7 @@ def add(store: Store, **kw: object) -> dict:
         "section_ref": "S1",
         "milepost_m": 3200,
         "road_name": "Mill Lane",
-        "commissioned_on": date(2026, 1, 1),
+        "commissioned_on": date(2024, 1, 1),
     }
     args.update(kw)
     return crossings.add_crossing(store, ACTOR, **args)  # type: ignore[arg-type]
@@ -27,7 +27,7 @@ def add(store: Store, **kw: object) -> dict:
 def test_add_validates_place_and_keeper(line_store: Store) -> None:
     view = add(line_store)
     assert view["status"] == "open"
-    assert view["inspection_due_on"] == "2026-01-29"  # 28 days, automatic
+    assert view["inspection_due_on"] == "2024-01-29"  # 28 days, automatic
     with pytest.raises(ValidationError):  # not on S1 (0..6400m)
         add(line_store, code="LC2", milepost_m=9000)
     with pytest.raises(ConflictError):  # duplicate code
@@ -98,7 +98,7 @@ def test_fault_lifecycle(line_store: Store) -> None:
             fault_ref="XFL0001",
             cleared_by_ref="SG01",
             remedy="new motor",
-            cleared_on=date(2026, 6, 1),
+            cleared_on=date(2024, 6, 1),
         )
     cleared = crossings.clear_fault(
         line_store,
@@ -106,7 +106,7 @@ def test_fault_lifecycle(line_store: Store) -> None:
         fault_ref="XFL0001",
         cleared_by_ref="SG01",
         remedy="new barrier motor fitted",
-        cleared_on=date(2026, 6, 9),
+        cleared_on=date(2024, 6, 9),
     )
     assert cleared["days_open"] == 3
     with pytest.raises(ConflictError):  # already cleared
@@ -116,7 +116,7 @@ def test_fault_lifecycle(line_store: Store) -> None:
             fault_ref="XFL0001",
             cleared_by_ref="SG01",
             remedy="again",
-            cleared_on=date(2026, 6, 10),
+            cleared_on=date(2024, 6, 10),
         )
     # A caution fault may be cleared by any active person.
     caution = crossings.report_fault(
@@ -134,7 +134,7 @@ def test_fault_lifecycle(line_store: Store) -> None:
         fault_ref=caution["code"],
         cleared_by_ref="DR01",
         remedy="hedge cut back",
-        cleared_on=date(2026, 6, 8),
+        cleared_on=date(2024, 6, 8),
     )
     assert done["status"] == "cleared"
 
@@ -193,16 +193,16 @@ def test_inspection_fail_closes_and_pass_reopens(
         crossing_ref="LC1",
         inspector_ref="SM01",
         result="pass",
-        inspected_on=date(2026, 6, 20),
+        inspected_on=date(2024, 6, 20),
     )
     assert passed["status"] == "open"
-    assert passed["inspection_due_on"] == "2026-07-18"
+    assert passed["inspection_due_on"] == "2024-07-18"
 
 
 def test_due_close_remove_and_report(line_store: Store) -> None:
     add(line_store)
     add(line_store, code="LC2", name="Footpath", kind="footpath", milepost_m=5000)
-    due = crossings.due_inspections(line_store, on=date(2026, 2, 1))
+    due = crossings.due_inspections(line_store, on=date(2024, 2, 1))
     assert [d["code"] for d in due] == ["LC1"]  # footpath has 84 days
     assert due[0]["days_overdue"] == 3
     qualified(line_store, "SG01", "signalman")
@@ -213,7 +213,7 @@ def test_due_close_remove_and_report(line_store: Store) -> None:
         category="lights",
         severity="caution",
         description="lamp out",
-        reported_on=date(2026, 2, 1),
+        reported_on=date(2024, 2, 1),
     )
     with pytest.raises(ConflictError):  # open faults block removal
         crossings.set_status(
@@ -229,18 +229,18 @@ def test_due_close_remove_and_report(line_store: Store) -> None:
         crossing_ref="LC1",
         status="closed",
         reason="roadworks",
-        on=date(2026, 2, 2),
+        on=date(2024, 2, 2),
     )
     reopened = crossings.set_status(
         line_store,
         ACTOR,
         crossing_ref="LC1",
         status="open",
-        on=date(2026, 2, 3),
+        on=date(2024, 2, 3),
     )
     assert reopened["closed_reason"] is None
     report = crossings.crossings_report(
-        line_store, from_date=date(2026, 1, 1), to_date=date(2026, 12, 31)
+        line_store, from_date=date(2024, 1, 1), to_date=date(2024, 12, 31)
     )
     assert report["crossings"] == 2
     assert report["faults_reported"] == 1
@@ -249,6 +249,6 @@ def test_due_close_remove_and_report(line_store: Store) -> None:
     with pytest.raises(ValidationError):
         crossings.crossings_report(
             line_store,
-            from_date=date(2026, 2, 1),
-            to_date=date(2026, 1, 1),
+            from_date=date(2024, 2, 1),
+            to_date=date(2024, 1, 1),
         )

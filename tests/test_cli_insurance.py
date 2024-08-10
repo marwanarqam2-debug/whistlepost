@@ -35,9 +35,9 @@ def test_insurance_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--kind",
             "public_liability",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
             "--sum-insured",
             "5000000",
             "--premium",
@@ -57,7 +57,7 @@ def test_insurance_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--kind",
             "public_liability",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -73,7 +73,7 @@ def test_insurance_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "--paid",
             "12000",
             "--on",
-            "2026-01-02",
+            "2024-01-02",
         )
         == 0
     )
@@ -85,9 +85,9 @@ def test_insurance_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
             "claim",
             "POL0001",
             "--occurred",
-            "2026-06-06",
+            "2024-06-06",
             "--reported",
-            "2026-06-09",
+            "2024-06-09",
             "--description",
             "Visitor tripped on the platform",
             "--amount",
@@ -103,16 +103,16 @@ def test_insurance_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     assert run(db, *actor, "insurance", "pay", "CLM0001") == 0
     assert run(db, "insurance", "list", "--status", "active") == 0
     assert run(db, "insurance", "show", "POL0001") == 0
-    assert run(db, "insurance", "due", "--on", "2026-12-01") == 0
+    assert run(db, "insurance", "due", "--on", "2024-12-01") == 0
     assert (
         run(
             db,
             "insurance",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

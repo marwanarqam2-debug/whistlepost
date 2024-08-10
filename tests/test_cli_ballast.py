@@ -61,9 +61,9 @@ def setup_line(db: Path) -> None:
                 code,
                 role,
                 "--assessed",
-                "2026-01-01",
+                "2024-01-01",
                 "--expires",
-                "2027-06-01",
+                "2025-06-01",
             )
             == 0
         )
@@ -91,7 +91,7 @@ def setup_yard(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--price-per-tonne",
         "20.00",
         "--at",
-        "2026-09-01T09:00",
+        "2024-09-01T09:00",
     )
     assert payload["status"] == "pending"
     payload = call(
@@ -102,13 +102,13 @@ def setup_yard(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "approve",
         "QRY1",
         "--approved",
-        "2026-01-01",
+        "2024-01-01",
         "--expires",
-        "2027-01-01",
+        "2025-01-01",
         "--by",
         "SM01",
         "--at",
-        "2026-09-01T10:00",
+        "2024-09-01T10:00",
     )
     assert payload["approval_live"] is True
     payload = call(
@@ -132,7 +132,7 @@ def setup_yard(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--min-stock-tonnes",
         "50",
         "--at",
-        "2026-09-01T09:00",
+        "2024-09-01T09:00",
     )
     assert payload["low_stock"] is True
     for number in range(1, 5):
@@ -157,9 +157,9 @@ def setup_yard(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--by",
             "SH01",
             "--delivered",
-            "2026-09-02T08:00",
+            "2024-09-02T08:00",
             "--at",
-            "2026-09-02T09:00",
+            "2024-09-02T09:00",
         )
         assert payload["net_kg"] == 40_000
         payload = call(
@@ -173,7 +173,7 @@ def setup_yard(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--by",
             "SH01",
             "--at",
-            "2026-09-02T10:00",
+            "2024-09-02T10:00",
         )
         assert payload["cost_cents"] == 80_000
     payload = call(
@@ -203,11 +203,11 @@ def setup_yard(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--life-years",
         "30",
         "--received",
-        "2026-08-15",
+        "2024-08-15",
         "--by",
         "SH01",
         "--at",
-        "2026-09-01T11:00",
+        "2024-09-01T11:00",
     )
     assert payload["code"] == "SLPB0001"
     assert payload["in_store"] == 200
@@ -232,9 +232,9 @@ def plan_and_start_job(db: Path, capsys: pytest.CaptureFixture[str]) -> str:
         "--depth-mm",
         "250",
         "--possession-start",
-        "2026-10-03T06:00",
+        "2024-10-03T06:00",
         "--possession-end",
-        "2026-10-05T18:00",
+        "2024-10-05T18:00",
         "--supervisor",
         "SE01",
         "--ballast-tonnes",
@@ -244,7 +244,7 @@ def plan_and_start_job(db: Path, capsys: pytest.CaptureFixture[str]) -> str:
         "--budget",
         "12000.00",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
     assert payload["estimated_ballast_kg"] == 136_000
     code = str(payload["code"])
@@ -258,7 +258,7 @@ def plan_and_start_job(db: Path, capsys: pytest.CaptureFixture[str]) -> str:
         "--by",
         "SM01",
         "--at",
-        "2026-09-03T10:00",
+        "2024-09-03T10:00",
     )
     assert payload["status"] == "approved"
     payload = call(
@@ -279,9 +279,9 @@ def plan_and_start_job(db: Path, capsys: pytest.CaptureFixture[str]) -> str:
         "--by",
         "SE01",
         "--measured",
-        "2026-09-20T09:00",
+        "2024-09-20T09:00",
         "--at",
-        "2026-09-20T09:00",
+        "2024-09-20T09:00",
     )
     assert payload["within_tolerance"] is False
     payload = call(
@@ -294,7 +294,7 @@ def plan_and_start_job(db: Path, capsys: pytest.CaptureFixture[str]) -> str:
         "--by",
         "SE01",
         "--at",
-        "2026-10-03T06:30",
+        "2024-10-03T06:30",
     )
     assert payload["status"] == "in_progress"
     return code
@@ -316,7 +316,7 @@ def test_cli_source_pile_delivery_flow(
         "show",
         "ALP1",
         "--at",
-        "2026-09-02T11:00",
+        "2024-09-02T11:00",
     )
     assert payload["balance_kg"] == 160_000
     assert payload["balance"] == "160.0t"
@@ -367,9 +367,9 @@ def test_cli_rejected_delivery_and_exit_codes(
         "--by",
         "SH01",
         "--delivered",
-        "2026-09-03T08:00",
+        "2024-09-03T08:00",
         "--at",
-        "2026-09-03T09:00",
+        "2024-09-03T09:00",
     )
     code = payload["code"]
     # Over the contamination limit: a negative answer, exit 1.
@@ -385,7 +385,7 @@ def test_cli_rejected_delivery_and_exit_codes(
             "--by",
             "SH01",
             "--at",
-            "2026-09-03T10:00",
+            "2024-09-03T10:00",
         )
         == 1
     )
@@ -403,7 +403,7 @@ def test_cli_rejected_delivery_and_exit_codes(
         "--reason",
         "soil through the load",
         "--at",
-        "2026-09-03T10:00",
+        "2024-09-03T10:00",
     )
     assert payload["status"] == "rejected"
     # Duplicate weighbridge ticket: conflict, exit 1.
@@ -429,7 +429,7 @@ def test_cli_rejected_delivery_and_exit_codes(
             "--by",
             "SH01",
             "--at",
-            "2026-09-03T11:00",
+            "2024-09-03T11:00",
         )
         == 1
     )
@@ -496,7 +496,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-03T07:00",
+        "2024-10-03T07:00",
     )
     assert payload["outstanding_kg"] == 130_000
     payload = call(
@@ -512,13 +512,13 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-03T08:00",
+        "2024-10-03T08:00",
     )
     assert payload["spoil_outstanding_kg"] == 100_000
     for ticket, tonnes, cost, when in (
-        ("WTN-1", "40", "400.00", "2026-10-03T12:00"),
-        ("WTN-2", "40", "400.00", "2026-10-04T08:00"),
-        ("WTN-3", "19", "190.00", "2026-10-04T09:00"),
+        ("WTN-1", "40", "400.00", "2024-10-03T12:00"),
+        ("WTN-2", "40", "400.00", "2024-10-04T08:00"),
+        ("WTN-3", "19", "190.00", "2024-10-04T09:00"),
     ):
         payload = call(
             db,
@@ -555,7 +555,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-03T09:00",
+        "2024-10-03T09:00",
     )
     assert payload["sleepers_outstanding"] == 160
     payload = call(
@@ -571,7 +571,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-04T09:30",
+        "2024-10-04T09:30",
     )
     assert payload["sleepers_installed"] == 150
     call(
@@ -587,7 +587,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-04T10:00",
+        "2024-10-04T10:00",
     )
     payload = call(
         db,
@@ -602,7 +602,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-04T10:30",
+        "2024-10-04T10:30",
     )
     assert payload["placed_kg"] == 125_000
     assert payload["placed_value_cents"] == 250_000
@@ -619,7 +619,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SH01",
         "--at",
-        "2026-10-04T11:00",
+        "2024-10-04T11:00",
     )
     for hour, lift in (("14", "30"), ("16", "15")):
         payload = call(
@@ -639,7 +639,7 @@ def test_cli_full_renewal_to_completion(
             "--lift-mm",
             lift,
             "--at",
-            f"2026-10-04T{hour}:00",
+            f"2024-10-04T{hour}:00",
         )
     assert payload["pass_number"] == 2
     payload = call(
@@ -660,9 +660,9 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SE01",
         "--measured",
-        "2026-10-04T17:00",
+        "2024-10-04T17:00",
         "--at",
-        "2026-10-04T17:00",
+        "2024-10-04T17:00",
     )
     assert payload["within_tolerance"] is True
     payload = call(
@@ -681,11 +681,11 @@ def test_cli_full_renewal_to_completion(
         "--supplier",
         "PlantCo",
         "--incurred",
-        "2026-10-04",
+        "2024-10-04",
         "--by",
         "SH01",
         "--at",
-        "2026-10-04T17:30",
+        "2024-10-04T17:30",
     )
     assert payload["job_total_cost_cents"] == 1_124_000
     payload = call(
@@ -696,7 +696,7 @@ def test_cli_full_renewal_to_completion(
         "show",
         job,
         "--at",
-        "2026-10-04T18:00",
+        "2024-10-04T18:00",
     )
     assert payload["ready_to_complete"] is True
     assert payload["total_cost"] == "$11,240.00"
@@ -712,7 +712,7 @@ def test_cli_full_renewal_to_completion(
             "--by",
             "SE01",
             "--at",
-            "2026-10-04T18:00",
+            "2024-10-04T18:00",
         )
         == 1
     )
@@ -727,7 +727,7 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SM02",
         "--at",
-        "2026-10-04T18:00",
+        "2024-10-04T18:00",
     )
     assert payload["status"] == "completed"
     payload = call(
@@ -743,9 +743,9 @@ def test_cli_full_renewal_to_completion(
         "--by",
         "SE01",
         "--measured",
-        "2026-10-20T09:00",
+        "2024-10-20T09:00",
         "--at",
-        "2026-10-20T09:00",
+        "2024-10-20T09:00",
     )
     assert payload["warning"] is False
     payload = call(
@@ -755,7 +755,7 @@ def test_cli_full_renewal_to_completion(
         "section-history",
         "S1",
         "--at",
-        "2026-10-21T09:00",
+        "2024-10-21T09:00",
     )
     assert payload["renewed_metres"] == 100
     assert payload["last_renewal_job"] == job
@@ -785,7 +785,7 @@ def test_cli_stocktake_freeze_and_reports(
         "--findings",
         "pile slumped",
         "--at",
-        "2026-09-05T09:00",
+        "2024-09-05T09:00",
     )
     assert payload["status"] == "open"
     assert payload["discrepancy_kg"] == -10_000
@@ -798,10 +798,10 @@ def test_cli_stocktake_freeze_and_reports(
         "show",
         "ALP1",
         "--at",
-        "2026-09-05T10:00",
+        "2024-09-05T10:00",
     )
     assert payload["frozen"] is True
-    payload = call(db, capsys, "ballast", "due", "--at", "2026-09-05T10:00")
+    payload = call(db, capsys, "ballast", "due", "--at", "2024-09-05T10:00")
     kinds = {item["kind"] for item in payload["items"]}
     assert "stockpile_frozen" in kinds
     payload = call(
@@ -816,7 +816,7 @@ def test_cli_stocktake_freeze_and_reports(
         "--by",
         "SM01",
         "--at",
-        "2026-09-05T12:00",
+        "2024-09-05T12:00",
     )
     assert payload["status"] == "resolved"
     payload = call(
@@ -827,7 +827,7 @@ def test_cli_stocktake_freeze_and_reports(
         "show",
         "ALP1",
         "--at",
-        "2026-09-05T13:00",
+        "2024-09-05T13:00",
     )
     assert payload["balance_kg"] == 150_000
     assert payload["frozen"] is False
@@ -843,9 +843,9 @@ def test_cli_stocktake_freeze_and_reports(
     )
     assert payload["count"] == 1
     assert payload["ballast_movements"][0]["pile_delta"] == -10_000
-    payload = call(db, capsys, "ballast", "low-stock", "--at", "2026-09-05T13:00")
+    payload = call(db, capsys, "ballast", "low-stock", "--at", "2024-09-05T13:00")
     assert payload["count"] == 0
-    payload = call(db, capsys, "ballast", "report", "--at", "2026-09-05T13:00")
+    payload = call(db, capsys, "ballast", "report", "--at", "2024-09-05T13:00")
     assert payload["total_stock_kg"] == 150_000
     assert payload["deliveries"]["accepted"] == 4
     assert payload["sleepers_in_store"] == 200
@@ -880,7 +880,7 @@ def test_cli_transfer_condemn_and_scrap(
         "--min-stock-tonnes",
         "10",
         "--at",
-        "2026-09-05T09:00",
+        "2024-09-05T09:00",
     )
     payload = call(
         db,
@@ -898,7 +898,7 @@ def test_cli_transfer_condemn_and_scrap(
         "--reason",
         "stage for Bexhill",
         "--at",
-        "2026-09-05T10:00",
+        "2024-09-05T10:00",
     )
     assert payload["to_stockpile"]["balance_kg"] == 30_000
     assert payload["value_cents"] == 60_000
@@ -915,7 +915,7 @@ def test_cli_transfer_condemn_and_scrap(
         "--by",
         "SE01",
         "--at",
-        "2026-09-05T11:00",
+        "2024-09-05T11:00",
     )
     assert payload["balance_kg"] == 25_000
     assert payload["condemned_kg"] == 5000
@@ -933,7 +933,7 @@ def test_cli_transfer_condemn_and_scrap(
         "--by",
         "SH01",
         "--at",
-        "2026-09-05T12:00",
+        "2024-09-05T12:00",
     )
     assert payload["in_store"] == 195
     payload = call(
@@ -948,7 +948,7 @@ def test_cli_transfer_condemn_and_scrap(
         "--by",
         "SM01",
         "--at",
-        "2026-09-06T09:00",
+        "2024-09-06T09:00",
     )
     assert payload["status"] == "suspended"
     # Booking against a suspended source is a negative answer.
@@ -974,7 +974,7 @@ def test_cli_transfer_condemn_and_scrap(
             "--by",
             "SH01",
             "--at",
-            "2026-09-06T10:00",
+            "2024-09-06T10:00",
         )
         == 1
     )
@@ -1009,9 +1009,9 @@ def test_cli_job_planning_validation(
             "--depth-mm",
             "250",
             "--possession-start",
-            "2026-10-03T06:00",
+            "2024-10-03T06:00",
             "--possession-end",
-            "2026-10-05T18:00",
+            "2024-10-05T18:00",
             "--supervisor",
             "SE01",
             "--ballast-tonnes",
@@ -1021,7 +1021,7 @@ def test_cli_job_planning_validation(
             "--budget",
             "12000.00",
             "--at",
-            "2026-09-03T09:00",
+            "2024-09-03T09:00",
         )
         == 2
     )
@@ -1043,7 +1043,7 @@ def test_cli_job_planning_validation(
             "--by",
             "SE01",
             "--at",
-            "2026-10-04T17:00",
+            "2024-10-04T17:00",
         )
         == 2
     )

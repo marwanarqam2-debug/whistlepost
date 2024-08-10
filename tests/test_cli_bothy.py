@@ -53,9 +53,9 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "ALP-BTH/B1",
             "V1",
             "--check-in",
-            "2026-04-10",
+            "2024-04-10",
             "--check-out",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -72,35 +72,35 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "ALP-BTH/B1",
             "V2",
             "--check-in",
-            "2026-04-11",
+            "2024-04-11",
             "--check-out",
-            "2026-04-13",
+            "2024-04-13",
         )
         == 1
     )
     capsys.readouterr()
     # No deposit, no key: check-in is refused, exit 1.
-    assert run(db, *actor, "bothy", "check-in", booking, "--on", "2026-04-10") == 1
+    assert run(db, *actor, "bothy", "check-in", booking, "--on", "2024-04-10") == 1
     capsys.readouterr()
     assert (
-        run(db, "--json", *actor, "bothy", "deposit", booking, "--on", "2026-04-08")
+        run(db, "--json", *actor, "bothy", "deposit", booking, "--on", "2024-04-08")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
-    assert payload["deposit_paid_on"] == "2026-04-08"
+    assert payload["deposit_paid_on"] == "2024-04-08"
     assert (
-        run(db, "--json", *actor, "bothy", "check-in", booking, "--on", "2026-04-10")
+        run(db, "--json", *actor, "bothy", "check-in", booking, "--on", "2024-04-10")
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "checked_in"
-    assert payload["key_issued_on"] == "2026-04-10"
-    assert run(db, "--json", "bothy", "occupancy", "--on", "2026-04-10") == 0
+    assert payload["key_issued_on"] == "2024-04-10"
+    assert run(db, "--json", "bothy", "occupancy", "--on", "2024-04-10") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["total_in_house"] == 1
     assert payload["rooms"][0]["guests"][0]["person"] == "V1"
     # Checkout waits for the key.
-    assert run(db, *actor, "bothy", "check-out", booking, "--on", "2026-04-12") == 1
+    assert run(db, *actor, "bothy", "check-out", booking, "--on", "2024-04-12") == 1
     capsys.readouterr()
     assert (
         run(
@@ -116,7 +116,7 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "--deduction-reason",
             "broken mug",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -137,7 +137,7 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "--cleaner",
             "Warden",
             "--on",
-            "2026-04-12",
+            "2024-04-12",
         )
         == 0
     )
@@ -166,15 +166,15 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "ALP-BTH/B2",
             "V2",
             "--check-in",
-            "2026-04-17",
+            "2024-04-17",
             "--check-out",
-            "2026-04-18",
+            "2024-04-18",
         )
         == 0
     )
     second = json.loads(capsys.readouterr().out)["code"]
     assert (
-        run(db, "--json", *actor, "bothy", "cancel", second, "--on", "2026-04-15") == 0
+        run(db, "--json", *actor, "bothy", "cancel", second, "--on", "2024-04-15") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "cancelled"
@@ -188,15 +188,15 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "ALP-BTH/B2",
             "V2",
             "--check-in",
-            "2026-04-17",
+            "2024-04-17",
             "--check-out",
-            "2026-04-18",
+            "2024-04-18",
         )
         == 0
     )
     second = json.loads(capsys.readouterr().out)["code"]
     assert (
-        run(db, "--json", *actor, "bothy", "no-show", second, "--on", "2026-04-17") == 0
+        run(db, "--json", *actor, "bothy", "no-show", second, "--on", "2024-04-17") == 0
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "no_show"
@@ -230,9 +230,9 @@ def test_bothy_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
             "bothy",
             "report",
             "--from",
-            "2026-04-01",
+            "2024-04-01",
             "--to",
-            "2026-04-30",
+            "2024-04-30",
         )
         == 0
     )

@@ -7,7 +7,7 @@ from whistlepost import crew, ppe
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 1, 5)
+ON = date(2024, 1, 5)
 
 
 def setup_kit(store: Store) -> None:
@@ -93,7 +93,7 @@ def test_issue_inspect_replace_return(store: Store) -> None:
     )
     assert issue["code"] == "PPE0001"
     assert issue["expires_on"] == "2028-01-05"
-    assert issue["next_inspection_on"] == "2026-07-05"
+    assert issue["next_inspection_on"] == "2024-07-05"
     assert ppe.show_item(store, "HIVIS")["stock"]["M"] == 2
     with pytest.raises(ConflictError, match="already holds"):
         ppe.issue_item(
@@ -109,15 +109,15 @@ def test_issue_inspect_replace_return(store: Store) -> None:
         "PPE0001",
         inspector_ref="SM01",
         passed=True,
-        on=date(2026, 6, 1),
+        on=date(2024, 6, 1),
     )
-    assert view["next_inspection_on"] == "2026-12-01"
+    assert view["next_inspection_on"] == "2024-12-01"
     assert view["inspections"] == 1
     # Overdue once the next inspection date passes.
-    due = ppe.due_list(store, on=date(2026, 12, 2))
+    due = ppe.due_list(store, on=date(2024, 12, 2))
     assert [i["code"] for i in due["inspection_overdue"]] == ["PPE0001"]
     replaced = ppe.replace_item(
-        store, ACTOR, "PPE0001", reason="worn", on=date(2026, 12, 3)
+        store, ACTOR, "PPE0001", reason="worn", on=date(2024, 12, 3)
     )
     assert replaced["code"] == "PPE0002"
     assert replaced["replaces"] == 1
@@ -125,7 +125,7 @@ def test_issue_inspect_replace_return(store: Store) -> None:
     # The worn vest did not go back into stock.
     assert ppe.show_item(store, "HIVIS")["stock"]["M"] == 1
     returned = ppe.return_item(
-        store, ACTOR, "PPE0002", condition="good", on=date(2027, 1, 10)
+        store, ACTOR, "PPE0002", condition="good", on=date(2025, 1, 10)
     )
     assert returned["status"] == "returned"
     assert ppe.show_item(store, "HIVIS")["stock"]["M"] == 2
@@ -140,7 +140,7 @@ def test_failed_inspection_condemns_and_lost(store: Store) -> None:
         "PPE0001",
         inspector_ref="SM01",
         passed=False,
-        on=date(2026, 2, 1),
+        on=date(2024, 2, 1),
         note="Reflective bands peeling",
     )
     assert view["status"] == "condemned"
@@ -158,9 +158,9 @@ def test_failed_inspection_condemns_and_lost(store: Store) -> None:
             passed=True,
             on=ON,
         )
-    lost = ppe.report_lost(store, ACTOR, jacket["code"], on=date(2026, 3, 1))
+    lost = ppe.report_lost(store, ACTOR, jacket["code"], on=date(2024, 3, 1))
     assert lost["status"] == "lost"
-    report = ppe.report(store, on=date(2026, 3, 2))
+    report = ppe.report(store, on=date(2024, 3, 2))
     assert report["write_offs"]["condemned"]["cents"] == 1_500
     assert report["write_offs"]["lost"]["cents"] == 6_000
     assert report["issued_out"] == 0

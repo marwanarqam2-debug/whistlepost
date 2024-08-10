@@ -9,8 +9,8 @@ from whistlepost import billing, crew, events, groups, tickets, trains, weather
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-OPEN = date(2026, 5, 1)
-CLOSE = date(2026, 6, 5)
+OPEN = date(2024, 5, 1)
+CLOSE = date(2024, 6, 5)
 
 
 def setup_event(store: Store, *, roster: bool = True, confirm: bool = True) -> dict:
@@ -123,7 +123,7 @@ def test_publish_checks_crew_and_invoices_fee(line_store: Store) -> None:
     fee = view["invoices"][0]
     assert fee["source_type"] == "event_fee"
     assert fee["total_cents"] == 50000
-    assert fee["due_on"] == "2026-05-15"
+    assert fee["due_on"] == "2024-05-15"
 
 
 def test_publish_blocked_by_weather_closure(line_store: Store) -> None:
@@ -160,7 +160,7 @@ def test_event_sales_capacity_and_channel_exclusivity(line_store: Store) -> None
             "EVT0001",
             customer_name="Early",
             party_size=2,
-            on=date(2026, 4, 30),
+            on=date(2024, 4, 30),
         )
     booking = events.book_event(
         line_store, ACTOR, "EVT0001", customer_name="The Patels", party_size=4, on=OPEN
@@ -234,7 +234,7 @@ def test_event_booking_refunds_checkin_and_completion(line_store: Store) -> None
         line_store, ACTOR, other["reference"], "paid", on=OPEN
     )
     cancelled = events.set_event_booking_status(
-        line_store, ACTOR, other["reference"], "cancelled", on=date(2026, 5, 30)
+        line_store, ACTOR, other["reference"], "cancelled", on=date(2024, 5, 30)
     )
     assert cancelled["refund_cents"] == 2500  # half at 7 days' notice
     events.close_event(line_store, ACTOR, "EVT0001")
@@ -242,7 +242,7 @@ def test_event_booking_refunds_checkin_and_completion(line_store: Store) -> None
         events.complete_event(line_store, ACTOR, "EVT0001", on=ON)
     fee = view["invoices"][0]
     billing.pay_invoice(
-        line_store, ACTOR, fee["code"], amount_cents=50000, on=date(2026, 5, 10)
+        line_store, ACTOR, fee["code"], amount_cents=50000, on=date(2024, 5, 10)
     )
     assert events.complete_event(line_store, ACTOR, "EVT0001", on=ON)["status"] == (
         "completed"
@@ -269,7 +269,7 @@ def test_cancel_event_refunds_tickets_and_settles_fee(line_store: Store) -> None
     )
     # 16 days' notice: half the organiser fee retained, tickets in full.
     view = events.cancel_event(
-        line_store, ACTOR, "EVT0001", on=date(2026, 5, 21), reason="loco failed"
+        line_store, ACTOR, "EVT0001", on=date(2024, 5, 21), reason="loco failed"
     )
     assert view["status"] == "cancelled"
     assert view["ticket_refunds_cents"] == 10000

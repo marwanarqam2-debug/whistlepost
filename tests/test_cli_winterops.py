@@ -75,9 +75,9 @@ def setup_line(db: Path) -> None:
                 code,
                 role,
                 "--assessed",
-                "2026-01-01",
+                "2024-01-01",
                 "--expires",
-                "2027-06-01",
+                "2025-06-01",
             )
             == 0
         )
@@ -101,9 +101,9 @@ def setup_line(db: Path) -> None:
             "--tractive-effort-kn",
             "120",
             "--exam-due",
-            "2027-12-01",
+            "2025-12-01",
             "--boiler-cert",
-            "2027-12-01",
+            "2025-12-01",
         )
         == 0
     )
@@ -128,11 +128,11 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--max-depth",
         "400",
         "--exam-due",
-        "2026-10-20",
+        "2024-10-20",
         "--locomotive",
         "7820",
         "--at",
-        "2026-10-01T09:00",
+        "2024-10-01T09:00",
     )
     assert payload["status"] == "maintenance"
     payload = call(
@@ -148,11 +148,11 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--blade-wear",
         "12",
         "--next-due",
-        "2027-10-01",
+        "2025-10-01",
         "--cost",
         "150.00",
         "--at",
-        "2026-10-02T09:00",
+        "2024-10-02T09:00",
     )
     assert payload["fit"] is True
     call(
@@ -167,9 +167,9 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--points",
         "No 3 points",
         "--on",
-        "2025-09-01",
+        "2023-09-01",
         "--at",
-        "2026-10-01T10:00",
+        "2024-10-01T10:00",
     )
     call(
         db,
@@ -203,7 +203,7 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--capacity",
         "5000",
         "--at",
-        "2026-10-01T11:00",
+        "2024-10-01T11:00",
     )
     assert payload["low_stock"] is True
     payload = call(
@@ -222,7 +222,7 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--reason",
         "season delivery",
         "--at",
-        "2026-10-04T09:00",
+        "2024-10-04T09:00",
     )
     assert payload["balance"] == 2000
     payload = call(
@@ -232,17 +232,17 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "plan",
         "add",
         "W2627",
-        "2026/27 winter",
+        "2024/27 winter",
         "--starts",
-        "2026-11-01",
+        "2024-11-01",
         "--ends",
-        "2027-03-31",
+        "2025-03-31",
         "--coordinator",
         "SM01",
         "--budget",
         "5000.00",
         "--at",
-        "2026-10-05T09:00",
+        "2024-10-05T09:00",
     )
     assert payload["status"] == "draft"
     assert payload["ready"] is False
@@ -266,9 +266,9 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--owner",
             owner,
             "--due",
-            "2026-10-31",
+            "2024-10-31",
             "--at",
-            "2026-10-05T10:00",
+            "2024-10-05T10:00",
         )
     for index in range(1, 5):
         call(
@@ -286,7 +286,7 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--cost",
             "10.00",
             "--at",
-            "2026-10-20T09:00",
+            "2024-10-20T09:00",
         )
     payload = call(
         db,
@@ -299,7 +299,7 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--by",
         "SM01",
         "--at",
-        "2026-10-21T09:00",
+        "2024-10-21T09:00",
     )
     assert payload["ready"] is True
     payload = call(
@@ -313,7 +313,7 @@ def setup_winter(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "--by",
         "SM01",
         "--at",
-        "2026-11-01T09:00",
+        "2024-11-01T09:00",
     )
     assert payload["status"] == "active"
 
@@ -335,9 +335,9 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--source",
         "Met Office",
         "--valid-from",
-        "2026-12-11T00:00",
+        "2024-12-11T00:00",
         "--valid-to",
-        "2026-12-13T00:00",
+        "2024-12-13T00:00",
         "--min-temp-x10",
         "-60",
         "--snow",
@@ -351,7 +351,7 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "SG01",
         "--at",
-        "2026-12-10T18:00",
+        "2024-12-10T18:00",
     )
     assert payload["code"] == "WFC0001"
     assert payload["triggered"] is True
@@ -372,11 +372,11 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--coordinator",
         "SM01",
         "--starts",
-        "2026-12-11T06:00",
+        "2024-12-11T06:00",
         "--ends",
-        "2026-12-11T22:00",
+        "2024-12-11T22:00",
         "--at",
-        "2026-12-10T19:00",
+        "2024-12-10T19:00",
     )
     assert payload["code"] == "WSTB0001"
     for person, role in (("DR01", "driver"), ("GD01", "guard"), ("SG01", "signalman")):
@@ -403,7 +403,7 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             person,
             "confirmed",
             "--at",
-            "2026-12-10T20:00",
+            "2024-12-10T20:00",
         )
     assert payload["status"] == "confirmed"
     assert payload["crew_confirmed"] == 3
@@ -424,7 +424,7 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "SG01",
         "--at",
-        "2026-12-11T08:00",
+        "2024-12-11T08:00",
     )
     assert payload["code"] == "WSNW0001"
     payload = call(
@@ -434,7 +434,7 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "section-status",
         "S1",
         "--at",
-        "2026-12-11T08:30",
+        "2024-12-11T08:30",
     )
     assert payload["verdict"] == "suspend_recommended"
 
@@ -452,7 +452,7 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "SM01",
         "--at",
-        "2026-12-11T08:30",
+        "2024-12-11T08:30",
     )
     assert payload["code"] == "WSUS0001"
     assert payload["depth_mm"] == 260
@@ -472,17 +472,17 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--guard",
         "GD01",
         "--planned",
-        "2026-12-11T09:00",
+        "2024-12-11T09:00",
         "--plan",
         "W2627",
         "--standby",
         "WSTB0001",
         "--at",
-        "2026-12-11T08:45",
+        "2024-12-11T08:45",
     )
     assert payload["code"] == "WRUN0001"
     assert payload["depth_before_mm"] == 260
-    call(db, capsys, "winter", "run", "start", "WRUN0001", "--at", "2026-12-11T09:00")
+    call(db, capsys, "winter", "run", "start", "WRUN0001", "--at", "2024-12-11T09:00")
     payload = call(
         db,
         capsys,
@@ -503,7 +503,7 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "DR01",
         "--at",
-        "2026-12-11T11:00",
+        "2024-12-11T11:00",
     )
     assert payload["cleared_mm"] == 200
     assert payload["distance_m"] == 19200
@@ -522,13 +522,13 @@ def test_winter_storm_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--speed-limit",
         "25",
         "--at",
-        "2026-12-11T12:00",
+        "2024-12-11T12:00",
     )
     assert payload["status"] == "reopened"
     assert payload["reopen_depth_mm"] == 60
     assert payload["suspended_minutes"] == 210
 
-    payload = call(db, capsys, "winter", "report", "--at", "2026-12-11T12:30")
+    payload = call(db, capsys, "winter", "report", "--at", "2024-12-11T12:30")
     assert payload["completed_clearance_runs"] == 1
     assert payload["total_passes"] == 3
     verdicts = {s["section"]: s["verdict"] for s in payload["sections"]}
@@ -577,7 +577,7 @@ def test_winter_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--section",
             "S1",
             "--at",
-            "2026-12-11T07:00",
+            "2024-12-11T07:00",
         )
         == 1
     )
@@ -595,7 +595,7 @@ def test_winter_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "--by",
         "SG01",
         "--at",
-        "2026-12-11T08:00",
+        "2024-12-11T08:00",
     )
     assert (
         run(
@@ -610,7 +610,7 @@ def test_winter_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--by",
             "SM01",
             "--at",
-            "2026-12-11T08:30",
+            "2024-12-11T08:30",
         )
         == 1
     )
@@ -660,7 +660,7 @@ def test_winter_heater_water_ice_flow(
         "--findings",
         "No current draw",
         "--at",
-        "2026-12-11T06:00",
+        "2024-12-11T06:00",
     )
     assert payload["status"] == "faulty"
     assert payload["fault"] == "WHFT0001"
@@ -674,7 +674,7 @@ def test_winter_heater_water_ice_flow(
         "--by",
         "SG01",
         "--at",
-        "2026-12-11T07:00",
+        "2024-12-11T07:00",
     )
     assert payload["manual_clearings"] == 1
     payload = call(
@@ -691,7 +691,7 @@ def test_winter_heater_water_ice_flow(
         "--cost",
         "225.00",
         "--at",
-        "2026-12-11T10:00",
+        "2024-12-11T10:00",
     )
     assert payload["status"] == "repaired"
     assert payload["cost"] == "$225.00"
@@ -707,7 +707,7 @@ def test_winter_heater_water_ice_flow(
         "--temp-x10",
         "-85",
         "--at",
-        "2026-12-11T06:30",
+        "2024-12-11T06:30",
     )
     assert payload["code"] == "WFRZ0001"
     assert payload["temp"] == "-8.5C"
@@ -724,7 +724,7 @@ def test_winter_heater_water_ice_flow(
         "--thaw-method",
         "steam_lance",
         "--at",
-        "2026-12-11T08:00",
+        "2024-12-11T08:00",
     )
     payload = call(
         db,
@@ -741,7 +741,7 @@ def test_winter_heater_water_ice_flow(
         "--cost",
         "75.00",
         "--at",
-        "2026-12-11T11:00",
+        "2024-12-11T11:00",
     )
     assert payload["status"] == "restored"
     payload = call(
@@ -766,7 +766,7 @@ def test_winter_heater_water_ice_flow(
         "--by",
         "SE01",
         "--at",
-        "2026-12-11T07:30",
+        "2024-12-11T07:30",
     )
     assert payload["code"] == "WICE0001"
     payload = call(db, capsys, "winter", "ice", "list", "--open")
@@ -783,7 +783,7 @@ def test_winter_heater_water_ice_flow(
         "--cost",
         "120.00",
         "--at",
-        "2026-12-11T12:00",
+        "2024-12-11T12:00",
     )
     assert payload["status"] == "cleared"
     payload = call(
@@ -792,9 +792,9 @@ def test_winter_heater_water_ice_flow(
         "winter",
         "costs",
         "--from",
-        "2026-12-11T00:00",
+        "2024-12-11T00:00",
         "--to",
-        "2026-12-12T00:00",
+        "2024-12-12T00:00",
     )
     assert payload["heater_repairs_cents"] == 22_500
     assert payload["freeze_thaws_cents"] == 7_500
@@ -822,11 +822,11 @@ def test_winter_review_and_due(
         "--chair",
         "SM01",
         "--event-from",
-        "2026-12-11T00:00",
+        "2024-12-11T00:00",
         "--event-to",
-        "2026-12-12T00:00",
+        "2024-12-12T00:00",
         "--at",
-        "2026-12-13T09:00",
+        "2024-12-13T09:00",
     )
     assert payload["code"] == "WREV0001"
     payload = call(
@@ -841,9 +841,9 @@ def test_winter_review_and_due(
         "--owner",
         "FT01",
         "--due",
-        "2027-01-31",
+        "2025-01-31",
         "--at",
-        "2026-12-13T10:00",
+        "2024-12-13T10:00",
     )
     assert payload["actions_open"] == 1
     payload = call(
@@ -858,10 +858,10 @@ def test_winter_review_and_due(
         "--findings",
         "Standby worked well.",
         "--at",
-        "2026-12-13T11:00",
+        "2024-12-13T11:00",
     )
     assert payload["status"] == "finalised"
-    payload = call(db, capsys, "winter", "due", "--at", "2026-12-14T09:00")
+    payload = call(db, capsys, "winter", "due", "--at", "2024-12-14T09:00")
     kinds = {d["kind"] for d in payload["due"]}
     assert "review_action" in kinds
     payload = call(
@@ -876,9 +876,9 @@ def test_winter_review_and_due(
         "--completion",
         "Lagging fitted",
         "--at",
-        "2027-01-20T09:00",
+        "2025-01-20T09:00",
     )
     assert payload["actions_open"] == 0
     # Plain (non-JSON) output also answers.
-    assert run(db, *ACTOR, "winter", "report", "--at", "2026-12-14T09:00") == 0
+    assert run(db, *ACTOR, "winter", "report", "--at", "2024-12-14T09:00") == 0
     assert capsys.readouterr().out.strip()

@@ -44,7 +44,7 @@ def test_parking_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "ALP-P",
             "AB12CDE",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
             "--at",
             "09:00",
         )
@@ -52,7 +52,7 @@ def test_parking_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["code"] == "STY0001"
-    assert run(db, "--json", "parking", "occupancy", "ALP-P", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "parking", "occupancy", "ALP-P", "--on", "2024-06-06") == 0
     payload = json.loads(capsys.readouterr().out)
     standard = [b for b in payload["bays"] if b["bay_kind"] == "standard"][0]
     assert standard["taken"] == 1
@@ -68,9 +68,9 @@ def test_parking_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
             "parking",
             "report",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )

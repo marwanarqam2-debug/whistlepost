@@ -51,7 +51,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "KS2-STEAM",
             "Alport Primary",
             "--visit-on",
-            "2026-07-10",
+            "2024-07-10",
             "--pupils",
             "24",
             "--adults",
@@ -59,12 +59,12 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--lead-teacher",
             "Ms Hart",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "education", "show", "EDU0001", "--on", "2026-06-01") == 0
+    assert run(db, "--json", "education", "show", "EDU0001", "--on", "2024-06-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["fee_cents"] == 15_600
     assert payload["deposit_due_cents"] == 3900
@@ -80,7 +80,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "EDU0001",
             "provisional",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -95,7 +95,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "EDU0001",
             "confirmed",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -106,11 +106,11 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "risk",
             "EDU0001",
             "--sent",
-            "2026-06-02",
+            "2024-06-02",
             "--ack",
-            "2026-06-05",
+            "2024-06-05",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "education",
@@ -119,7 +119,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--person",
             "EDU01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "education",
@@ -136,7 +136,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--facilitator",
             "FAC01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "education",
@@ -155,7 +155,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--room-capacity",
             "40",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "education",
@@ -170,7 +170,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reference",
             "DEP-1",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -185,7 +185,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "EDU0001",
             "confirmed",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -207,7 +207,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "117.00",
             "--on",
-            "2026-07-10",
+            "2024-07-10",
         )
         == 0
     )
@@ -222,7 +222,7 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "EDU0001",
             "completed",
             "--on",
-            "2026-07-10",
+            "2024-07-10",
         )
         == 0
     )
@@ -243,12 +243,12 @@ def test_education_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--notes",
             "signal box was the highlight",
             "--on",
-            "2026-07-10",
+            "2024-07-10",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "education", "report", "--on", "2026-06-01") == 0
+    assert run(db, "--json", "education", "report", "--on", "2024-06-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["pupils_reached"] == 24
     assert payload["collected_cents"] == 15_600
@@ -287,13 +287,13 @@ def test_education_cli_cancellation_and_errors(
             "EY-SENSES",
             "Little Acorns",
             "--visit-on",
-            "2026-07-10",
+            "2024-07-10",
             "--pupils",
             "12",
             "--adults",
             "3",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "education",
@@ -304,7 +304,7 @@ def test_education_cli_cancellation_and_errors(
             "--amount",
             "12.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -342,7 +342,7 @@ def test_education_cli_cancellation_and_errors(
             "--reason",
             "nursery closed",
             "--on",
-            "2026-06-20",
+            "2024-06-20",
         )
         == 0
     )
@@ -364,11 +364,11 @@ def test_education_cli_cancellation_and_errors(
             "--reason",
             "please",
             "--on",
-            "2026-06-21",
+            "2024-06-21",
         )
         == 1
     )
     capsys.readouterr()
-    assert run(db, "--json", "education", "due", "--on", "2026-06-21") == 0
+    assert run(db, "--json", "education", "due", "--on", "2024-06-21") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["refunds_due"] == []

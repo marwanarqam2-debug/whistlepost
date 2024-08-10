@@ -7,16 +7,16 @@ from whistlepost import crew, uniforms
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def setup_people(store: Store) -> None:
     people = (
-        ("GD01", "Gwen Guard", "guard", date(2027, 1, 1)),
-        ("DR01", "Dan Driver", "driver", date(2027, 1, 1)),
-        ("SM01", "Sue Stationmaster", "station_master", date(2027, 1, 1)),
-        ("SG01", "Sid Signalman", "signalman", date(2027, 1, 1)),
-        ("EX01", "Ed Expired", "guard", date(2026, 5, 31)),
+        ("GD01", "Gwen Guard", "guard", date(2025, 1, 1)),
+        ("DR01", "Dan Driver", "driver", date(2025, 1, 1)),
+        ("SM01", "Sue Stationmaster", "station_master", date(2025, 1, 1)),
+        ("SG01", "Sid Signalman", "signalman", date(2025, 1, 1)),
+        ("EX01", "Ed Expired", "guard", date(2024, 5, 31)),
     )
     for code, name, role, expires in people:
         crew.add_person(store, ACTOR, code=code, name=name)
@@ -25,7 +25,7 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
+            assessed_on=date(2024, 1, 1),
             expires_on=expires,
         )
     crew.add_person(store, ACTOR, code="NV01", name="Nia Volunteer")
@@ -163,7 +163,7 @@ def test_issue_role_rules(store: Store) -> None:
     view = uniforms.issue(store, ACTOR, "UNIF0001", "GD01", on=ON)
     assert view["code"] == "UNIS0001"
     assert view["deposit_due_cents"] == 6000
-    assert view["due_back_on"] == "2027-05-31"
+    assert view["due_back_on"] == "2025-05-31"
     assert view["condition_out"] == "good"
     # One jacket per person; a second size is an exchange.
     with pytest.raises(ConflictError, match="already holds UNIS0001"):
@@ -174,7 +174,7 @@ def test_issue_role_rules(store: Store) -> None:
     with pytest.raises(ConflictError, match="holds none of the roles"):
         uniforms.issue(store, ACTOR, "UNIF0004", "GD01", on=ON)
     # EX01's guard ticket ran out the day before.
-    with pytest.raises(ConflictError, match="expired 2026-05-31"):
+    with pytest.raises(ConflictError, match="expired 2024-05-31"):
         uniforms.issue(store, ACTOR, "UNIF0002", "EX01", on=ON)
     # A tie goes to anyone active, competency or not.
     view = uniforms.issue(store, ACTOR, "UNIF0005", "NV01", on=ON)
@@ -218,27 +218,27 @@ def test_deposit_laundry_and_refund(store: Store) -> None:
     # Back in good order: full refund, and the jacket goes to laundry
     # rather than straight back on the shelf.
     view = uniforms.return_issue(
-        store, ACTOR, "UNIS0001", condition="good", on=date(2026, 6, 10)
+        store, ACTOR, "UNIS0001", condition="good", on=date(2024, 6, 10)
     )
     assert view["status"] == "returned" and view["refund_cents"] == 6000
     assert view["charge_cents"] == 0 and view["days_out"] == 9
     assert view["laundry"] == "LAUN0001"
-    assert view["laundry_ready_on"] == "2026-06-13"
-    garment = uniforms.show_garment(store, "UNIF0001", on=date(2026, 6, 10))
+    assert view["laundry_ready_on"] == "2024-06-13"
+    garment = uniforms.show_garment(store, "UNIF0001", on=date(2024, 6, 10))
     assert garment["in_laundry"] == 1 and garment["available"] == 2
-    with pytest.raises(ConflictError, match="not ready until 2026-06-13"):
-        uniforms.collect_laundry(store, ACTOR, "LAUN0001", on=date(2026, 6, 12))
-    due = uniforms.due_list(store, on=date(2026, 6, 13))
+    with pytest.raises(ConflictError, match="not ready until 2024-06-13"):
+        uniforms.collect_laundry(store, ACTOR, "LAUN0001", on=date(2024, 6, 12))
+    due = uniforms.due_list(store, on=date(2024, 6, 13))
     assert due["laundry_ready"] == ["LAUN0001"]
-    view = uniforms.collect_laundry(store, ACTOR, "LAUN0001", on=date(2026, 6, 13))
+    view = uniforms.collect_laundry(store, ACTOR, "LAUN0001", on=date(2024, 6, 13))
     assert view["status"] == "collected" and view["cost_cents"] == 800
-    garment = uniforms.show_garment(store, "UNIF0001", on=date(2026, 6, 13))
+    garment = uniforms.show_garment(store, "UNIF0001", on=date(2024, 6, 13))
     assert garment["available"] == 3 and garment["in_laundry"] == 0
     with pytest.raises(ConflictError, match="not issued"):
-        uniforms.return_issue(store, ACTOR, "UNIS0001", on=date(2026, 6, 14))
-    show = uniforms.show_issue(store, "UNIS0001", on=date(2026, 6, 14))
+        uniforms.return_issue(store, ACTOR, "UNIS0001", on=date(2024, 6, 14))
+    show = uniforms.show_issue(store, "UNIS0001", on=date(2024, 6, 14))
     assert [p["amount_cents"] for p in show["payment_rows"]] == [2500, 3500]
-    report = uniforms.report(store, on=date(2026, 6, 14))
+    report = uniforms.report(store, on=date(2024, 6, 14))
     assert report["deposits_held_cents"] == 0
     assert report["refunds_cents"] == 6000
     assert report["laundry_cost_cents"] == 800
@@ -252,7 +252,7 @@ def test_damage_loss_and_charges(store: Store) -> None:
     uniforms.issue(store, ACTOR, "UNIF0001", "GD01", on=ON)
     uniforms.pay(store, ACTOR, "UNIS0001", amount_cents=6000, on=ON)
     view = uniforms.return_issue(
-        store, ACTOR, "UNIS0001", condition="damaged", on=date(2026, 6, 10)
+        store, ACTOR, "UNIS0001", condition="damaged", on=date(2024, 6, 10)
     )
     assert view["charge_cents"] == 6000 and view["refund_cents"] == 0
     assert view["laundry"] == "LAUN0001"
@@ -260,7 +260,7 @@ def test_damage_loss_and_charges(store: Store) -> None:
     uniforms.issue(store, ACTOR, "UNIF0003", "GD01", on=ON)
     uniforms.pay(store, ACTOR, "UNIS0002", amount_cents=1000, on=ON)
     view = uniforms.return_issue(
-        store, ACTOR, "UNIS0002", condition="lost", on=date(2026, 6, 10)
+        store, ACTOR, "UNIS0002", condition="lost", on=date(2024, 6, 10)
     )
     assert view["status"] == "lost" and view["charge_cents"] == 3000
     assert view["charge_outstanding_cents"] == 2000 and view["laundry"] is None
@@ -268,9 +268,9 @@ def test_damage_loss_and_charges(store: Store) -> None:
     assert cap["written_off"] == 1 and cap["available"] == 1
     # No more uniform until the charge is settled.
     with pytest.raises(ConflictError, match="owes 2000 cents"):
-        uniforms.issue(store, ACTOR, "UNIF0005", "GD01", on=date(2026, 6, 11))
+        uniforms.issue(store, ACTOR, "UNIF0005", "GD01", on=date(2024, 6, 11))
     view = uniforms.pay(
-        store, ACTOR, "UNIS0002", amount_cents=2000, on=date(2026, 6, 11)
+        store, ACTOR, "UNIS0002", amount_cents=2000, on=date(2024, 6, 11)
     )
     assert view["charge_outstanding_cents"] == 0
     with pytest.raises(ConflictError, match="no charge outstanding"):
@@ -285,7 +285,7 @@ def test_damage_loss_and_charges(store: Store) -> None:
             "UNIS0003",
             condition="damaged",
             charge_cents=12001,
-            on=date(2026, 6, 12),
+            on=date(2024, 6, 12),
         )
     view = uniforms.return_issue(
         store,
@@ -294,7 +294,7 @@ def test_damage_loss_and_charges(store: Store) -> None:
         condition="damaged",
         charge_cents=2000,
         beyond_repair=True,
-        on=date(2026, 6, 12),
+        on=date(2024, 6, 12),
     )
     assert view["refund_cents"] == 3000 and view["laundry"] is None
     jacket = uniforms.show_garment(store, "UNIF0002", on=ON)
@@ -310,7 +310,7 @@ def test_damage_loss_and_charges(store: Store) -> None:
             store, ACTOR, "UNIS0004", condition="good", beyond_repair=True, on=ON
         )
     with pytest.raises(ValidationError, match="before it went out"):
-        uniforms.return_issue(store, ACTOR, "UNIS0004", on=date(2026, 5, 1))
+        uniforms.return_issue(store, ACTOR, "UNIS0004", on=date(2024, 5, 1))
 
 
 def test_exchange_moves_the_deposit(store: Store) -> None:
@@ -361,7 +361,7 @@ def test_exchange_moves_the_deposit(store: Store) -> None:
             "kind": "deposit",
             "amount_cents": 4000,
             "method": "transfer",
-            "paid_on": "2026-06-01",
+            "paid_on": "2024-06-01",
         }
     ]
 
@@ -370,14 +370,14 @@ def test_leaving_overdue_and_report(store: Store) -> None:
     setup_people(store)
     setup_catalogue(store)
     uniforms.issue(
-        store, ACTOR, "UNIF0001", "GD01", due_back_on=date(2026, 6, 20), on=ON
+        store, ACTOR, "UNIF0001", "GD01", due_back_on=date(2024, 6, 20), on=ON
     )
     uniforms.pay(store, ACTOR, "UNIS0001", amount_cents=6000, on=ON)
     uniforms.issue(store, ACTOR, "UNIF0003", "GD01", on=ON)
     uniforms.pay(store, ACTOR, "UNIS0002", amount_cents=1000, on=ON)
     uniforms.issue(store, ACTOR, "UNIF0004", "DR01", on=ON)
     crew.set_person_status(store, ACTOR, "GD01", "left")
-    later = date(2026, 6, 25)
+    later = date(2024, 6, 25)
     due = uniforms.due_list(store, on=later)
     assert due["overdue_returns"] == [
         {
@@ -385,7 +385,7 @@ def test_leaving_overdue_and_report(store: Store) -> None:
             "person": "GD01",
             "garment": "UNIF0001",
             "kind": "jacket",
-            "due_back_on": "2026-06-20",
+            "due_back_on": "2024-06-20",
             "days_overdue": 5,
         }
     ]
@@ -436,12 +436,12 @@ def test_write_off_laundry_send_and_retire(store: Store) -> None:
     # A shelf garment soiled in store goes for a clean first.
     view = uniforms.send_laundry(store, ACTOR, "UNIF0005", on=ON)
     assert view["code"] == "LAUN0001" and view["issue"] is None
-    assert view["ready_on"] == "2026-06-04"
+    assert view["ready_on"] == "2024-06-04"
     tie = uniforms.show_garment(store, "UNIF0005", on=ON)
     assert tie["available"] == 2 and tie["in_laundry"] == 1
     with pytest.raises(ConflictError, match="still has 0 on issue"):
         uniforms.retire_garment(store, ACTOR, "UNIF0005", on=ON)
-    uniforms.collect_laundry(store, ACTOR, "LAUN0001", on=date(2026, 6, 4))
+    uniforms.collect_laundry(store, ACTOR, "LAUN0001", on=date(2024, 6, 4))
     view = uniforms.retire_garment(store, ACTOR, "UNIF0005", on=ON)
     assert view["status"] == "retired"
     with pytest.raises(ConflictError, match="already retired"):

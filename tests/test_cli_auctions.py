@@ -22,7 +22,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--venue",
             "Alport Goods Shed",
             "--sale-on",
-            "2026-07-04",
+            "2024-07-04",
             "--buyer-premium",
             "15",
             "--seller-commission",
@@ -30,7 +30,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--lot-fee",
             "2.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "auction",
@@ -53,7 +53,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--provenance",
             "Removed at Swindon, 1964",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "auction",
@@ -72,7 +72,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--reserve",
             "120.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "auction",
@@ -89,7 +89,7 @@ def _setup(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "--estimate-high",
             "80.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -114,14 +114,14 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "seller changed mind",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     capsys.readouterr()
     assert (
         run(
-            db, "--actor", "A", "auction", "lot-return", "LOT0003", "--on", "2026-06-02"
+            db, "--actor", "A", "auction", "lot-return", "LOT0003", "--on", "2024-06-02"
         )
         == 0
     )
@@ -137,7 +137,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--payment-due-days",
             "7",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -151,7 +151,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "sale-catalogue",
             "AUC0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -170,7 +170,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "quiet word",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -188,7 +188,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "seller instructed",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -205,7 +205,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--email",
             "keen@example.com",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
         (
             "auction",
@@ -216,7 +216,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--paddle",
             "9",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         ),
     ):
         assert run(db, "--actor", "A", *args) == 0, args
@@ -233,7 +233,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "check pending",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -250,13 +250,13 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "check cleared",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--actor", "A", "auction", "sale-open", "AUC0001", "--on", "2026-07-04")
+        run(db, "--actor", "A", "auction", "sale-open", "AUC0001", "--on", "2024-07-04")
         == 0
     )
     capsys.readouterr()
@@ -276,7 +276,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--max",
             "500.00",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 0
     )
@@ -296,7 +296,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "300.00",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 0
     )
@@ -314,11 +314,11 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
 
     for lot in ("LOT0001", "LOT0002"):
         assert (
-            run(db, "--actor", "A", "auction", "lot-hammer", lot, "--on", "2026-07-04")
+            run(db, "--actor", "A", "auction", "lot-hammer", lot, "--on", "2024-07-04")
             == 0
         )
         capsys.readouterr()
-    payload = _json(db, capsys, "auction", "lot-show", "LOT0001", "--on", "2026-07-04")
+    payload = _json(db, capsys, "auction", "lot-show", "LOT0001", "--on", "2024-07-04")
     assert payload["status"] == "sold"
     assert payload["hammer_cents"] == 32_500
     assert payload["buyer_total_cents"] == 37_375
@@ -333,12 +333,12 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         "--status",
         "unsold",
         "--on",
-        "2026-07-04",
+        "2024-07-04",
     )
     assert [row["code"] for row in payload["lots"]] == ["LOT0002"]
     assert (
         run(
-            db, "--actor", "A", "auction", "sale-close", "AUC0001", "--on", "2026-07-04"
+            db, "--actor", "A", "auction", "sale-close", "AUC0001", "--on", "2024-07-04"
         )
         == 0
     )
@@ -356,7 +356,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--method",
             "card",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 0
     )
@@ -371,7 +371,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "lot-collect",
             "LOT0001",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 1
     )
@@ -387,7 +387,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "173.75",
             "--on",
-            "2026-07-05",
+            "2024-07-05",
         )
         == 0
     )
@@ -403,7 +403,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "lot-collect",
             "LOT0001",
             "--on",
-            "2026-07-05",
+            "2024-07-05",
         )
         == 0
     )
@@ -411,7 +411,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     # The closer cannot record the payout; a second person can.
     assert (
         run(
-            db, "--actor", "A", "auction", "payout-add", "LOT0001", "--on", "2026-07-05"
+            db, "--actor", "A", "auction", "payout-add", "LOT0001", "--on", "2024-07-05"
         )
         == 1
     )
@@ -427,7 +427,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reference",
             "BACS-1",
             "--on",
-            "2026-07-05",
+            "2024-07-05",
         )
         == 0
     )
@@ -436,7 +436,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert payload["payouts"][0]["amount_cents"] == 29_050
     assert (
         run(
-            db, "--actor", "A", "auction", "lot-return", "LOT0002", "--on", "2026-07-05"
+            db, "--actor", "A", "auction", "lot-return", "LOT0002", "--on", "2024-07-05"
         )
         == 0
     )
@@ -449,7 +449,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         "--sale",
         "AUC0001",
         "--on",
-        "2026-07-05",
+        "2024-07-05",
     )
     assert payload["count"] == 2
     payload = _json(
@@ -459,13 +459,13 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         "bidder-show",
         "BDR0001",
         "--on",
-        "2026-07-05",
+        "2024-07-05",
     )
     assert payload["lots_won"] == 1
     assert payload["outstanding_cents"] == 0
-    payload = _json(db, capsys, "auction", "sale-list", "--on", "2026-07-05")
+    payload = _json(db, capsys, "auction", "sale-list", "--on", "2024-07-05")
     assert payload["count"] == 1
-    payload = _json(db, capsys, "auction", "sale-show", "AUC0001", "--on", "2026-07-05")
+    payload = _json(db, capsys, "auction", "sale-show", "AUC0001", "--on", "2024-07-05")
     assert payload["status"] == "closed"
     assert len(payload["lot_list"]) == 3
     payload = _json(
@@ -476,13 +476,13 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         "--sale",
         "AUC0001",
         "--on",
-        "2026-07-05",
+        "2024-07-05",
     )
     assert payload["hammer_cents"] == 32_500
     assert payload["sell_through_percent"] == 50.0
-    payload = _json(db, capsys, "auction", "report", "--on", "2026-07-05")
+    payload = _json(db, capsys, "auction", "report", "--on", "2024-07-05")
     assert payload["sales"] == 1
-    payload = _json(db, capsys, "auction", "due", "--on", "2026-08-01")
+    payload = _json(db, capsys, "auction", "due", "--on", "2024-08-01")
     assert payload["count"] == 0
     assert (
         run(
@@ -493,7 +493,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "sale-settle",
             "AUC0001",
             "--on",
-            "2026-07-06",
+            "2024-07-06",
         )
         == 0
     )
@@ -510,9 +510,9 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--venue",
             "Alport Goods Shed",
             "--sale-on",
-            "2026-10-03",
+            "2024-10-03",
             "--on",
-            "2026-07-06",
+            "2024-07-06",
         )
         == 0
     )
@@ -528,7 +528,7 @@ def test_auction_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--reason",
             "venue unavailable",
             "--on",
-            "2026-07-06",
+            "2024-07-06",
         )
         == 0
     )
@@ -550,9 +550,9 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--venue",
             "Shed",
             "--sale-on",
-            "2026-08-01",
+            "2024-08-01",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -576,7 +576,7 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--estimate-high",
             "20.00",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 2
     )
@@ -602,7 +602,7 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--lot-number",
             "1",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 1
     )
@@ -618,7 +618,7 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--name",
             "Keen Collector",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
@@ -632,13 +632,13 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "sale-catalogue",
             "AUC0001",
             "--on",
-            "2026-06-01",
+            "2024-06-01",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--actor", "A", "auction", "sale-open", "AUC0001", "--on", "2026-07-04")
+        run(db, "--actor", "A", "auction", "sale-open", "AUC0001", "--on", "2024-07-04")
         == 0
     )
     capsys.readouterr()
@@ -656,7 +656,7 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "100.00",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 1
     )
@@ -674,7 +674,7 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
             "--amount",
             "not-money",
             "--on",
-            "2026-07-04",
+            "2024-07-04",
         )
         == 2
     )
@@ -687,6 +687,6 @@ def test_auction_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         "--category",
         "nameplate",
         "--on",
-        "2026-07-04",
+        "2024-07-04",
     )
     assert payload["count"] == 1

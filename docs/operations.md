@@ -235,7 +235,7 @@ Record the baseline with `steaming washout 7802 --by SM01`, check with `steaming
 whistlepost ftr exam --locomotive 7802 --by FT01 --item lamps=attention --note lamps='one lamp glass cracked'
 whistlepost ftr check --locomotive 7802
 whistlepost ftr due
-whistlepost ftr report --from 2026-06-01 --to 2026-06-30
+whistlepost ftr report --from 2024-06-01 --to 2024-06-30
 
 A daily exam covers its day, a weekly exam seven days. The result is derived from the items, never chosen: any fail fails the exam and raises a defect, attention items pass conditionally and are listed in the shed book.
 
@@ -251,34 +251,34 @@ Progress is done milestone weight; spent against budget and appeal funding raise
 
 ## Locomotive hires
 
-whistlepost hire book 7802 --customer NBRLY --direction out --from 2026-07-01 --to 2026-07-10 --daily-rate 850.00 --transport 1200.00
-whistlepost hire arrive HIR0001 --on 2026-07-01
-whistlepost hire return HIR0001 --on 2026-07-13
-whistlepost hire report --from 2026-07-01 --to 2026-07-31
+whistlepost hire book 7802 --customer NBRLY --direction out --from 2024-07-01 --to 2024-07-10 --daily-rate 850.00 --transport 1200.00
+whistlepost hire arrive HIR0001 --on 2024-07-01
+whistlepost hire return HIR0001 --on 2024-07-13
+whistlepost hire report --from 2024-07-01 --to 2024-07-31
 
 Billable days run arrival to return inclusive, so an engine kept late is billed for the extra days. Cancellation inside thirty days charges a quarter of booked value, inside a week half.
 
 ## Insurance
 
-whistlepost insurance quote --insurer HMUT --kind locomotive --asset 7802 --from 2026-01-01 --to 2026-12-31 --sum-insured 500000 --premium 12000 --excess 2500
+whistlepost insurance quote --insurer HMUT --kind locomotive --asset 7802 --from 2024-01-01 --to 2024-12-31 --sum-insured 500000 --premium 12000 --excess 2500
 whistlepost insurance activate POL0001 --paid 12000
-whistlepost insurance claim POL0001 --occurred 2026-06-06 --description 'Frames bent' --amount 40000
-whistlepost insurance check --kind locomotive --asset 7802 --on 2026-06-06
+whistlepost insurance claim POL0001 --occurred 2024-06-06 --description 'Frames bent' --amount 40000
+whistlepost insurance check --kind locomotive --asset 7802 --on 2024-06-06
 
 A quoted policy is not cover: activation refuses anything but the exact premium. Approval fixes the gross loss, the excess comes off, and what is payable is capped by the aggregate cover remaining.
 
 ## Station tenancies
 
 whistlepost tenancy unit-add ALP-CAFE --station ALP --name 'Station cafe' --kind cafe --area-sqm 64
-whistlepost tenancy reserve ALP-CAFE --tenant TEA --from 2026-04-01 --to 2027-03-31 --monthly-rent 800 --deposit 1600
+whistlepost tenancy reserve ALP-CAFE --tenant TEA --from 2024-04-01 --to 2025-03-31 --monthly-rent 800 --deposit 1600
 whistlepost tenancy activate TEN0001 --deposit-paid 1600
-whistlepost tenancy charge TEN0001 --on 2026-05-15
+whistlepost tenancy charge TEN0001 --on 2024-05-15
 
 Charge invoices every period that has started and is unbilled; re-running it bills nothing twice. The due list is the estates chase list: expiring tenancies, arrears, unbilled rent and vacant units.
 
 ## Crew medicals
 
-whistlepost medical record DR01 --kind initial --examiner 'Dr E. Sight' --examined 2026-01-10 --result fit_with_restrictions --restriction glasses
+whistlepost medical record DR01 --kind initial --examiner 'Dr E. Sight' --examined 2024-01-10 --result fit_with_restrictions --restriction glasses
 whistlepost medical status DR01 --role driver
 whistlepost medical check-service SVC0001
 whistlepost medical due
@@ -287,9 +287,9 @@ Validity is counted in months from the examination and expiry is derived, never 
 
 ## Museum collection
 
-whistlepost collection accession 2026.001 --name 'Brass signal lamp' --kind signalling --acquired 2026-01-15 --station ALP --insured-value 2500 --on-display
-whistlepost collection loan ART0001 --borrower 'County Museum' --purpose 'Signals exhibition' --from 2026-07-01 --due-back 2026-09-30
-whistlepost collection dispatch ARL0001 --on 2026-07-01
+whistlepost collection accession 2024.001 --name 'Brass signal lamp' --kind signalling --acquired 2024-01-15 --station ALP --insured-value 2500 --on-display
+whistlepost collection loan ART0001 --borrower 'County Museum' --purpose 'Signals exhibition' --from 2024-07-01 --due-back 2024-09-30
+whistlepost collection dispatch ARL0001 --on 2024-07-01
 whistlepost collection due
 
 An unvalued piece does not travel: insured value must be on the book before a loan is agreed.
@@ -297,9 +297,9 @@ An unvalued piece does not travel: insured value must be on the book before a lo
 ## Station car parking
 
 whistlepost parking park-add ALP-P --station ALP --name 'Alport station car park' --capacity 60 --daily-rate 6 --accessible-bays 4 --ev-bays 2
-whistlepost parking permit ALP-P XY99ZZZ --holder 'Season Holder' --kind season --from 2026-04-01 --to 2026-10-31 --fee 120 --customer C0001
-whistlepost parking enter ALP-P AB12CDE --on 2026-06-06 --at 09:00
-whistlepost parking occupancy ALP-P --on 2026-06-06
+whistlepost parking permit ALP-P XY99ZZZ --holder 'Season Holder' --kind season --from 2024-04-01 --to 2024-10-31 --fee 120 --customer C0001
+whistlepost parking enter ALP-P AB12CDE --on 2024-06-06 --at 09:00
+whistlepost parking occupancy ALP-P --on 2024-06-06
 
 A park cannot close with cars still inside it.
 

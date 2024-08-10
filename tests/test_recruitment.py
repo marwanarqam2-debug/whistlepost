@@ -11,8 +11,8 @@ from whistlepost import crew, recruitment
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-OPENS = date(2026, 3, 1)
-CLOSES = date(2026, 4, 30)
+OPENS = date(2024, 3, 1)
+CLOSES = date(2024, 4, 30)
 
 
 def open_campaign(store: Store, *, target: int = 2) -> dict:
@@ -36,7 +36,7 @@ def apply(
     name: str,
     *,
     source: str = "open_day",
-    on: date = date(2026, 3, 5),
+    on: date = date(2024, 3, 5),
 ) -> dict:
     return recruitment.add_applicant(
         store,
@@ -50,7 +50,7 @@ def apply(
 
 
 def walk(
-    store: Store, code: str, stages: list[str], *, start: date = date(2026, 3, 10)
+    store: Store, code: str, stages: list[str], *, start: date = date(2024, 3, 10)
 ) -> dict:
     view = {}
     for offset, stage in enumerate(stages):
@@ -108,7 +108,7 @@ def test_applicant_window_and_duplicates(store: Store) -> None:
         apply(store, draft["code"], "Ann Able")
     campaign = open_campaign(store)
     with pytest.raises(ConflictError, match="outside campaign"):
-        apply(store, campaign["code"], "Ann Able", on=date(2026, 5, 1))
+        apply(store, campaign["code"], "Ann Able", on=date(2024, 5, 1))
     ann = apply(store, campaign["code"], "Ann Able")
     assert ann["code"] == "APP0001"
     assert ann["stage"] == "applied"
@@ -120,10 +120,10 @@ def test_applicant_window_and_duplicates(store: Store) -> None:
         ACTOR,
         ann["code"],
         "rejected",
-        on=date(2026, 3, 8),
+        on=date(2024, 3, 8),
         reason="no weekend availability",
     )
-    again = apply(store, campaign["code"], "Ann Able", on=date(2026, 3, 20))
+    again = apply(store, campaign["code"], "Ann Able", on=date(2024, 3, 20))
     assert again["code"] == "APP0002"
 
 
@@ -132,30 +132,30 @@ def test_funnel_rules_and_acceptance_joins_crew_book(store: Store) -> None:
     ann = apply(store, campaign["code"], "Ann Able")
     with pytest.raises(Exception, match="cannot go|already"):
         recruitment.advance_applicant(
-            store, ACTOR, ann["code"], "trial", on=date(2026, 3, 6)
+            store, ACTOR, ann["code"], "trial", on=date(2024, 3, 6)
         )
     with pytest.raises(ValidationError, match="reason"):
         recruitment.advance_applicant(
-            store, ACTOR, ann["code"], "rejected", on=date(2026, 3, 6)
+            store, ACTOR, ann["code"], "rejected", on=date(2024, 3, 6)
         )
     walk(store, ann["code"], ["screened", "induction", "trial"])
     with pytest.raises(ValidationError, match="crew book"):
         recruitment.advance_applicant(
-            store, ACTOR, ann["code"], "accepted", on=date(2026, 4, 1)
+            store, ACTOR, ann["code"], "accepted", on=date(2024, 4, 1)
         )
     accepted = recruitment.advance_applicant(
         store,
         ACTOR,
         ann["code"],
         "accepted",
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
         person_code_new="SG10",
     )
     assert accepted["stage"] == "accepted"
     assert accepted["person"] == "SG10"
     person = crew.show_person(store, "SG10")
     assert person["name"] == "Ann Able"
-    assert person["joined_on"] == "2026-04-01"
+    assert person["joined_on"] == "2024-04-01"
     assert [h["to"] for h in accepted["history"]] == [
         "applied",
         "screened",
@@ -181,7 +181,7 @@ def test_target_cap_waitlists_instead_of_over_recruiting(store: Store) -> None:
                 ACTOR,
                 applicant["code"],
                 "accepted",
-                on=date(2026, 4, 1),
+                on=date(2024, 4, 1),
                 person_code_new=code,
             )
     with pytest.raises(ConflictError, match="waitlist"):
@@ -190,11 +190,11 @@ def test_target_cap_waitlists_instead_of_over_recruiting(store: Store) -> None:
             ACTOR,
             second["code"],
             "accepted",
-            on=date(2026, 4, 2),
+            on=date(2024, 4, 2),
             person_code_new="SG11",
         )
     waitlisted = recruitment.advance_applicant(
-        store, ACTOR, second["code"], "waitlisted", on=date(2026, 4, 2)
+        store, ACTOR, second["code"], "waitlisted", on=date(2024, 4, 2)
     )
     assert waitlisted["stage"] == "waitlisted"
     assert recruitment.show_campaign(store, campaign["code"])["filled"] is True
@@ -205,13 +205,13 @@ def test_close_refuses_undecided_unless_forced(store: Store) -> None:
     ann = apply(store, campaign["code"], "Ann Able")
     with pytest.raises(ConflictError, match="undecided"):
         recruitment.set_campaign_status(
-            store, ACTOR, campaign["code"], "closed", on=date(2026, 5, 1)
+            store, ACTOR, campaign["code"], "closed", on=date(2024, 5, 1)
         )
     closed = recruitment.set_campaign_status(
-        store, ACTOR, campaign["code"], "closed", on=date(2026, 5, 1), force=True
+        store, ACTOR, campaign["code"], "closed", on=date(2024, 5, 1), force=True
     )
     assert closed["status"] == "closed"
-    view = recruitment.show_applicant(store, ann["code"], on=date(2026, 5, 2))
+    view = recruitment.show_applicant(store, ann["code"], on=date(2024, 5, 2))
     assert view["stage"] == "withdrawn"
     assert "closed" in (view["decision_reason"] or "")
 
@@ -227,22 +227,22 @@ def test_report_funnel_sources_and_stale(store: Store) -> None:
         ACTOR,
         ann["code"],
         "accepted",
-        on=date(2026, 4, 4),
+        on=date(2024, 4, 4),
         person_code_new="SG10",
     )
     recruitment.advance_applicant(
-        store, ACTOR, bob["code"], "screened", on=date(2026, 3, 12)
+        store, ACTOR, bob["code"], "screened", on=date(2024, 3, 12)
     )
     recruitment.advance_applicant(
         store,
         ACTOR,
         cat["code"],
         "rejected",
-        on=date(2026, 3, 9),
+        on=date(2024, 3, 9),
         reason="lives too far away",
     )
     report = recruitment.recruitment_report(
-        store, campaign_ref=campaign["code"], on=date(2026, 4, 20)
+        store, campaign_ref=campaign["code"], on=date(2024, 4, 20)
     )
     assert report["applicants"] == 3
     funnel = {entry["stage"]: entry for entry in report["funnel"]}

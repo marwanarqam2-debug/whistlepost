@@ -8,7 +8,7 @@ from whistlepost import actuals, connections, disruption, tickets, trains
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def junction_services(store: Store) -> None:
@@ -196,7 +196,7 @@ def test_broken_connection_missed(line_store: Store) -> None:
     assert report["by_verdict"] == [{"verdict": "broken", "connections": 1}]
     with pytest.raises(ValidationError):
         connections.connection_report(
-            line_store, from_date=date(2026, 6, 7), to_date=ON
+            line_store, from_date=date(2024, 6, 7), to_date=ON
         )
 
 

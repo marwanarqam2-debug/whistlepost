@@ -8,7 +8,7 @@ from whistlepost import budgets
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)
+ON = date(2024, 6, 6)
 
 
 def draft(store: Store, reserve: int = 0) -> dict:
@@ -16,9 +16,9 @@ def draft(store: Store, reserve: int = 0) -> dict:
     return budgets.create_budget(
         store,
         ACTOR,
-        title="2026 budget",
-        period_from=date(2026, 1, 1),
-        period_to=date(2026, 12, 31),
+        title="2024 budget",
+        period_from=date(2024, 1, 1),
+        period_to=date(2024, 12, 31),
         reserve_cents=reserve,
     )
 
@@ -85,8 +85,8 @@ def test_approval_refuses_unfunded_plan(line_store: Store) -> None:
             line_store,
             ACTOR,
             title="Overlap",
-            period_from=date(2026, 6, 1),
-            period_to=date(2027, 5, 31),
+            period_from=date(2024, 6, 1),
+            period_to=date(2025, 5, 31),
         )
 
 
@@ -214,7 +214,7 @@ def test_income_receipts_and_cancel_frees_room(line_store: Store) -> None:
             "BUD0001",
             3,
             kind="actual",
-            entry_on=date(2027, 2, 1),
+            entry_on=date(2025, 2, 1),
             description="Late",
             amount_cents=1,
         )

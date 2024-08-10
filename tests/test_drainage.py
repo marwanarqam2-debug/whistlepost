@@ -77,10 +77,10 @@ def test_inspection_risk_sets_the_next_due_date(line_store: Store) -> None:
         silt_percent=65,
         condition=4,
         findings="barrel half blocked with ballast fines",
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
     )
     assert view["risk_band"] == "urgent"
-    assert view["next_inspection_due"] == "2026-06-30"  # 90 days
+    assert view["next_inspection_due"] == "2024-06-30"  # 90 days
     assert view["clearance_recommended"] is True
     assert view["condition"] == 4
     with pytest.raises(ConflictError):  # no backdating over it
@@ -91,9 +91,9 @@ def test_inspection_risk_sets_the_next_due_date(line_store: Store) -> None:
             inspector="J. Pway",
             silt_percent=10,
             condition=2,
-            on=date(2026, 3, 1),
+            on=date(2024, 3, 1),
         )
-    due = drainage.drainage_due(line_store, on=date(2026, 7, 15))
+    due = drainage.drainage_due(line_store, on=date(2024, 7, 15))
     assert [a["code"] for a in due["inspection_overdue"]] == ["CUL-1"]
     assert due["inspection_overdue"][0]["inspection_overdue_days"] == 15
     assert [a["code"] for a in due["urgent_without_work_planned"]] == ["CUL-1"]
@@ -108,7 +108,7 @@ def test_sound_asset_gets_two_years(line_store: Store) -> None:
         inspector="J. Pway",
         silt_percent=5,
         condition=1,
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
     )
     assert view["risk_band"] == "sound"
     assert view["next_inspection_due"] == "2028-03-31"
@@ -124,14 +124,14 @@ def test_clearance_job_clears_the_silt_it_found(line_store: Store) -> None:
         inspector="J. Pway",
         silt_percent=65,
         condition=3,
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
     )
     job = drainage.plan_job(
         line_store,
         ACTOR,
         "CUL-1",
         kind="jetting",
-        planned_on=date(2026, 4, 20),
+        planned_on=date(2024, 4, 20),
         contractor="DrainCo",
     )
     assert job["code"] == "DRJ0001"
@@ -141,13 +141,13 @@ def test_clearance_job_clears_the_silt_it_found(line_store: Store) -> None:
             ACTOR,
             "CUL-1",
             kind="jetting",
-            planned_on=date(2026, 4, 21),
+            planned_on=date(2024, 4, 21),
         )
     with pytest.raises(ConflictError):  # cannot retire under planned work
         drainage.set_asset_status(line_store, ACTOR, "CUL-1", status="retired")
     with pytest.raises(ConflictError):  # not done before it is planned
         drainage.complete_job(
-            line_store, ACTOR, "DRJ0001", cost_cents=45000, on=date(2026, 4, 19)
+            line_store, ACTOR, "DRJ0001", cost_cents=45000, on=date(2024, 4, 19)
         )
     done = drainage.complete_job(
         line_store,
@@ -155,11 +155,11 @@ def test_clearance_job_clears_the_silt_it_found(line_store: Store) -> None:
         "DRJ0001",
         cost_cents=45000,
         silt_removed_percent=60,
-        on=date(2026, 4, 20),
+        on=date(2024, 4, 20),
     )
     assert done["status"] == "done"
     assert done["cost"] == "$450.00"
-    view = drainage.show_asset(line_store, "CUL-1", on=date(2026, 4, 21))
+    view = drainage.show_asset(line_store, "CUL-1", on=date(2024, 4, 21))
     assert view["last_silt_percent"] == 5  # 65 found, 60 removed
     assert view["risk_band"] == "watch"  # condition 3 still watches
     assert len(view["inspections"]) == 2
@@ -169,14 +169,14 @@ def test_clearance_job_clears_the_silt_it_found(line_store: Store) -> None:
 def test_cancelled_job_frees_the_asset(line_store: Store) -> None:
     add_culvert(line_store)
     drainage.plan_job(
-        line_store, ACTOR, "CUL-1", kind="rodding", planned_on=date(2026, 5, 1)
+        line_store, ACTOR, "CUL-1", kind="rodding", planned_on=date(2024, 5, 1)
     )
     cancelled = drainage.cancel_job(
         line_store, ACTOR, "DRJ0001", reason="gang redeployed to a washout"
     )
     assert cancelled["status"] == "cancelled"
     again = drainage.plan_job(
-        line_store, ACTOR, "CUL-1", kind="rodding", planned_on=date(2026, 5, 8)
+        line_store, ACTOR, "CUL-1", kind="rodding", planned_on=date(2024, 5, 8)
     )
     assert again["code"] == "DRJ0002"
     with pytest.raises(ConflictError):  # planned work blocks retirement
@@ -192,7 +192,7 @@ def test_flood_rules_and_resolution(line_store: Store) -> None:
             severity="major",
             water_depth_mm=300,
             asset_ref="CUL-1",
-            on=date(2026, 11, 2),
+            on=date(2024, 11, 2),
         )
     with pytest.raises(ConflictError):  # asset is not on S2
         drainage.report_flood(
@@ -202,7 +202,7 @@ def test_flood_rules_and_resolution(line_store: Store) -> None:
             water_depth_mm=50,
             asset_ref="CUL-1",
             section_ref="S2",
-            on=date(2026, 11, 2),
+            on=date(2024, 11, 2),
         )
     flood = drainage.report_flood(
         line_store,
@@ -211,25 +211,25 @@ def test_flood_rules_and_resolution(line_store: Store) -> None:
         water_depth_mm=300,
         line_closed_minutes=240,
         asset_ref="CUL-1",
-        on=date(2026, 11, 2),
+        on=date(2024, 11, 2),
     )
     assert flood["code"] == "FLD0001"
     assert flood["section"] == "S1"  # derived from the asset
     with pytest.raises(ConflictError):  # not resolved before reported
         drainage.resolve_flood(
-            line_store, ACTOR, "FLD0001", cause="blocked barrel", on=date(2026, 11, 1)
+            line_store, ACTOR, "FLD0001", cause="blocked barrel", on=date(2024, 11, 1)
         )
     resolved = drainage.resolve_flood(
         line_store,
         ACTOR,
         "FLD0001",
         cause="silted culvert barrel",
-        on=date(2026, 11, 3),
+        on=date(2024, 11, 3),
     )
     assert resolved["status"] == "resolved"
     with pytest.raises(ConflictError):
         drainage.resolve_flood(
-            line_store, ACTOR, "FLD0001", cause="again", on=date(2026, 11, 4)
+            line_store, ACTOR, "FLD0001", cause="again", on=date(2024, 11, 4)
         )
 
 
@@ -251,13 +251,13 @@ def test_report_totals(line_store: Store) -> None:
         inspector="J. Pway",
         silt_percent=80,
         condition=5,
-        on=date(2026, 4, 1),
+        on=date(2024, 4, 1),
     )
     drainage.plan_job(
-        line_store, ACTOR, "CUL-1", kind="desilting", planned_on=date(2026, 4, 10)
+        line_store, ACTOR, "CUL-1", kind="desilting", planned_on=date(2024, 4, 10)
     )
     drainage.complete_job(
-        line_store, ACTOR, "DRJ0001", cost_cents=120000, on=date(2026, 4, 10)
+        line_store, ACTOR, "DRJ0001", cost_cents=120000, on=date(2024, 4, 10)
     )
     drainage.report_flood(
         line_store,
@@ -266,10 +266,10 @@ def test_report_totals(line_store: Store) -> None:
         water_depth_mm=120,
         line_closed_minutes=45,
         section_ref="S1",
-        on=date(2026, 4, 5),
+        on=date(2024, 4, 5),
     )
     report = drainage.drainage_report(
-        line_store, from_date=date(2026, 4, 1), to_date=date(2026, 4, 30)
+        line_store, from_date=date(2024, 4, 1), to_date=date(2024, 4, 30)
     )
     assert report["assets"] == 2
     assert report["assets_by_kind"] == {"culvert": 1, "catchpit": 1}
@@ -278,10 +278,10 @@ def test_report_totals(line_store: Store) -> None:
     assert report["clearance_spend_cents"] == 120000
     assert report["floods"] == 1
     assert report["line_closed_minutes"] == 45
-    due = drainage.drainage_due(line_store, on=date(2026, 4, 15))
+    due = drainage.drainage_due(line_store, on=date(2024, 4, 15))
     assert [a["code"] for a in due["never_inspected"]] == ["CP-1"]
     assert len(due["open_floods"]) == 1
     with pytest.raises(ValidationError):
         drainage.drainage_report(
-            line_store, from_date=date(2026, 5, 1), to_date=date(2026, 4, 1)
+            line_store, from_date=date(2024, 5, 1), to_date=date(2024, 4, 1)
         )

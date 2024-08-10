@@ -159,9 +159,9 @@ def test_restriction_lifecycle(line_store: Store) -> None:
         section="S2",
         cause="heat",
         max_speed_kmh=15,
-        starts_on=date(2026, 6, 7),
+        starts_on=date(2024, 6, 7),
         starts_min=600,
-        ends_on=date(2026, 6, 7),
+        ends_on=date(2024, 6, 7),
         ends_min=900,
         reason="forecast heat",
     )
@@ -277,4 +277,4 @@ def test_weather_report(line_store: Store) -> None:
         "heat",
     }
     with pytest.raises(ValidationError, match="before its start"):
-        weather.weather_report(line_store, from_date=ON, to_date=date(2026, 6, 1))
+        weather.weather_report(line_store, from_date=ON, to_date=date(2024, 6, 1))

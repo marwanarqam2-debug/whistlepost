@@ -11,7 +11,7 @@ from whistlepost import crew, retention, shifts
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
+ON = date(2024, 6, 1)
 
 
 def person(store: Store, code: str, *, joined: date, kind: str = "volunteer") -> dict:
@@ -40,9 +40,9 @@ def duty_turn(
 
 def test_activity_standing_and_no_show_rate(line_store: Store) -> None:
     person(line_store, "ANN", joined=date(2020, 6, 1))
-    duty_turn(line_store, "ANN", on=date(2026, 5, 20))
-    duty_turn(line_store, "ANN", on=date(2026, 5, 27), minutes=120)
-    duty_turn(line_store, "ANN", on=date(2026, 4, 1), no_show=True)
+    duty_turn(line_store, "ANN", on=date(2024, 5, 20))
+    duty_turn(line_store, "ANN", on=date(2024, 5, 27), minutes=120)
+    duty_turn(line_store, "ANN", on=date(2024, 4, 1), no_show=True)
     view = retention.person_retention(line_store, "ANN", on=ON)
     assert view["standing"] == "active"
     assert view["duty_turns"] == 2
@@ -50,7 +50,7 @@ def test_activity_standing_and_no_show_rate(line_store: Store) -> None:
     assert view["recent_minutes"] == 360
     assert view["no_shows"] == 1
     assert view["no_show_rate"] == pytest.approx(33.3)
-    assert view["last_activity_on"] == "2026-05-27"
+    assert view["last_activity_on"] == "2024-05-27"
     assert view["days_since_activity"] == 5
     assert view["years_of_service"] == 6
     assert view["milestones_due"] == [1, 5]
@@ -58,16 +58,16 @@ def test_activity_standing_and_no_show_rate(line_store: Store) -> None:
 
 def test_quiet_never_active_and_upcoming_rescue(line_store: Store) -> None:
     person(line_store, "QUI", joined=date(2022, 1, 10))
-    duty_turn(line_store, "QUI", on=date(2026, 1, 5))
-    person(line_store, "NEV", joined=date(2025, 1, 10))
-    person(line_store, "NEW", joined=date(2026, 5, 20))
+    duty_turn(line_store, "QUI", on=date(2024, 1, 5))
+    person(line_store, "NEV", joined=date(2023, 1, 10))
+    person(line_store, "NEW", joined=date(2024, 5, 20))
     person(line_store, "BOK", joined=date(2022, 1, 10))
-    duty_turn(line_store, "BOK", on=date(2026, 1, 5))
+    duty_turn(line_store, "BOK", on=date(2024, 1, 5))
     upcoming = shifts.create_shift(
         line_store,
         ACTOR,
         role="lineside",
-        shift_date=date(2026, 6, 6),
+        shift_date=date(2024, 6, 6),
         start_min=540,
         end_min=780,
     )["shift"]
@@ -101,7 +101,7 @@ def test_award_rules_and_milestones_due(line_store: Store) -> None:
             "person": "SOO",
             "name": "Person SOO",
             "milestone_years": 5,
-            "reached_on": "2026-07-01",
+            "reached_on": "2024-07-01",
         }
     ]
     with pytest.raises(ConflictError, match="cannot precede"):
@@ -156,11 +156,11 @@ def test_checkin_rules(line_store: Store) -> None:
         kind="return_plan",
         outcome="returning",
         on=ON,
-        follow_up_on=date(2026, 6, 15),
+        follow_up_on=date(2024, 6, 15),
     )
     assert checkin["code"] == "RETC0001"
     assert checkin["follow_up_overdue"] is False
-    overdue = retention.list_checkins(line_store, overdue_on=date(2026, 6, 20))
+    overdue = retention.list_checkins(line_store, overdue_on=date(2024, 6, 20))
     assert [c["code"] for c in overdue] == ["RETC0001"]
     assert overdue[0]["follow_up_overdue"] is True
 
@@ -210,7 +210,7 @@ def test_checkin_rules(line_store: Store) -> None:
             kind="check_in",
             outcome="continuing",
             on=ON,
-            follow_up_on=date(2026, 5, 1),
+            follow_up_on=date(2024, 5, 1),
         )
     with pytest.raises(ConflictError, match="exit interview"):
         retention.record_checkin(
@@ -250,7 +250,7 @@ def test_report_cohorts_and_standings(line_store: Store) -> None:
     person(line_store, "C20", joined=date(2020, 7, 1))
     crew.set_person_status(line_store, ACTOR, "C20", "left")
     person(line_store, "D24", joined=date(2024, 3, 1), kind="staff")
-    duty_turn(line_store, "A20", on=date(2026, 5, 30))
+    duty_turn(line_store, "A20", on=date(2024, 5, 30))
     report = retention.retention_report(line_store, on=ON)
     assert report["people"] == 4
     assert report["volunteers"] == 3

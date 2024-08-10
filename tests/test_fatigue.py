@@ -13,8 +13,8 @@ from whistlepost import crew, fatigue, shifts
 from whistlepost.errors import ValidationError
 from whistlepost.store import Store
 
-FROM = date(2026, 6, 1)
-TO = date(2026, 6, 30)
+FROM = date(2024, 6, 1)
+TO = date(2024, 6, 30)
 
 
 def _driver_week(store: Store) -> None:
@@ -64,20 +64,20 @@ def test_duty_shift_can_breach_rest_against_a_train(line_store: Store) -> None:
         line_store,
         ACTOR,
         role="booking_office",
-        shift_date=date(2026, 6, 8),
+        shift_date=date(2024, 6, 8),
         start_min=20 * 60,
         end_min=23 * 60,
         station_ref="ALP",
     )
     shifts.sign_up(line_store, ACTOR, shift["shift"]["code"], "DR01")
-    plan_train(line_store, code="2A10", depart=360, arrive=420, on=date(2026, 6, 9))
+    plan_train(line_store, code="2A10", depart=360, arrive=420, on=date(2024, 6, 9))
     crew.assign_crew(
         line_store,
         ACTOR,
         service_ref="2A10",
         person_ref="DR01",
         role="driver",
-        on=date(2026, 6, 9),
+        on=date(2024, 6, 9),
     )
     report = fatigue.fatigue_report(line_store, from_date=FROM, to_date=TO)
     person = report["people"][0]
@@ -109,12 +109,12 @@ def test_window_and_thresholds_are_checked(line_store: Store) -> None:
     assert "heavy_week" in report["people"][0]["flags"]
     # Nobody worked in July.
     empty = fatigue.fatigue_report(
-        line_store, from_date=date(2026, 7, 1), to_date=date(2026, 7, 31)
+        line_store, from_date=date(2024, 7, 1), to_date=date(2024, 7, 31)
     )
     assert empty["people"] == []
     assert empty["flagged"] == []
     detail = fatigue.person_fatigue(
-        line_store, "DR01", from_date=date(2026, 7, 1), to_date=date(2026, 7, 31)
+        line_store, "DR01", from_date=date(2024, 7, 1), to_date=date(2024, 7, 31)
     )
     assert detail["turns"] == []
     assert detail["summary"] is None

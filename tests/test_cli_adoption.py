@@ -43,7 +43,7 @@ def test_adoption_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--lead",
         "LEAD",
         "--on",
-        "2026-01-01",
+        "2024-01-01",
     )
     assert code == 0
     group = json.loads(capsys.readouterr().out)
@@ -61,13 +61,13 @@ def test_adoption_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--kind",
         "planters",
         "--due",
-        "2026-05-01",
+        "2024-05-01",
     )
     assert code == 0
     task = json.loads(capsys.readouterr().out)
     assert task["code"] == "ADOT0001"
 
-    code = run(db, "--json", "adoption", "report", "--on", "2026-06-01")
+    code = run(db, "--json", "adoption", "report", "--on", "2024-06-01")
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["unadopted_stations"] == []

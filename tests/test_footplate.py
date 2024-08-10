@@ -7,8 +7,8 @@ from whistlepost import crew, footplate, stock
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-DAY = date(2026, 7, 4)
+ON = date(2024, 6, 1)
+DAY = date(2024, 7, 4)
 
 
 def setup_railway(store: Store) -> None:
@@ -22,8 +22,8 @@ def setup_railway(store: Store) -> None:
         max_trailing_kg=240000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=850,
-        boiler_cert_expires=date(2027, 3, 31),
-        exam_due=date(2026, 12, 1),
+        boiler_cert_expires=date(2025, 3, 31),
+        exam_due=date(2024, 12, 1),
         home_station="ALP",
     )
     stock.set_locomotive_status(store, ACTOR, "7802", "operational", on=ON)
@@ -37,7 +37,7 @@ def setup_railway(store: Store) -> None:
         max_trailing_kg=150000,
         max_speed_kmh=40,
         tractive_effort_deci_kn=400,
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
         home_station="ALP",
     )
     stock.set_locomotive_status(store, ACTOR, "D1", "operational", on=ON)
@@ -47,8 +47,8 @@ def setup_railway(store: Store) -> None:
         ACTOR,
         "DR01",
         role="driver",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2027, 1, 1),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2025, 1, 1),
     )
     crew.add_person(store, ACTOR, code="FM01", name="Fred Fireman")
     crew.grant_competency(
@@ -56,8 +56,8 @@ def setup_railway(store: Store) -> None:
         ACTOR,
         "FM01",
         role="fireman",
-        assessed_on=date(2026, 1, 1),
-        expires_on=date(2026, 7, 3),
+        assessed_on=date(2024, 1, 1),
+        expires_on=date(2024, 7, 3),
     )
 
 
@@ -102,7 +102,7 @@ def test_booking_rules(line_store: Store) -> None:
             end_min=840,
         )
     with pytest.raises(ValidationError, match="past"):
-        book(line_store, session_on=date(2026, 5, 1))
+        book(line_store, session_on=date(2024, 5, 1))
 
 
 def test_payment_confirm_complete(line_store: Store) -> None:
@@ -134,13 +134,13 @@ def test_cancel_refund_by_notice(line_store: Store) -> None:
     book(line_store)
     footplate.pay(line_store, ACTOR, "FXP0001", amount_cents=40000, on=ON)
     view = footplate.cancel(
-        line_store, ACTOR, "FXP0001", reason="ill", on=date(2026, 6, 25)
+        line_store, ACTOR, "FXP0001", reason="ill", on=date(2024, 6, 25)
     )  # 9 days' notice
     assert view["refund_cents"] == 20000
-    book(line_store, participant_name="Late", session_on=date(2026, 7, 5))
+    book(line_store, participant_name="Late", session_on=date(2024, 7, 5))
     footplate.pay(line_store, ACTOR, "FXP0002", amount_cents=40000, on=ON)
     view = footplate.cancel(
-        line_store, ACTOR, "FXP0002", reason="ill", on=date(2026, 7, 1)
+        line_store, ACTOR, "FXP0002", reason="ill", on=date(2024, 7, 1)
     )  # 4 days
     assert view["refund_cents"] == 0
 
@@ -148,16 +148,16 @@ def test_cancel_refund_by_notice(line_store: Store) -> None:
 def test_reschedule_and_due(line_store: Store) -> None:
     setup_railway(line_store)
     book(line_store)
-    due = footplate.due_list(line_store, on=date(2026, 6, 30))
+    due = footplate.due_list(line_store, on=date(2024, 6, 30))
     assert due["deposit_outstanding"][0]["code"] == "FXP0001"
     assert due["unconfirmed_within_week"] == ["FXP0001"]
     view = footplate.reschedule(
-        line_store, ACTOR, "FXP0001", session_on=date(2026, 8, 1), on=ON
+        line_store, ACTOR, "FXP0001", session_on=date(2024, 8, 1), on=ON
     )
-    assert view["session_on"] == "2026-08-01"
+    assert view["session_on"] == "2024-08-01"
     with pytest.raises(ValidationError, match="past"):
         footplate.reschedule(
-            line_store, ACTOR, "FXP0001", session_on=date(2026, 5, 1), on=ON
+            line_store, ACTOR, "FXP0001", session_on=date(2024, 5, 1), on=ON
         )
     rows = footplate.list_sessions(line_store, status="booked", on=ON)
     assert [r["code"] for r in rows] == ["FXP0001"]

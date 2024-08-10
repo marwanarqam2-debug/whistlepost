@@ -29,7 +29,7 @@ def test_firstaid_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--serial-no",
             "SN-1001",
             "--pads-expires",
-            "2027-06-01",
+            "2025-06-01",
             "--battery-expires",
             "2028-01-01",
         )
@@ -50,7 +50,7 @@ def test_firstaid_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--result",
             "ok",
             "--on",
-            "2026-04-06",
+            "2024-04-06",
         )
         == 0
     )
@@ -69,7 +69,7 @@ def test_firstaid_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--shocks",
             "2",
             "--on",
-            "2026-04-07",
+            "2024-04-07",
         )
         == 0
     )
@@ -86,7 +86,7 @@ def test_firstaid_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--pads-expires",
             "2028-04-01",
             "--on",
-            "2026-04-08",
+            "2024-04-08",
         )
         == 0
     )
@@ -102,12 +102,12 @@ def test_firstaid_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--qualification",
             "first_aid_at_work",
             "--completed-on",
-            "2026-01-15",
+            "2024-01-15",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "firstaid", "aiders", "--on", "2026-06-01") == 0
+    assert run(db, "--json", "firstaid", "aiders", "--on", "2024-06-01") == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == 1
     assert (
@@ -117,9 +117,9 @@ def test_firstaid_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "firstaid",
             "report",
             "--from",
-            "2026-04-01",
+            "2024-04-01",
             "--to",
-            "2026-04-30",
+            "2024-04-30",
         )
         == 0
     )

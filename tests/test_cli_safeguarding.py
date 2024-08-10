@@ -24,7 +24,7 @@ def test_safeguarding_cli_flow(
             "--role",
             "santa",
             "--on",
-            "2026-12-01",
+            "2024-12-01",
         )
         == 0
     )
@@ -41,7 +41,7 @@ def test_safeguarding_cli_flow(
             "--role",
             "santa",
             "--starts-on",
-            "2026-12-01",
+            "2024-12-01",
         )
         == 1
     )
@@ -61,7 +61,7 @@ def test_safeguarding_cli_flow(
             "--certificate-no",
             "CERT-1",
             "--issued-on",
-            "2026-01-10",
+            "2024-01-10",
             "--update-service",
         )
         == 0
@@ -79,7 +79,7 @@ def test_safeguarding_cli_flow(
             "--level",
             "1",
             "--completed-on",
-            "2026-02-01",
+            "2024-02-01",
         )
         == 0
     )
@@ -95,9 +95,9 @@ def test_safeguarding_cli_flow(
             "--role",
             "santa",
             "--starts-on",
-            "2026-12-01",
+            "2024-12-01",
             "--ends-on",
-            "2026-12-24",
+            "2024-12-24",
         )
         == 0
     )
@@ -121,7 +121,7 @@ def test_safeguarding_cli_flow(
             "--subject",
             "SANTA1",
             "--on",
-            "2026-12-05",
+            "2024-12-05",
         )
         == 0
     )
@@ -138,7 +138,7 @@ def test_safeguarding_cli_flow(
             "--outcome",
             "spoken to",
             "--on",
-            "2026-12-06",
+            "2024-12-06",
         )
         == 1
     )
@@ -153,12 +153,12 @@ def test_safeguarding_cli_flow(
             "--referred-to",
             "local_authority",
             "--on",
-            "2026-12-06",
+            "2024-12-06",
         )
         == 0
     )
     capsys.readouterr()
-    assert run(db, "--json", "safeguarding", "due", "--on", "2026-12-07") == 0
+    assert run(db, "--json", "safeguarding", "due", "--on", "2024-12-07") == 0
     payload = json.loads(capsys.readouterr().out)
     assert len(payload["open_concerns"]) == 1
     assert (
@@ -168,9 +168,9 @@ def test_safeguarding_cli_flow(
             "safeguarding",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )

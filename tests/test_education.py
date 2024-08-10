@@ -12,8 +12,8 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-VISIT = date(2026, 7, 10)
+ON = date(2024, 6, 1)
+VISIT = date(2024, 7, 10)
 
 
 def setup_world(store: Store) -> None:
@@ -62,7 +62,7 @@ def book(store: Store, pupils: int = 24, adults: int = 3, **kw) -> dict:
 
 def make_ready(store: Store, code: str = "EDU0001", deposit: int = 3900) -> None:
     education.record_risk_assessment(
-        store, ACTOR, code, sent_on=date(2026, 6, 2), ack_on=date(2026, 6, 5), on=ON
+        store, ACTOR, code, sent_on=date(2024, 6, 2), ack_on=date(2024, 6, 5), on=ON
     )
     education.assign_safeguarding_lead(store, ACTOR, code, person_ref="EDU01", on=ON)
     education.add_session(
@@ -180,7 +180,7 @@ def test_ratios_and_fees_are_derived(line_store: Store):
 def test_booking_rules(line_store: Store):
     setup_world(line_store)
     with pytest.raises(ValidationError, match="in the past"):
-        book(line_store, visit_on=date(2026, 5, 1))
+        book(line_store, visit_on=date(2024, 5, 1))
     with pytest.raises(NotFoundError):
         book(line_store, programme="NOPE")
     with pytest.raises(ValidationError):
@@ -213,7 +213,7 @@ def test_readiness_gates_confirmation(line_store: Store):
         education.set_visit_status(line_store, ACTOR, "EDU0001", "confirmed", on=ON)
     # Sent but unacknowledged is its own reason.
     education.record_risk_assessment(
-        line_store, ACTOR, "EDU0001", sent_on=date(2026, 6, 2), on=ON
+        line_store, ACTOR, "EDU0001", sent_on=date(2024, 6, 2), on=ON
     )
     view = education.show_visit(line_store, "EDU0001", on=ON)
     assert any("not acknowledged" in r for r in view["readiness_reasons"])
@@ -241,8 +241,8 @@ def test_capacity_and_waiver_paths(line_store: Store):
         line_store,
         ACTOR,
         "EDU0002",
-        sent_on=date(2026, 6, 2),
-        ack_on=date(2026, 6, 3),
+        sent_on=date(2024, 6, 2),
+        ack_on=date(2024, 6, 3),
         on=ON,
     )
     education.assign_safeguarding_lead(
@@ -273,7 +273,7 @@ def test_state_machine(line_store: Store):
         education.set_visit_status(line_store, ACTOR, "EDU0001", "provisional", on=ON)
     with pytest.raises(ValidationError, match="before it happens"):
         education.set_visit_status(
-            line_store, ACTOR, "EDU0001", "completed", on=date(2026, 7, 9)
+            line_store, ACTOR, "EDU0001", "completed", on=date(2024, 7, 9)
         )
     view = education.set_visit_status(
         line_store, ACTOR, "EDU0001", "completed", on=VISIT
@@ -348,7 +348,7 @@ def test_cancellation_tiers_and_refunds(line_store: Store):
         "EDU0001",
         "cancelled",
         reason="school trip budget cut",
-        on=date(2026, 6, 20),
+        on=date(2024, 6, 20),
     )
     assert view["retained_cents"] == 3900
     assert view["charge_cents"] == 3900
@@ -362,7 +362,7 @@ def test_cancellation_tiers_and_refunds(line_store: Store):
             kind="refund",
             amount_cents=11_701,
             reason="too much",
-            on=date(2026, 6, 21),
+            on=date(2024, 6, 21),
         )
     view = education.record_payment(
         line_store,
@@ -371,7 +371,7 @@ def test_cancellation_tiers_and_refunds(line_store: Store):
         kind="refund",
         amount_cents=11_700,
         reason="balance returned",
-        on=date(2026, 6, 21),
+        on=date(2024, 6, 21),
     )
     assert view["paid_cents"] == 3900
     assert view["refund_due_cents"] == 0
@@ -403,7 +403,7 @@ def test_no_show_keeps_the_fee(line_store: Store):
             "EDU0002",
             "cancelled",
             reason="late",
-            on=date(2026, 7, 11),
+            on=date(2024, 7, 11),
         )
 
 
@@ -415,13 +415,13 @@ def test_risk_and_safeguarding_rules(line_store: Store):
             line_store,
             ACTOR,
             "EDU0001",
-            sent_on=date(2026, 6, 5),
-            ack_on=date(2026, 6, 2),
+            sent_on=date(2024, 6, 5),
+            ack_on=date(2024, 6, 2),
             on=ON,
         )
     with pytest.raises(ValidationError, match="before the visit"):
         education.record_risk_assessment(
-            line_store, ACTOR, "EDU0001", sent_on=date(2026, 7, 11), on=ON
+            line_store, ACTOR, "EDU0001", sent_on=date(2024, 7, 11), on=ON
         )
     with pytest.raises(NotFoundError):
         education.assign_safeguarding_lead(
@@ -553,7 +553,7 @@ def test_reschedule_checks_facilitators(line_store: Store):
     setup_world(line_store)
     book(line_store)
     make_ready(line_store)
-    book(line_store, school="Bexhill Primary", visit_on=date(2026, 7, 17))
+    book(line_store, school="Bexhill Primary", visit_on=date(2024, 7, 17))
     education.add_session(
         line_store,
         ACTOR,
@@ -570,7 +570,7 @@ def test_reschedule_checks_facilitators(line_store: Store):
             line_store,
             ACTOR,
             "EDU0001",
-            new_visit_on=date(2026, 7, 17),
+            new_visit_on=date(2024, 7, 17),
             reason="sports day clash",
             on=ON,
         )
@@ -578,17 +578,17 @@ def test_reschedule_checks_facilitators(line_store: Store):
         line_store,
         ACTOR,
         "EDU0001",
-        new_visit_on=date(2026, 7, 24),
+        new_visit_on=date(2024, 7, 24),
         reason="sports day clash",
         on=ON,
     )
-    assert view["visit_on"] == "2026-07-24"
+    assert view["visit_on"] == "2024-07-24"
     with pytest.raises(ValidationError, match="into the past"):
         education.reschedule_visit(
             line_store,
             ACTOR,
             "EDU0001",
-            new_visit_on=date(2026, 5, 1),
+            new_visit_on=date(2024, 5, 1),
             reason="backwards",
             on=ON,
         )
@@ -627,7 +627,7 @@ def test_feedback_and_report(line_store: Store):
         education.record_feedback(
             line_store, ACTOR, "EDU0001", rating=6, would_return=True, on=VISIT
         )
-    report = education.report(line_store, on=date(2026, 6, 1))
+    report = education.report(line_store, on=date(2024, 6, 1))
     assert report["by_status"] == {"completed": 1}
     assert report["pupils_reached"] == 24
     assert report["pupils_by_band"] == {"primary": 24}
@@ -666,13 +666,13 @@ def test_programme_retirement_and_lists(line_store: Store):
     rows = education.list_visits(
         line_store,
         programme_ref="KS2-STEAM",
-        from_on=date(2026, 7, 1),
-        to_on=date(2026, 7, 31),
+        from_on=date(2024, 7, 1),
+        to_on=date(2024, 7, 31),
         on=ON,
     )
     assert len(rows) == 2
     with pytest.raises(ValidationError, match="status"):
         education.list_visits(line_store, status="paid", on=ON)
-    due = education.due_list(line_store, on=date(2026, 7, 1))
+    due = education.due_list(line_store, on=date(2024, 7, 1))
     assert [v["visit"] for v in due["unready_visits"]] == ["EDU0002"]
     assert due["count"] >= 1

@@ -12,10 +12,10 @@ from whistlepost.errors import (
 )
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-STARTS = date(2026, 9, 4)
-ENDS = date(2026, 9, 6)
-DAYS = (date(2026, 9, 4), date(2026, 9, 5), date(2026, 9, 6))
+ON = date(2024, 6, 1)
+STARTS = date(2024, 9, 4)
+ENDS = date(2024, 9, 6)
+DAYS = (date(2024, 9, 4), date(2024, 9, 5), date(2024, 9, 6))
 
 
 def setup_stock(store: Store) -> None:
@@ -30,8 +30,8 @@ def setup_stock(store: Store) -> None:
         max_trailing_kg=180_000,
         max_speed_kmh=80,
         tractive_effort_deci_kn=900,
-        boiler_cert_expires=date(2027, 3, 1),
-        exam_due=date(2026, 12, 1),
+        boiler_cert_expires=date(2025, 3, 1),
+        exam_due=date(2024, 12, 1),
         home_station="ALP",
     )
     stock.set_locomotive_status(store, ACTOR, "7820", "operational", on=ON)
@@ -45,7 +45,7 @@ def setup_stock(store: Store) -> None:
         max_trailing_kg=120_000,
         max_speed_kmh=60,
         tractive_effort_deci_kn=700,
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
         home_station="ALP",
     )
     stock.set_locomotive_status(store, ACTOR, "D7017", "operational", on=ON)
@@ -60,7 +60,7 @@ def setup_stock(store: Store) -> None:
         max_trailing_kg=90_000,
         max_speed_kmh=50,
         tractive_effort_deci_kn=500,
-        exam_due=date(2026, 12, 1),
+        exam_due=date(2024, 12, 1),
     )
 
 
@@ -75,8 +75,8 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
-            expires_on=date(2027, 6, 1),
+            assessed_on=date(2024, 1, 1),
+            expires_on=date(2025, 6, 1),
         )
     crew.add_person(store, ACTOR, code="VL01", name="Val Volunteer")
 
@@ -192,15 +192,15 @@ def test_create_rules(line_store: Store) -> None:
         add_gala(
             line_store,
             name="Marathon",
-            starts_on=date(2026, 10, 1),
-            ends_on=date(2026, 10, 20),
+            starts_on=date(2024, 10, 1),
+            ends_on=date(2024, 10, 20),
         )
     with pytest.raises(ValidationError, match="in the past"):
         add_gala(
             line_store,
             name="Yesterday",
-            starts_on=date(2026, 5, 1),
-            ends_on=date(2026, 5, 2),
+            starts_on=date(2024, 5, 1),
+            ends_on=date(2024, 5, 2),
         )
     with pytest.raises(ValidationError, match="actor"):
         galas.create_gala(
@@ -225,8 +225,8 @@ def test_roster_home_engine_rules(line_store: Store) -> None:
     add_gala(
         line_store,
         name="Diesel Weekend",
-        starts_on=date(2026, 9, 5),
-        ends_on=date(2026, 9, 6),
+        starts_on=date(2024, 9, 5),
+        ends_on=date(2024, 9, 6),
     )
     with pytest.raises(ConflictError, match="already rostered to GAL0001"):
         galas.roster_locomotive(line_store, ACTOR, "GAL0002", loco_ref="7820", on=ON)
@@ -238,7 +238,7 @@ def test_roster_home_engine_rules(line_store: Store) -> None:
         roster_home(
             line_store,
             loco_ref="D7017",
-            steaming_from=date(2026, 9, 3),
+            steaming_from=date(2024, 9, 3),
             steaming_to=ENDS,
         )
     # Exactly one engine source.
@@ -264,10 +264,10 @@ def test_roster_visitor_engine(line_store: Store) -> None:
         axle_count=5,
         length_m=16,
         max_speed_kmh=70,
-        boiler_cert_expires=date(2027, 1, 1),
-        exam_due=date(2026, 12, 1),
-        arrival_on=date(2026, 9, 3),
-        departure_on=date(2026, 9, 7),
+        boiler_cert_expires=date(2025, 1, 1),
+        exam_due=date(2024, 12, 1),
+        arrival_on=date(2024, 9, 3),
+        departure_on=date(2024, 9, 7),
         transport_mode="low_loader",
         daily_hire_fee_cents=120_000,
         planned_running_days=3,
@@ -285,8 +285,8 @@ def test_roster_visitor_engine(line_store: Store) -> None:
         insurer="Heritage Mutual",
         policy_ref="HM-5555",
         cover_value_cents=250_000_000,
-        starts_on=date(2026, 9, 1),
-        expires_on=date(2026, 9, 10),
+        starts_on=date(2024, 9, 1),
+        expires_on=date(2024, 9, 10),
         on=ON,
     )
     view = galas.roster_locomotive(
@@ -359,7 +359,7 @@ def test_slot_conflicts_and_haulage(line_store: Store) -> None:
         )
     # Outside the gala dates is unusable input.
     with pytest.raises(ValidationError, match="a gala slot runs between"):
-        plan(line_store, entry["roster_id"], date(2026, 9, 7))
+        plan(line_store, entry["roster_id"], date(2024, 9, 7))
     # Alport has two platforms; there is no platform 9.
     with pytest.raises(ValidationError, match="no platform 9"):
         plan(
@@ -406,12 +406,12 @@ def test_publish_and_start_gates(line_store: Store) -> None:
     assert readiness["ready"] is False
     assert any("no ticket product" in b for b in readiness["blockers"])
     blockers = readiness["blockers"]
-    assert any("no gala service planned on 2026-09-05" in b for b in blockers)
+    assert any("no gala service planned on 2024-09-05" in b for b in blockers)
     assert any("no driver shift" in b for b in readiness["blockers"])
     with pytest.raises(ConflictError, match="not ready to start"):
         galas.start(line_store, ACTOR, "GAL0001", on=STARTS)
     with pytest.raises(ConflictError, match="cannot start"):
-        galas.start(line_store, ACTOR, "GAL0001", on=date(2026, 9, 3))
+        galas.start(line_store, ACTOR, "GAL0001", on=date(2024, 9, 3))
 
 
 def test_ready_gala_starts(line_store: Store) -> None:
@@ -529,8 +529,8 @@ def test_sales_capacity_concession_and_check_in(line_store: Store) -> None:
     )["sale"]
     assert sale["code"] == "GSA0001"
     assert sale["total_cents"] == 12_000
-    assert sale["valid_from"] == "2026-09-04"
-    assert sale["valid_to"] == "2026-09-06"
+    assert sale["valid_from"] == "2024-09-04"
+    assert sale["valid_to"] == "2024-09-06"
     concession = galas.sell_tickets(
         line_store,
         ACTOR,
@@ -566,12 +566,12 @@ def test_sales_capacity_concession_and_check_in(line_store: Store) -> None:
             ACTOR,
             "GPR0001",
             buyer_name="Early Bird",
-            valid_from=date(2026, 9, 3),
+            valid_from=date(2024, 9, 3),
             on=ON,
         )
     # Check-in issues the wristband once, inside validity.
     with pytest.raises(ConflictError, match="is valid"):
-        galas.check_in(line_store, ACTOR, "GSA0001", on=date(2026, 9, 3))
+        galas.check_in(line_store, ACTOR, "GSA0001", on=date(2024, 9, 3))
     checked = galas.check_in(line_store, ACTOR, "GSA0001", on=STARTS)["sale"]
     assert checked["status"] == "checked_in"
     assert checked["wristband_code"] == "WB-GSA0001"
@@ -601,7 +601,7 @@ def test_refund_tiers(line_store: Store) -> None:
         line_store, ACTOR, "GPR0001", buyer_name="Ada", quantity=2, on=ON
     )["sale"]
     # Twenty days out earns three quarters back.
-    view = galas.refund_sale(line_store, ACTOR, sale["code"], on=date(2026, 8, 15))
+    view = galas.refund_sale(line_store, ACTOR, sale["code"], on=date(2024, 8, 15))
     assert view["sale"]["refund_percent"] == 75
     assert view["sale"]["refunded_cents"] == 9_000
     assert view["sale"]["status"] == "refunded"
@@ -611,7 +611,7 @@ def test_refund_tiers(line_store: Store) -> None:
         "sale"
     ]
     with pytest.raises(ConflictError, match="earns no refund"):
-        galas.refund_sale(line_store, ACTOR, late["code"], on=date(2026, 9, 3))
+        galas.refund_sale(line_store, ACTOR, late["code"], on=date(2024, 9, 3))
 
 
 def test_shift_rules(line_store: Store) -> None:
@@ -700,7 +700,7 @@ def test_shift_rules(line_store: Store) -> None:
             "GAL0001",
             person_ref="VL01",
             role="steward",
-            shift_on=date(2026, 9, 7),
+            shift_on=date(2024, 9, 7),
             start_min=480,
             end_min=960,
             on=ON,
@@ -790,7 +790,7 @@ def test_settlement_and_close_gate(line_store: Store) -> None:
     with pytest.raises(ConflictError, match="closes after"):
         galas.close(line_store, ACTOR, "GAL0001", on=ENDS)
     with pytest.raises(ConflictError, match="cannot close unsettled"):
-        galas.close(line_store, ACTOR, "GAL0001", on=date(2026, 9, 7))
+        galas.close(line_store, ACTOR, "GAL0001", on=date(2024, 9, 7))
     settlement = galas.settlement(line_store, "GAL0001", on=ENDS)
     assert settlement["gross_revenue_cents"] == 72_000
     assert settlement["refunds_cents"] == 12_000
@@ -824,7 +824,7 @@ def test_settlement_and_close_gate(line_store: Store) -> None:
         "GAL0001",
         entry["roster_id"],
         amount_cents=50_000,
-        on=date(2026, 9, 7),
+        on=date(2024, 9, 7),
     )
     assert paid["locomotive"]["fee_status"] == "paid"
     with pytest.raises(ConflictError, match="nothing is owed"):
@@ -834,9 +834,9 @@ def test_settlement_and_close_gate(line_store: Store) -> None:
             "GAL0001",
             entry["roster_id"],
             amount_cents=1,
-            on=date(2026, 9, 7),
+            on=date(2024, 9, 7),
         )
-    closed = galas.close(line_store, ACTOR, "GAL0001", on=date(2026, 9, 7))
+    closed = galas.close(line_store, ACTOR, "GAL0001", on=date(2024, 9, 7))
     assert closed["status"] == "closed"
     assert closed["settlement"]["settled"] is True
     assert closed["settlement"]["cash_position_cents"] == -30_000
@@ -855,7 +855,7 @@ def test_waive_fee_lets_gala_close(line_store: Store) -> None:
     )
     assert view["locomotive"]["fee_status"] == "waived"
     assert view["hire_fees_outstanding_cents"] == 0
-    closed = galas.close(line_store, ACTOR, "GAL0001", on=date(2026, 9, 7))
+    closed = galas.close(line_store, ACTOR, "GAL0001", on=date(2024, 9, 7))
     assert closed["settlement"]["hire_fees_waived_cents"] == 90_000
     assert closed["settlement"]["hire_fees_owed_cents"] == 0
 
@@ -866,7 +866,7 @@ def test_cancel_refunds_everyone(line_store: Store) -> None:
         line_store, ACTOR, "GPR0001", buyer_name="Ada", quantity=3, on=ON
     )
     view = galas.cancel(
-        line_store, ACTOR, "GAL0001", reason="Flooded cutting", on=date(2026, 8, 20)
+        line_store, ACTOR, "GAL0001", reason="Flooded cutting", on=date(2024, 8, 20)
     )
     assert view["status"] == "cancelled"
     assert view["refunded_cents"] == 18_000
@@ -893,8 +893,8 @@ def test_list_show_due_and_report(line_store: Store) -> None:
         line_store,
         name="Winter Diesel Gala",
         theme="Diesel",
-        starts_on=date(2026, 11, 13),
-        ends_on=date(2026, 11, 15),
+        starts_on=date(2024, 11, 13),
+        ends_on=date(2024, 11, 15),
     )
     assert [g["code"] for g in galas.list_galas(line_store, on=ON)] == [
         "GAL0001",
@@ -908,7 +908,7 @@ def test_list_show_due_and_report(line_store: Store) -> None:
     assert len(show["slots"]) == 3
     assert len(show["shifts"]) == 6
     assert show["readiness"]["ready"] is True
-    due = galas.due_list(line_store, on=date(2026, 8, 20))
+    due = galas.due_list(line_store, on=date(2024, 8, 20))
     assert due["starting_within_week"] == []
     assert due["fees_outstanding"] == [{"code": "GAL0001", "outstanding_cents": 90_000}]
     report = galas.report(line_store, on=ON)

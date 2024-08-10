@@ -45,7 +45,7 @@ def test_ticketstock_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--face",
         "12.50",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     book = json.loads(capsys.readouterr().out)
@@ -65,7 +65,7 @@ def test_ticketstock_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--by",
         "BOOK",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     issued = json.loads(capsys.readouterr().out)
@@ -83,7 +83,7 @@ def test_ticketstock_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
         "--by",
         "MGR",
         "--on",
-        "2026-06-01",
+        "2024-06-01",
     )
     assert code == 0
     count = json.loads(capsys.readouterr().out)

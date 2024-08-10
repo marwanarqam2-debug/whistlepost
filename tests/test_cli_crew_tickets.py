@@ -52,14 +52,14 @@ def test_crew_and_tickets_via_cli(
             "--tractive-effort-kn",
             "120",
             "--boiler-cert",
-            "2027-01-01",
+            "2025-01-01",
             "--exam-due",
-            "2027-01-01",
+            "2025-01-01",
         )
         == 0
     )
     assert (
-        actor(db, "locomotive", "status", "7802", "operational", "--on", "2026-06-06")
+        actor(db, "locomotive", "status", "7802", "operational", "--on", "2024-06-06")
         == 0
     )
     assert (
@@ -79,12 +79,12 @@ def test_crew_and_tickets_via_cli(
             "--brake",
             "vacuum",
             "--exam-due",
-            "2027-01-01",
+            "2025-01-01",
         )
         == 0
     )
     assert (
-        actor(db, "vehicle", "status", "M1", "operational", "--on", "2026-06-06") == 0
+        actor(db, "vehicle", "status", "M1", "operational", "--on", "2024-06-06") == 0
     )
     assert (
         actor(
@@ -100,7 +100,7 @@ def test_crew_and_tickets_via_cli(
         == 0
     )
     assert actor(db, "formation", "add", "SET-A", "M1") == 0
-    assert actor(db, "formation", "status", "SET-A", "ready", "--on", "2026-06-06") == 0
+    assert actor(db, "formation", "status", "SET-A", "ready", "--on", "2024-06-06") == 0
     assert (
         actor(
             db,
@@ -108,7 +108,7 @@ def test_crew_and_tickets_via_cli(
             "plan",
             "2A01",
             "--date",
-            "2026-06-06",
+            "2024-06-06",
             "--formation",
             "SET-A",
             "--from",
@@ -133,23 +133,23 @@ def test_crew_and_tickets_via_cli(
                 code,
                 role,
                 "--assessed",
-                "2025-01-01",
+                "2023-01-01",
                 "--expires",
-                "2027-06-01",
+                "2025-06-01",
             )
             == 0
         )
         assert (
             actor(
-                db, "person", "route-knowledge", code, "S1", "--expires", "2027-06-01"
+                db, "person", "route-knowledge", code, "S1", "--expires", "2025-06-01"
             )
             == 0
         )
         assert (
-            actor(db, "roster", "assign", "2A01", code, role, "--on", "2026-06-06") == 0
+            actor(db, "roster", "assign", "2A01", code, role, "--on", "2024-06-06") == 0
         )
     capsys.readouterr()
-    assert run(db, "--json", "roster", "service", "2A01", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "roster", "service", "2A01", "--on", "2024-06-06") == 0
     roster = json.loads(capsys.readouterr().out)["roster"]
     assert roster["complete"] is True
     assert run(db, "person", "list") == 0
@@ -187,20 +187,20 @@ def test_crew_and_tickets_via_cli(
             "--party",
             "2",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     capsys.readouterr()
     assert (
-        run(db, "--json", "booking", "availability", "2A01", "--on", "2026-06-06") == 0
+        run(db, "--json", "booking", "availability", "2A01", "--on", "2024-06-06") == 0
     )
     availability = json.loads(capsys.readouterr().out)["availability"]
     assert availability["taken"] == 2 and availability["available"] == 62
     assert actor(db, "booking", "amend", "WP-000001", "--party", "3") == 0
     assert actor(db, "booking", "status", "WP-000001", "paid") == 0
     assert run(db, "booking", "show", "WP-000001") == 0
-    assert run(db, "booking", "list", "--service", "2A01", "--on", "2026-06-06") == 0
+    assert run(db, "booking", "list", "--service", "2A01", "--on", "2024-06-06") == 0
     capsys.readouterr()
     assert (
         run(
@@ -209,15 +209,15 @@ def test_crew_and_tickets_via_cli(
             "booking",
             "revenue",
             "--from",
-            "2026-06-01",
+            "2024-06-01",
             "--to",
-            "2026-06-30",
+            "2024-06-30",
         )
         == 0
     )
     revenue = json.loads(capsys.readouterr().out)["revenue"]
     assert revenue["gross_cents"] == 5400 and revenue["passengers"] == 3
-    assert actor(db, "roster", "withdraw", "2A01", "GD01", "--on", "2026-06-06") == 0
+    assert actor(db, "roster", "withdraw", "2A01", "GD01", "--on", "2024-06-06") == 0
     assert (
         actor(
             db,
@@ -225,9 +225,9 @@ def test_crew_and_tickets_via_cli(
             "unavailable",
             "GD01",
             "--from",
-            "2026-07-01",
+            "2024-07-01",
             "--to",
-            "2026-07-07",
+            "2024-07-07",
             "--reason",
             "holiday",
         )

@@ -43,7 +43,7 @@ def test_crossing_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--road",
             "Mill Lane",
             "--on",
-            "2026-01-01",
+            "2024-01-01",
         )
         == 0
     )
@@ -65,13 +65,13 @@ def test_crossing_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--description",
             "machine dead",
             "--on",
-            "2026-06-06",
+            "2024-06-06",
         )
         == 0
     )
     fault = json.loads(capsys.readouterr().out)
     assert fault["code"] == "XFL0001"
-    assert run(db, "--json", "crossing", "check", "S1", "--on", "2026-06-06") == 0
+    assert run(db, "--json", "crossing", "check", "S1", "--on", "2024-06-06") == 0
     check = json.loads(capsys.readouterr().out)
     assert check["clear_to_run"] is False
     assert (
@@ -87,7 +87,7 @@ def test_crossing_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--remedy",
             "new motor",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
@@ -105,7 +105,7 @@ def test_crossing_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "--result",
             "pass",
             "--on",
-            "2026-06-07",
+            "2024-06-07",
         )
         == 0
     )
@@ -120,13 +120,13 @@ def test_crossing_cli_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             "crossing",
             "report",
             "--from",
-            "2026-01-01",
+            "2024-01-01",
             "--to",
-            "2026-12-31",
+            "2024-12-31",
         )
         == 0
     )
     report = json.loads(capsys.readouterr().out)
     assert report["stop_faults"] == 1
-    assert run(db, "--json", "crossing", "due", "--on", "2026-06-08") == 0
+    assert run(db, "--json", "crossing", "due", "--on", "2024-06-08") == 0
     capsys.readouterr()

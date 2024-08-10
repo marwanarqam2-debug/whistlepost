@@ -7,17 +7,17 @@ from whistlepost import crew, visitors
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 1)
-ARRIVAL = date(2026, 9, 4)
-DEPARTURE = date(2026, 9, 13)
+ON = date(2024, 6, 1)
+ARRIVAL = date(2024, 9, 4)
+DEPARTURE = date(2024, 9, 13)
 
 
 def setup_people(store: Store) -> None:
     people = (
-        ("FT01", "Fay Fitter", "fitter", date(2027, 6, 1)),
-        ("SE01", "Sue Examiner", "structures_examiner", date(2027, 6, 1)),
-        ("DR01", "Dan Driver", "driver", date(2026, 9, 20)),
-        ("FM01", "Flo Fireman", "fireman", date(2026, 9, 10)),
+        ("FT01", "Fay Fitter", "fitter", date(2025, 6, 1)),
+        ("SE01", "Sue Examiner", "structures_examiner", date(2025, 6, 1)),
+        ("DR01", "Dan Driver", "driver", date(2024, 9, 20)),
+        ("FM01", "Flo Fireman", "fireman", date(2024, 9, 10)),
     )
     for code, name, role, expires in people:
         crew.add_person(store, ACTOR, code=code, name=name)
@@ -26,7 +26,7 @@ def setup_people(store: Store) -> None:
             ACTOR,
             code,
             role=role,
-            assessed_on=date(2026, 1, 1),
+            assessed_on=date(2024, 1, 1),
             expires_on=expires,
         )
     crew.add_person(store, ACTOR, code="XX01", name="Xan Nobody")
@@ -44,8 +44,8 @@ def add_visit(store: Store, **kw: object) -> dict:
         "axle_count": 5,
         "length_m": 17,
         "max_speed_kmh": 80,
-        "boiler_cert_expires": date(2027, 3, 1),
-        "exam_due": date(2026, 12, 1),
+        "boiler_cert_expires": date(2025, 3, 1),
+        "exam_due": date(2024, 12, 1),
         "arrival_on": ARRIVAL,
         "departure_on": DEPARTURE,
         "transport_mode": "low_loader",
@@ -63,7 +63,7 @@ def insure(store: Store, visit: str = "VIS0001", **kw: object) -> dict:
         "insurer": "Heritage Mutual",
         "policy_ref": "HM-7820",
         "cover_value_cents": 250_000_000,
-        "starts_on": date(2026, 9, 1),
+        "starts_on": date(2024, 9, 1),
         "expires_on": DEPARTURE,
         "on": ON,
     }
@@ -80,7 +80,7 @@ def arrive_on_site(store: Store, visit: str = "VIS0001") -> dict:
         visit,
         direction="inbound",
         mode="low_loader",
-        movement_on=date(2026, 9, 3),
+        movement_on=date(2024, 9, 3),
         carrier="Heavy Haul Ltd",
         capacity_kg=80_000,
         cost_cents=250_000,
@@ -134,7 +134,7 @@ def test_agreement_rules(line_store: Store) -> None:
         add_visit(
             line_store,
             loco_number="5555",
-            boiler_cert_expires=date(2026, 9, 1),
+            boiler_cert_expires=date(2024, 9, 1),
         )
     with pytest.raises(ValidationError, match="planned running days"):
         add_visit(line_store, loco_number="4444", planned_running_days=11)
@@ -142,8 +142,8 @@ def test_agreement_rules(line_store: Store) -> None:
         add_visit(
             line_store,
             loco_number="3333",
-            arrival_on=date(2026, 5, 1),
-            departure_on=date(2026, 5, 5),
+            arrival_on=date(2024, 5, 1),
+            departure_on=date(2024, 5, 5),
             planned_running_days=2,
         )
     with pytest.raises(ValidationError, match="actor"):
@@ -157,7 +157,7 @@ def test_agreement_rules(line_store: Store) -> None:
             axle_count=2,
             length_m=8,
             max_speed_kmh=40,
-            exam_due=date(2027, 1, 1),
+            exam_due=date(2025, 1, 1),
             arrival_on=ARRIVAL,
             departure_on=DEPARTURE,
             transport_mode="rail_freight",
@@ -176,7 +176,7 @@ def test_insurance_movement_and_arrival_gates(line_store: Store) -> None:
         insure(line_store, cover_value_cents=100_000)
     # Cover ending the day before departure does not span the visit.
     with pytest.raises(ConflictError, match="must span the visit"):
-        insure(line_store, expires_on=date(2026, 9, 12))
+        insure(line_store, expires_on=date(2024, 9, 12))
     insure(line_store)
     with pytest.raises(ValidationError, match="names its carrier"):
         visitors.book_movement(
@@ -185,7 +185,7 @@ def test_insurance_movement_and_arrival_gates(line_store: Store) -> None:
             "VIS0001",
             direction="inbound",
             mode="low_loader",
-            movement_on=date(2026, 9, 3),
+            movement_on=date(2024, 9, 3),
             capacity_kg=80_000,
             on=ON,
         )
@@ -196,7 +196,7 @@ def test_insurance_movement_and_arrival_gates(line_store: Store) -> None:
             "VIS0001",
             direction="inbound",
             mode="low_loader",
-            movement_on=date(2026, 9, 3),
+            movement_on=date(2024, 9, 3),
             carrier="Heavy Haul Ltd",
             capacity_kg=60_000,
             on=ON,
@@ -208,7 +208,7 @@ def test_insurance_movement_and_arrival_gates(line_store: Store) -> None:
             "VIS0001",
             direction="inbound",
             mode="low_loader",
-            movement_on=date(2026, 8, 20),
+            movement_on=date(2024, 8, 20),
             carrier="Heavy Haul Ltd",
             capacity_kg=80_000,
             on=ON,
@@ -219,7 +219,7 @@ def test_insurance_movement_and_arrival_gates(line_store: Store) -> None:
         "VIS0001",
         direction="inbound",
         mode="low_loader",
-        movement_on=date(2026, 9, 3),
+        movement_on=date(2024, 9, 3),
         carrier="Heavy Haul Ltd",
         capacity_kg=80_000,
         cost_cents=250_000,
@@ -246,7 +246,7 @@ def test_insurance_movement_and_arrival_gates(line_store: Store) -> None:
     )
     assert view["invoice"]["paid_cents"] == 180_000
     view = visitors.arrive(line_store, ACTOR, "VIS0001", on=ARRIVAL)
-    assert view["status"] == "on_site" and view["arrived_on"] == "2026-09-04"
+    assert view["status"] == "on_site" and view["arrived_on"] == "2024-09-04"
     show = visitors.show_visit(line_store, "VIS0001", on=ARRIVAL)
     assert show["movements"][0]["status"] == "completed"
     assert len(show["payments"]) == 2
@@ -346,7 +346,7 @@ def test_running_days_and_pilot(line_store: Store) -> None:
     # Nothing prepared: gauging is the first gate.
     with pytest.raises(ConflictError, match="gauging"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5)
         )
     visitors.record_gauging(
         line_store,
@@ -359,7 +359,7 @@ def test_running_days_and_pilot(line_store: Store) -> None:
     )
     with pytest.raises(ConflictError, match="gauging"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5)
         )
     visitors.record_gauging(
         line_store,
@@ -372,7 +372,7 @@ def test_running_days_and_pilot(line_store: Store) -> None:
     )
     with pytest.raises(ConflictError, match="cleared for no section"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5)
         )
     visitors.assess_section(
         line_store,
@@ -387,7 +387,7 @@ def test_running_days_and_pilot(line_store: Store) -> None:
     )
     with pytest.raises(ConflictError, match="home pilot"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5)
         )
     # FM01's fireman ticket ends before departure; she cannot pilot.
     with pytest.raises(ConflictError, match="expired"):
@@ -411,7 +411,7 @@ def test_running_days_and_pilot(line_store: Store) -> None:
         line_store,
         ACTOR,
         "VIS0001",
-        run_on=date(2026, 9, 5),
+        run_on=date(2024, 9, 5),
         coal_kg=800,
         water_litres=4500,
     )
@@ -423,11 +423,11 @@ def test_running_days_and_pilot(line_store: Store) -> None:
     assert day["day_total_cents"] == 161_350
     with pytest.raises(ConflictError, match="already has a running day"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5)
         )
     with pytest.raises(ValidationError, match="between arrival"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 20)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 20)
         )
 
 
@@ -441,7 +441,7 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
             line_store,
             ACTOR,
             "VIS0001",
-            run_on=date(2026, 9, day),
+            run_on=date(2024, 9, day),
             coal_kg=800,
             water_litres=4500,
         )
@@ -450,7 +450,7 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
             line_store,
             ACTOR,
             "VIS0001",
-            occurred_on=date(2026, 9, 6),
+            occurred_on=date(2024, 9, 6),
             description="Bent buffer beam",
             liability="shared",
             estimated_cost_cents=100_000,
@@ -459,7 +459,7 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
         line_store,
         ACTOR,
         "VIS0001",
-        occurred_on=date(2026, 9, 6),
+        occurred_on=date(2024, 9, 6),
         description="Bent buffer beam",
         liability="shared",
         railway_share_percent=60,
@@ -477,7 +477,7 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
         carrier="Heavy Haul Ltd",
         capacity_kg=80_000,
         cost_cents=240_000,
-        on=date(2026, 9, 10),
+        on=date(2024, 9, 10),
     )
     # The owner has not been told; the engine stays.
     with pytest.raises(ConflictError, match="not been notified"):
@@ -488,9 +488,9 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
             ACTOR,
             "VDAM0001",
             actual_cost_cents=90_000,
-            resolved_on=date(2026, 9, 12),
+            resolved_on=date(2024, 9, 12),
         )
-    visitors.notify_damage(line_store, ACTOR, "VDAM0001", notified_on=date(2026, 9, 7))
+    visitors.notify_damage(line_store, ACTOR, "VDAM0001", notified_on=date(2024, 9, 7))
     view = visitors.depart(line_store, ACTOR, "VIS0001", on=DEPARTURE)
     assert view["status"] == "departed" and view["early_return"] is False
     # Three running days against a minimum of four: one shortfall day.
@@ -511,7 +511,7 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
         ACTOR,
         "VDAM0001",
         actual_cost_cents=90_000,
-        resolved_on=date(2026, 9, 14),
+        resolved_on=date(2024, 9, 14),
     )
     assert resolved["railway_share_cents"] == 54_000
     invoice = visitors.invoice_summary(line_store, "VIS0001", on=DEPARTURE)
@@ -528,7 +528,7 @@ def test_damage_invoice_depart_settle(line_store: Store) -> None:
     visitors.record_payment(
         line_store, ACTOR, "VIS0001", amount_cents=468_050, on=DEPARTURE
     )
-    view = visitors.settle(line_store, ACTOR, "VIS0001", on=date(2026, 9, 15))
+    view = visitors.settle(line_store, ACTOR, "VIS0001", on=date(2024, 9, 15))
     assert view["status"] == "settled"
     assert view["balance_cents"] == 0 and view["refund_due_cents"] == 0
 
@@ -556,17 +556,17 @@ def test_extension_rules(line_store: Store) -> None:
             line_store,
             ACTOR,
             "VIS0001",
-            new_departure_on=date(2026, 9, 18),
+            new_departure_on=date(2024, 9, 18),
             on=ARRIVAL,
         )
-    insure(line_store, starts_on=date(2026, 9, 1), expires_on=date(2026, 9, 30))
+    insure(line_store, starts_on=date(2024, 9, 1), expires_on=date(2024, 9, 30))
     # Now the booked outbound movement is in the way.
     with pytest.raises(ConflictError, match="cancel and rebook"):
         visitors.extend(
             line_store,
             ACTOR,
             "VIS0001",
-            new_departure_on=date(2026, 9, 18),
+            new_departure_on=date(2024, 9, 18),
             on=ARRIVAL,
         )
     visitors.cancel_movement(
@@ -576,17 +576,17 @@ def test_extension_rules(line_store: Store) -> None:
         line_store,
         ACTOR,
         "VIS0001",
-        new_departure_on=date(2026, 9, 18),
+        new_departure_on=date(2024, 9, 18),
         on=ARRIVAL,
     )
-    assert view["departure_on"] == "2026-09-18" and view["visit_days"] == 15
-    # DR01's ticket ends 2026-09-20; a further extension outruns him.
+    assert view["departure_on"] == "2024-09-18" and view["visit_days"] == 15
+    # DR01's ticket ends 2024-09-20; a further extension outruns him.
     with pytest.raises(ConflictError, match="expired"):
         visitors.extend(
             line_store,
             ACTOR,
             "VIS0001",
-            new_departure_on=date(2026, 9, 21),
+            new_departure_on=date(2024, 9, 21),
             on=ARRIVAL,
         )
     with pytest.raises(ValidationError, match="early departure"):
@@ -594,7 +594,7 @@ def test_extension_rules(line_store: Store) -> None:
             line_store,
             ACTOR,
             "VIS0001",
-            new_departure_on=date(2026, 9, 17),
+            new_departure_on=date(2024, 9, 17),
             on=ARRIVAL,
         )
 
@@ -614,7 +614,7 @@ def test_cancellation_tiers_and_refund(line_store: Store) -> None:
         "VIS0001",
         direction="inbound",
         mode="low_loader",
-        movement_on=date(2026, 9, 3),
+        movement_on=date(2024, 9, 3),
         carrier="Heavy Haul Ltd",
         capacity_kg=80_000,
         cost_cents=250_000,
@@ -626,21 +626,21 @@ def test_cancellation_tiers_and_refund(line_store: Store) -> None:
         ACTOR,
         "VIS0001",
         reason="owner withdrew",
-        on=date(2026, 8, 15),
+        on=date(2024, 8, 15),
     )
     assert view["notice_days"] == 20
     assert view["cancellation_fee_percent"] == 25
     assert view["invoice"]["cancellation_fee_cents"] == 180_000 + 250_000
     assert view["balance_cents"] == 250_000
-    show = visitors.show_visit(line_store, "VIS0001", on=date(2026, 8, 15))
+    show = visitors.show_visit(line_store, "VIS0001", on=date(2024, 8, 15))
     assert show["movements"][0]["status"] == "cancelled"
     # A second engine cancelled with long notice refunds the deposit.
     add_visit(
         line_store,
         loco_number="46100",
-        exam_due=date(2027, 6, 1),
-        arrival_on=date(2026, 12, 4),
-        departure_on=date(2026, 12, 6),
+        exam_due=date(2025, 6, 1),
+        arrival_on=date(2024, 12, 4),
+        departure_on=date(2024, 12, 6),
         planned_running_days=2,
         min_running_days=0,
     )
@@ -664,13 +664,13 @@ def test_own_power_diesel_and_expiring_papers(line_store: Store) -> None:
         weight_kg=99_000,
         axle_count=6,
         boiler_cert_expires=None,
-        exam_due=date(2026, 9, 10),
+        exam_due=date(2024, 9, 10),
         transport_mode="own_power",
         planned_running_days=4,
         min_running_days=0,
     )
     assert view["expiring_during_visit"] == [
-        {"visit": "VIS0001", "what": "exam", "expires_on": "2026-09-10"}
+        {"visit": "VIS0001", "what": "exam", "expires_on": "2024-09-10"}
     ]
     with pytest.raises(ConflictError, match="insurance must be in force"):
         visitors.book_movement(
@@ -697,18 +697,18 @@ def test_own_power_diesel_and_expiring_papers(line_store: Store) -> None:
     prepare(line_store, axle_limit_kg=17_000)
     with pytest.raises(ValidationError, match="burns no coal"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5), coal_kg=10
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5), coal_kg=10
         )
-    visitors.record_running_day(line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 5))
+    visitors.record_running_day(line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 5))
     # After the exam date the engine may not run, visit or no visit.
     with pytest.raises(FitnessError, match="exam overdue"):
         visitors.record_running_day(
-            line_store, ACTOR, "VIS0001", run_on=date(2026, 9, 11)
+            line_store, ACTOR, "VIS0001", run_on=date(2024, 9, 11)
         )
-    due = visitors.due_list(line_store, on=date(2026, 9, 5))
+    due = visitors.due_list(line_store, on=date(2024, 9, 5))
     assert due["certs_expiring_during_visit"][0]["what"] == "exam"
     assert due["departing_within_week"] == []
-    report = visitors.report(line_store, on=date(2026, 9, 5))
+    report = visitors.report(line_store, on=date(2024, 9, 5))
     assert report["by_status"] == {"on_site": 1}
     assert report["by_kind"] == {"diesel": 1}
     assert report["running_days"] == 1
@@ -728,7 +728,7 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
         line_store,
         ACTOR,
         "VIS0001",
-        run_on=date(2026, 9, 5),
+        run_on=date(2024, 9, 5),
         coal_kg=800,
         water_litres=4500,
     )
@@ -738,7 +738,7 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
             ACTOR,
             "VIS0001",
             reason="changed mind",
-            on=date(2026, 9, 6),
+            on=date(2024, 9, 6),
         )
     visitors.book_movement(
         line_store,
@@ -750,11 +750,11 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
         carrier="Heavy Haul Ltd",
         capacity_kg=80_000,
         cost_cents=240_000,
-        on=date(2026, 9, 6),
+        on=date(2024, 9, 6),
     )
     # Home two days early after one running day: three shortfall days
     # against the agreed minimum of four are still charged.
-    view = visitors.depart(line_store, ACTOR, "VIS0001", on=date(2026, 9, 11))
+    view = visitors.depart(line_store, ACTOR, "VIS0001", on=date(2024, 9, 11))
     assert view["early_return"] is True
     assert view["invoice"]["shortfall_days"] == 3
     assert view["invoice"]["shortfall_cents"] == 360_000
@@ -763,8 +763,8 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
         line_store,
         loco_number="9998",
         transport_mode="rail_freight",
-        arrival_on=date(2026, 10, 2),
-        departure_on=date(2026, 10, 4),
+        arrival_on=date(2024, 10, 2),
+        departure_on=date(2024, 10, 4),
         planned_running_days=2,
         min_running_days=0,
     )
@@ -775,7 +775,7 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
             "VIS0002",
             direction="inbound",
             mode="rail_freight",
-            movement_on=date(2026, 10, 1),
+            movement_on=date(2024, 10, 1),
             on=ON,
         )
     view = visitors.book_movement(
@@ -784,12 +784,12 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
         "VIS0002",
         direction="inbound",
         mode="rail_freight",
-        movement_on=date(2026, 10, 1),
-        reference="RF-2026-441",
+        movement_on=date(2024, 10, 1),
+        reference="RF-2024-441",
         cost_cents=90_000,
         on=ON,
     )
-    assert view["movement"]["reference"] == "RF-2026-441"
+    assert view["movement"]["reference"] == "RF-2024-441"
     with pytest.raises(ValidationError, match="the agreement moves"):
         visitors.book_movement(
             line_store,
@@ -797,7 +797,7 @@ def test_early_return_and_rail_freight(line_store: Store) -> None:
             "VIS0002",
             direction="outbound",
             mode="low_loader",
-            movement_on=date(2026, 10, 4),
+            movement_on=date(2024, 10, 4),
             carrier="Heavy Haul Ltd",
             capacity_kg=80_000,
             on=ON,

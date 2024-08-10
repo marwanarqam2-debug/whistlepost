@@ -7,8 +7,8 @@ from whistlepost import appeals
 from whistlepost.errors import ConflictError, ValidationError
 from whistlepost.store import Store
 
-OPENS = date(2026, 1, 1)
-CLOSES = date(2026, 6, 30)
+OPENS = date(2024, 1, 1)
+CLOSES = date(2024, 6, 30)
 
 
 def create(store: Store, **kw: object) -> dict:
@@ -66,7 +66,7 @@ def test_pledge_pay_gift_aid_and_matching(store: Store) -> None:
             appeal_ref="BOILER",
             donor_name="Late",
             amount_cents=1000,
-            pledged_on=date(2026, 7, 1),
+            pledged_on=date(2024, 7, 1),
         )
     first = appeals.pledge(
         store,
@@ -93,7 +93,7 @@ def test_pledge_pay_gift_aid_and_matching(store: Store) -> None:
         pledge_ref="PLG0001",
         amount_cents=40_000,
         method="card",
-        paid_on=date(2026, 1, 5),
+        paid_on=date(2024, 1, 5),
     )
     # 50% match would be 20_000 but the cap is 10_000.
     assert paid["matched_cents"] == 10_000
@@ -112,7 +112,7 @@ def test_pledge_pay_gift_aid_and_matching(store: Store) -> None:
         pledge_ref=second["code"],
         amount_cents=40_000,
         method="transfer",
-        paid_on=date(2026, 1, 6),
+        paid_on=date(2024, 1, 6),
     )
     assert paid2["matched_cents"] == 0  # cap exhausted
     view = appeals.show_appeal(store, "BOILER")
@@ -120,7 +120,7 @@ def test_pledge_pay_gift_aid_and_matching(store: Store) -> None:
     assert view["raised_cents"] == 100_000
     assert view["percent_of_target"] == 100.0
     closed = appeals.close_appeal(
-        store, ACTOR, appeal_ref="BOILER", on=date(2026, 2, 1)
+        store, ACTOR, appeal_ref="BOILER", on=date(2024, 2, 1)
     )
     assert closed["status"] == "succeeded"  # early close on success
     with pytest.raises(ConflictError):  # no refunds from success
@@ -160,23 +160,23 @@ def test_failed_appeal_refunds_and_chase(store: Store) -> None:
         amount_cents=5_000,
         pledged_on=OPENS,
     )
-    chase = appeals.chase_list(store, on=date(2026, 2, 1))
+    chase = appeals.chase_list(store, on=date(2024, 2, 1))
     assert [p["code"] for p in chase["unpaid_pledges"]] == [stale["code"]]
     with pytest.raises(ConflictError):  # banked money cannot vanish
         appeals.cancel_appeal(store, ACTOR, appeal_ref="ROOF", reason="changed mind")
     with pytest.raises(ConflictError):  # early close short of target
-        appeals.close_appeal(store, ACTOR, appeal_ref="ROOF", on=date(2026, 2, 1))
+        appeals.close_appeal(store, ACTOR, appeal_ref="ROOF", on=date(2024, 2, 1))
     extended = appeals.extend_appeal(
         store,
         ACTOR,
         appeal_ref="ROOF",
-        closes_on=date(2026, 9, 30),
+        closes_on=date(2024, 9, 30),
         reason="grant decision delayed",
     )
-    assert extended["closes_on"] == "2026-09-30"
-    failed = appeals.close_appeal(store, ACTOR, appeal_ref="ROOF", on=date(2026, 10, 1))
+    assert extended["closes_on"] == "2024-09-30"
+    failed = appeals.close_appeal(store, ACTOR, appeal_ref="ROOF", on=date(2024, 10, 1))
     assert failed["status"] == "failed"
-    chase = appeals.chase_list(store, on=date(2026, 10, 2))
+    chase = appeals.chase_list(store, on=date(2024, 10, 2))
     assert chase["refunds_owed_cents"] == 20_000
     with pytest.raises(ConflictError):  # unpaid pledges lapse
         appeals.pay_pledge(
@@ -185,16 +185,16 @@ def test_failed_appeal_refunds_and_chase(store: Store) -> None:
             pledge_ref=stale["code"],
             amount_cents=5_000,
             method="cash",
-            paid_on=date(2026, 10, 2),
+            paid_on=date(2024, 10, 2),
         )
     refunded = appeals.refund_pledge(
         store,
         ACTOR,
         pledge_ref=paid["code"],
-        refunded_on=date(2026, 10, 3),
+        refunded_on=date(2024, 10, 3),
     )
     assert refunded["status"] == "refunded"
-    report = appeals.appeals_report(store, from_date=OPENS, to_date=date(2026, 12, 31))
+    report = appeals.appeals_report(store, from_date=OPENS, to_date=date(2024, 12, 31))
     assert report["failed"] == 1
     assert report["refunded_cents"] == 20_000
     assert report["by_purpose"][0]["purpose"] == "station"
@@ -220,7 +220,7 @@ def test_cancel_empty_appeal_and_pledge(store: Store) -> None:
         ACTOR,
         appeal_ref="BOILER",
         reason="grant covered it",
-        on=date(2026, 2, 1),
+        on=date(2024, 2, 1),
     )
     assert view["status"] == "cancelled"
     assert len(appeals.list_appeals(store, status="cancelled")) == 1

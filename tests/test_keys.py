@@ -7,7 +7,7 @@ from whistlepost import crew, keys
 from whistlepost.errors import ConflictError, NotFoundError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 1, 5)
+ON = date(2024, 1, 5)
 
 
 def setup_locks(store: Store) -> None:
@@ -69,7 +69,7 @@ def test_issue_return_and_overdue(line_store: Store) -> None:
         ACTOR,
         "KEY0001",
         person_ref="JD01",
-        due_on=date(2026, 12, 31),
+        due_on=date(2024, 12, 31),
         on=ON,
         purpose="Signalman",
     )
@@ -81,17 +81,17 @@ def test_issue_return_and_overdue(line_store: Store) -> None:
             ACTOR,
             "KEY0002",
             person_ref="JD01",
-            due_on=date(2026, 12, 31),
+            due_on=date(2024, 12, 31),
             on=ON,
         )
     lock = keys.show_lock(line_store, "ALP-SB")
     assert lock["holders"][0]["person"] == "JD01"
-    due = keys.due_list(line_store, on=date(2027, 1, 15))
+    due = keys.due_list(line_store, on=date(2025, 1, 15))
     assert [k["code"] for k in due["overdue"]] == ["KEY0001"]
     assert [k["code"] for k in due["verification_due"]] == ["KEY0001"]
-    verified = keys.verify_key(line_store, ACTOR, "KEY0001", on=date(2027, 1, 15))
+    verified = keys.verify_key(line_store, ACTOR, "KEY0001", on=date(2025, 1, 15))
     assert verified["verification_due"] is False
-    returned = keys.return_key(line_store, ACTOR, "KEY0001", on=date(2027, 1, 20))
+    returned = keys.return_key(line_store, ACTOR, "KEY0001", on=date(2025, 1, 20))
     assert returned["status"] == "in_safe"
     assert returned["holder"] is None
     damaged = keys.issue_key(
@@ -99,12 +99,12 @@ def test_issue_return_and_overdue(line_store: Store) -> None:
         ACTOR,
         "KEY0001",
         person_ref="SM01",
-        due_on=date(2027, 6, 1),
-        on=date(2027, 1, 21),
+        due_on=date(2025, 6, 1),
+        on=date(2025, 1, 21),
     )
     assert damaged["holder"] == "SM01"
     back = keys.return_key(
-        line_store, ACTOR, "KEY0001", damaged=True, on=date(2027, 2, 1)
+        line_store, ACTOR, "KEY0001", damaged=True, on=date(2025, 2, 1)
     )
     assert back["status"] == "destroyed"
 
@@ -116,7 +116,7 @@ def test_lost_key_forces_rekey(line_store: Store) -> None:
         ACTOR,
         "KEY0001",
         person_ref="JD01",
-        due_on=date(2026, 12, 31),
+        due_on=date(2024, 12, 31),
         on=ON,
     )
     keys.issue_key(
@@ -124,19 +124,19 @@ def test_lost_key_forces_rekey(line_store: Store) -> None:
         ACTOR,
         "KEY0002",
         person_ref="SM01",
-        due_on=date(2026, 12, 31),
+        due_on=date(2024, 12, 31),
         on=ON,
     )
     lost = keys.report_lost(
         line_store,
         ACTOR,
         "KEY0001",
-        on=date(2026, 3, 1),
+        on=date(2024, 3, 1),
         note="Dropped lineside",
     )
     assert lost["lock_needs_rekey"] is True
     assert lost["rekey_cost_cents"] == 12_000
-    report = keys.report(line_store, on=date(2026, 3, 2))
+    report = keys.report(line_store, on=date(2024, 3, 2))
     assert report["locks_needing_rekey"] == ["ALP-SB"]
     assert report["rekey_exposure_cents"] == 12_000
     # No new copies of a compromised generation.
@@ -147,14 +147,14 @@ def test_lost_key_forces_rekey(line_store: Store) -> None:
             "ALP-SB",
             serial="A9",
             authoriser_ref="SM01",
-            on=date(2026, 3, 2),
+            on=date(2024, 3, 2),
         )
     rekeyed = keys.rekey_lock(
         line_store,
         ACTOR,
         "ALP-SB",
         reason="Key KEY0001 lost",
-        on=date(2026, 3, 5),
+        on=date(2024, 3, 5),
     )
     assert rekeyed["generation"] == 2
     assert rekeyed["needs_rekey"] is False
@@ -168,10 +168,10 @@ def test_lost_key_forces_rekey(line_store: Store) -> None:
         "ALP-SB",
         serial="A1",
         authoriser_ref="SM01",
-        on=date(2026, 3, 6),
+        on=date(2024, 3, 6),
     )
     assert fresh["generation"] == 2
-    report = keys.report(line_store, on=date(2026, 3, 7))
+    report = keys.report(line_store, on=date(2024, 3, 7))
     assert report["rekeys_done"] == 1
     assert report["keys_by_status"]["superseded"] == 2
 
@@ -185,11 +185,11 @@ def test_retire_and_inactive_holder(line_store: Store) -> None:
         ACTOR,
         "KEY0001",
         person_ref="JD01",
-        due_on=date(2026, 12, 31),
+        due_on=date(2024, 12, 31),
         on=ON,
     )
     crew.set_person_status(line_store, ACTOR, "JD01", "left")
-    due = keys.due_list(line_store, on=date(2026, 6, 1))
+    due = keys.due_list(line_store, on=date(2024, 6, 1))
     assert [k["code"] for k in due["held_by_inactive"]] == ["KEY0001"]
     with pytest.raises(ConflictError, match="not active"):
         keys.issue_key(
@@ -197,10 +197,10 @@ def test_retire_and_inactive_holder(line_store: Store) -> None:
             ACTOR,
             "KEY0002",
             person_ref="JD01",
-            due_on=date(2026, 12, 31),
+            due_on=date(2024, 12, 31),
             on=ON,
         )
-    keys.return_key(line_store, ACTOR, "KEY0001", on=date(2026, 6, 2))
+    keys.return_key(line_store, ACTOR, "KEY0001", on=date(2024, 6, 2))
     keys.destroy_key(line_store, ACTOR, "KEY0001", witness_ref="SM01", on=ON)
     keys.destroy_key(line_store, ACTOR, "KEY0002", witness_ref="SM01", on=ON)
     retired = keys.retire_lock(line_store, ACTOR, "ALP-SB")

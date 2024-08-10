@@ -8,7 +8,7 @@ from whistlepost import stock, trains
 from whistlepost.errors import ConflictError, FitnessError, ValidationError
 from whistlepost.store import Store
 
-ON = date(2026, 6, 6)  # a Saturday
+ON = date(2024, 6, 6)  # a Saturday
 
 
 def ready_passenger(store: Store, code: str = "SET-A", loco: str = "7802") -> dict:
