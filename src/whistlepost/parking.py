@@ -429,8 +429,7 @@ def enter(
         taken = _parked_count(store, int(park["id"]), on, bay_kind)
         if taken >= capacity:
             raise ConflictError(
-                f"{park['code']} has no {bay_kind} bays free"
-                f" ({taken}/{capacity} taken)"
+                f"{park['code']} has no {bay_kind} bays free ({taken}/{capacity} taken)"
             )
         permit = _valid_permit(store, int(park["id"]), reg, on)
         code = next_code(store, "parking_stays", "STY")

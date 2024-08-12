@@ -206,8 +206,7 @@ def record_check(
         )
         if clash is not None:
             raise ConflictError(
-                f"certificate {certificate_no} is already recorded"
-                f" as {clash['code']}"
+                f"certificate {certificate_no} is already recorded as {clash['code']}"
             )
         previous = _live_check(store, int(person["id"]))
         if previous is not None and issued_on.isoformat() < str(previous["issued_on"]):
@@ -217,7 +216,7 @@ def record_check(
             )
         if previous is not None:
             store.execute(
-                "UPDATE safeguarding_checks SET status = 'superseded'" " WHERE id = ?",
+                "UPDATE safeguarding_checks SET status = 'superseded' WHERE id = ?",
                 (previous["id"],),
             )
         code = next_code(store, "safeguarding_checks", "SGC")
@@ -416,7 +415,7 @@ def assign_role(
         reasons = clearance_reasons(store, int(person["id"]), role, starts_on)
         if reasons:
             raise ConflictError(
-                f"{person['code']} is not cleared for {role}:" " " + "; ".join(reasons)
+                f"{person['code']} is not cleared for {role}: " + "; ".join(reasons)
             )
         clash = store.one(
             "SELECT code FROM safeguarding_assignments"

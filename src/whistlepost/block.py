@@ -186,7 +186,7 @@ def accept_train(
             )
         if section["status"] == "closed":
             raise ConflictError(
-                f"section {section['code']} is closed;" " no train is accepted into it"
+                f"section {section['code']} is closed; no train is accepted into it"
             )
         if service["status"] in ("cancelled", "completed"):
             raise ConflictError(

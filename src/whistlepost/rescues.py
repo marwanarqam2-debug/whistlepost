@@ -186,7 +186,7 @@ def _authorities(store: Store, rescue_id: int) -> list[dict[str, Any]]:
 
 def _active_authority(store: Store, rescue_id: int) -> dict[str, Any] | None:
     return store.one(
-        "SELECT * FROM rescue_authorities WHERE rescue_id = ?" " AND status = 'active'",
+        "SELECT * FROM rescue_authorities WHERE rescue_id = ? AND status = 'active'",
         (rescue_id,),
     )
 
@@ -337,7 +337,7 @@ def _compliance(store: Store, row: dict[str, Any], now: datetime) -> dict[str, A
             problems.append("no active authority for the occupied section")
         elif _moment(authority["expires_at"]) <= now:
             problems.append(
-                f"authority {authority['code']} expired" f" {authority['expires_at']}"
+                f"authority {authority['code']} expired {authority['expires_at']}"
             )
     if welfare["overdue"]:
         problems.append(
@@ -349,8 +349,7 @@ def _compliance(store: Store, row: dict[str, Any], now: datetime) -> dict[str, A
         problems.append("passenger reconciliation does not balance")
     if row["status"] in ("line_reopened", "closed") and passengers["remaining"]:
         problems.append(
-            f"{passengers['remaining']} passengers still aboard"
-            " after the line reopened"
+            f"{passengers['remaining']} passengers still aboard after the line reopened"
         )
     if outstanding_transport and row["status"] in ("line_reopened", "closed"):
         problems.append(
@@ -820,7 +819,7 @@ def issue_authority(
         previous = _active_authority(store, int(row["id"]))
         if previous is not None:
             store.execute(
-                "UPDATE rescue_authorities SET status = 'superseded'" " WHERE id = ?",
+                "UPDATE rescue_authorities SET status = 'superseded' WHERE id = ?",
                 (previous["id"],),
             )
         code = next_code(store, "rescue_authorities", "AUTH")
@@ -1000,7 +999,7 @@ def dispatch(
         fireman_id = None
         if loco["kind"] == "steam" and fireman_ref is None:
             raise ValidationError(
-                f"steam locomotive {loco['number']} needs a fireman" " for the rescue"
+                f"steam locomotive {loco['number']} needs a fireman for the rescue"
             )
         if fireman_ref is not None:
             fireman = get_person(store, fireman_ref)
@@ -1061,7 +1060,7 @@ def couple(
                 " the rescue does not move it until the brakes prove"
             )
         store.execute(
-            "UPDATE rescues SET status = 'coupled', coupled_at = ?" " WHERE id = ?",
+            "UPDATE rescues SET status = 'coupled', coupled_at = ? WHERE id = ?",
             (format_moment(at), row["id"]),
         )
         _log(
@@ -1097,7 +1096,7 @@ def haul_clear(
         ends = {int(section["from_station_id"]), int(section["to_station_id"])}
         if int(station["id"]) not in ends:
             raise ValidationError(
-                f"{station['code']} is not an end of section" f" {section['code']}"
+                f"{station['code']} is not an end of section {section['code']}"
             )
         if row["haul_to_station_id"] is not None and int(station["id"]) != int(
             row["haul_to_station_id"]
@@ -1233,7 +1232,7 @@ def detrain(
         supervised_id = None
         if method in ("lineside", "ladder") and supervised_by_ref is None:
             raise ValidationError(
-                f"a {method} detrainment is supervised; name who" " supervised it"
+                f"a {method} detrainment is supervised; name who supervised it"
             )
         if supervised_by_ref is not None:
             supervisor = get_person(store, supervised_by_ref)
@@ -1308,7 +1307,7 @@ def welfare_check(
         passengers = _passengers(store, row)
         if passengers["remaining"] == 0:
             raise ConflictError(
-                f"nobody remains aboard {row['code']};" " no welfare check is due"
+                f"nobody remains aboard {row['code']}; no welfare check is due"
             )
         if passengers_present is None:
             passengers_present = int(passengers["remaining"])
@@ -1410,7 +1409,7 @@ def book_transport(
         _require_moment_order(row, at, None, "transport booking")
         if int(row["passengers_aboard"]) == 0:
             raise ConflictError(
-                f"{row['code']} carried no passengers;" " no onward transport is needed"
+                f"{row['code']} carried no passengers; no onward transport is needed"
             )
         code = next_code(store, "rescue_transport", "RTP")
         transport_id = store.execute(
@@ -1436,8 +1435,7 @@ def book_transport(
             int(row["id"]),
             at,
             "transport_booked",
-            f"{kind} booked from {provider} for {capacity},"
-            f" {format_money(cost_cents)}",
+            f"{kind} booked from {provider} for {capacity}, {format_money(cost_cents)}",
         )
         view = _finish(
             store,
@@ -1564,8 +1562,7 @@ def log_entry(
         entries = _timeline_rows(store, int(row["id"]))
         if entries and at < _moment(entries[-1]["at"]):
             raise ValidationError(
-                "the timeline is chronological; the last entry is"
-                f" {entries[-1]['at']}"
+                f"the timeline is chronological; the last entry is {entries[-1]['at']}"
             )
         recorded_id = None
         if recorded_by_ref is not None:
@@ -1640,8 +1637,7 @@ def record_cancellation(
         )
         if existing is not None:
             raise ConflictError(
-                f"service {service['code']} is already recorded"
-                f" against {row['code']}"
+                f"service {service['code']} is already recorded against {row['code']}"
             )
         if refund_liability_cents is None:
             refund_liability_cents = (
@@ -1735,7 +1731,7 @@ def record_cost(
             loco = get_locomotive(store, int(row["rescue_loco_id"]))
             if loco["kind"] != "steam":
                 raise ValidationError(
-                    f"rescue locomotive {loco['number']} is diesel;" " it burns no coal"
+                    f"rescue locomotive {loco['number']} is diesel; it burns no coal"
                 )
         if kind == "compensation_vouchers":
             issued = _settlement(store, row)["vouchers_issued"]
@@ -1822,7 +1818,7 @@ def close(
                 " comes before closing, even if the answer is nil"
             )
         store.execute(
-            "UPDATE rescues SET status = 'closed', closed_at = ?" " WHERE id = ?",
+            "UPDATE rescues SET status = 'closed', closed_at = ? WHERE id = ?",
             (format_moment(at), row["id"]),
         )
         _log(store, int(row["id"]), at, "closed", "Rescue closed")

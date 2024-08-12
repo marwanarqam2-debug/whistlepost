@@ -170,8 +170,7 @@ def create_amendment(
         )
         for role in unique_roles:
             store.execute(
-                "INSERT INTO rule_amendment_roles (amendment_id, role)"
-                " VALUES (?, ?)",
+                "INSERT INTO rule_amendment_roles (amendment_id, role) VALUES (?, ?)",
                 (amendment_id, role),
             )
         store.audit(
@@ -308,7 +307,7 @@ def acknowledge(
         )
         if existing is not None:
             raise ConflictError(
-                f"{person['code']} has already acknowledged" f" {amendment['code']}"
+                f"{person['code']} has already acknowledged {amendment['code']}"
             )
         store.execute(
             "INSERT INTO rule_acknowledgements (amendment_id, person_id,"

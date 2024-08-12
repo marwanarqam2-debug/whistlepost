@@ -341,7 +341,7 @@ def _paperwork_warnings(loco: dict[str, Any], on: date) -> list[str]:
             warnings.append(f"boiler certificate expired {cert}")
         elif (cert_on - on).days <= PAPERWORK_WARN_DAYS:
             warnings.append(
-                f"boiler certificate expires {cert}" f" ({(cert_on - on).days} days)"
+                f"boiler certificate expires {cert} ({(cert_on - on).days} days)"
             )
     exam_on = parse_stored_date(loco["exam_due"])
     if exam_on < on:
@@ -423,7 +423,7 @@ def due_state(store: Store, loco: dict[str, Any], on: date) -> dict[str, Any]:
             f" {calendar} of {calendar_limit} calendar days used"
         )
     if streak >= 2:
-        note = f"interval shortened by {streak} consecutive" " out-of-spec water tests"
+        note = f"interval shortened by {streak} consecutive out-of-spec water tests"
         reason = f"{reason}; {note}" if reason else note
     deadline = baseline + timedelta(days=calendar_limit)
     remaining = max(0, steaming_limit - since)
@@ -600,8 +600,7 @@ def _job_problems(store: Store, row: dict[str, Any], now: datetime) -> list[str]
             problems.append("returned to service with no costs recorded")
         if loco["status"] != "operational":
             problems.append(
-                f"returned but locomotive status is {loco['status']},"
-                " not operational"
+                f"returned but locomotive status is {loco['status']}, not operational"
             )
     for warning in _paperwork_warnings(loco, now.date()):
         problems.append(warning)
@@ -1115,7 +1114,7 @@ def steam_test(
                     f" {MIN_STEAM_TEST_PRESSURE_PSI}psi minimum"
                 )
             store.execute(
-                "UPDATE washout_jobs SET steam_test_attempts = ?" " WHERE id = ?",
+                "UPDATE washout_jobs SET steam_test_attempts = ? WHERE id = ?",
                 (attempts, row["id"]),
             )
             _log(
@@ -1123,7 +1122,7 @@ def steam_test(
                 int(row["id"]),
                 at,
                 "steam_test_failed",
-                f"Steam test attempt {attempts} failed:" f" {'; '.join(reasons)}",
+                f"Steam test attempt {attempts} failed: {'; '.join(reasons)}",
                 by_id=int(by["id"]),
             )
             view = _finish(
@@ -1235,8 +1234,7 @@ def return_to_service(
         # same-day row can only be this washout recorded by hand;
         # the cycle baseline is the same either way.
         existing = store.one(
-            "SELECT id FROM boiler_washouts WHERE locomotive_id = ?"
-            " AND washed_on = ?",
+            "SELECT id FROM boiler_washouts WHERE locomotive_id = ? AND washed_on = ?",
             (row["locomotive_id"], at.date().isoformat()),
         )
         if existing is None:
@@ -1306,8 +1304,7 @@ def record_finding(
             )
         if at < _moment(row["washed_at"]):
             raise ValidationError(
-                f"finding at {format_moment(at)} is before the wash"
-                f" {row['washed_at']}"
+                f"finding at {format_moment(at)} is before the wash {row['washed_at']}"
             )
         finder = get_person(store, found_by_ref)
         require_active_person(finder, "recording findings", staff="shed staff")
@@ -1590,7 +1587,7 @@ def record_cost(
     for other_kind, (quantity, price) in fields.items():
         if other_kind != kind and (quantity is not None or price is not None):
             raise ValidationError(
-                f"{other_kind} quantity/price does not belong on a" f" {kind} cost"
+                f"{other_kind} quantity/price does not belong on a {kind} cost"
             )
     if kind == "labour":
         if labour_minutes is None or rate_cents_per_hour is None:
@@ -1757,8 +1754,7 @@ def show_job(
     view["water_tests"] = [
         _water_test_view(store, t)
         for t in store.all(
-            "SELECT * FROM washout_water_tests WHERE job_id = ?"
-            " ORDER BY tested_at, id",
+            "SELECT * FROM washout_water_tests WHERE job_id = ? ORDER BY tested_at, id",
             (job_id,),
         )
     ]

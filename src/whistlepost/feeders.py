@@ -697,8 +697,7 @@ def renew_bus_documents(
                 continue
             if value.isoformat() <= str(row[column]):
                 raise ValidationError(
-                    f"new {column} {value} does not extend the current"
-                    f" {row[column]}"
+                    f"new {column} {value} does not extend the current {row[column]}"
                 )
             updates[column] = value.isoformat()
         for column, new_value in updates.items():
@@ -905,8 +904,7 @@ def renew_driver_documents(
                 continue
             if value.isoformat() <= str(row[column]):
                 raise ValidationError(
-                    f"new {column} {value} does not extend the current"
-                    f" {row[column]}"
+                    f"new {column} {value} does not extend the current {row[column]}"
                 )
             updates[column] = value.isoformat()
         if licence_category is not None and licence_category != row["licence_category"]:
@@ -1617,7 +1615,7 @@ def _advance_trip(
         if target == "boarding":
             if trip["bus_id"] is None or trip["driver_id"] is None:
                 raise ConflictError(
-                    f"trip {trip['code']} needs a bus and a driver" " before boarding"
+                    f"trip {trip['code']} needs a bus and a driver before boarding"
                 )
             boarding_min = depart_min if at_min is None else at_min
             if boarding_min > depart_min:
@@ -1868,8 +1866,7 @@ def book_passengers(
         trip = get_trip(store, trip_ref)
         if trip["status"] not in LIVE_TRIP_STATUSES:
             raise ConflictError(
-                f"trip {trip['code']} is {trip['status']};"
-                " bookings close at departure"
+                f"trip {trip['code']} is {trip['status']}; bookings close at departure"
             )
         if trip["bus_id"] is None:
             raise ConflictError(
@@ -1945,13 +1942,12 @@ def pay_booking(
         booking = get_booking(store, booking_ref)
         if booking["status"] not in (*CAPACITY_BOOKING_STATUSES, "no_show"):
             raise ConflictError(
-                f"booking {booking['code']} is {booking['status']};"
-                " it cannot be paid"
+                f"booking {booking['code']} is {booking['status']}; it cannot be paid"
             )
         if booking["paid"]:
             raise ConflictError(f"booking {booking['code']} is already paid")
         store.execute(
-            "UPDATE feeders_bookings SET paid = 1, payment_method = ?" " WHERE id = ?",
+            "UPDATE feeders_bookings SET paid = 1, payment_method = ? WHERE id = ?",
             (payment_method, booking["id"]),
         )
         store.audit(
@@ -1995,7 +1991,7 @@ def _set_booking_status(
                 " bookings cannot be cancelled after departure"
             )
         store.execute(
-            "UPDATE feeders_bookings SET status = ?, cancel_reason = ?" " WHERE id = ?",
+            "UPDATE feeders_bookings SET status = ?, cancel_reason = ? WHERE id = ?",
             (target, reason if target == "cancelled" else "", booking["id"]),
         )
         store.audit(

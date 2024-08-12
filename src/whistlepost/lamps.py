@@ -167,9 +167,7 @@ def _view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         "service_due_on": service_due.isoformat() if service_due else None,
         "open_defects": [_defect_view(d, on) for d in defects],
         "issued_to": (
-            _pick(
-                issue, "person:holder_code service:service_code" " since:out_on fuel_ml"
-            )
+            _pick(issue, "person:holder_code service:service_code since:out_on fuel_ml")
             if issue
             else None
         ),
@@ -236,8 +234,7 @@ def set_status(
         raise ValidationError("report a defect instead of setting the status")
     if status == "in_service":
         raise ValidationError(
-            "a lamp returns to service through a remedied defect"
-            " and a passed service"
+            "a lamp returns to service through a remedied defect and a passed service"
         )
     with store.write():
         row = get_lamp(store, ref)
@@ -816,7 +813,7 @@ def show_lamp(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, An
         store,
         "SELECT * FROM lamp_services WHERE lamp_id = ? ORDER BY on_date, id",
         lamp_id,
-        "code on:on_date result fuel_level_ml battery_percent" " wick_trimmed note",
+        "code on:on_date result fuel_level_ml battery_percent wick_trimmed note",
     )
     view["defects"] = _history(
         store,
@@ -874,7 +871,7 @@ def report(store: Store, *, on: date | None = None) -> dict[str, Any]:
         " AS cost FROM lamp_defects WHERE status = 'remedied'"
     )
     issues = store.one(
-        "SELECT COUNT(*) AS n, COALESCE(SUM(fuel_ml), 0) AS fuel" " FROM lamp_issues"
+        "SELECT COUNT(*) AS n, COALESCE(SUM(fuel_ml), 0) AS fuel FROM lamp_issues"
     )
     fuel = fuel_report(store, on=on)
     return {

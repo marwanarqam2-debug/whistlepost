@@ -408,8 +408,7 @@ def record_sale(
             member_view = membership.show_member(store, member, on=on)
             if not member_view["in_date"]:
                 raise ConflictError(
-                    f"member {member_view['code']} is not in date;"
-                    " no member discount"
+                    f"member {member_view['code']} is not in date; no member discount"
                 )
             member_id = int(member_view["id"])
             discount = subtotal * MEMBER_DISCOUNT_PERCENT // 100
@@ -540,7 +539,7 @@ def cash_up(
         )
         if existing is not None:
             raise ConflictError(
-                f"{station_row['code']} was already cashed up for" f" {on.isoformat()}"
+                f"{station_row['code']} was already cashed up for {on.isoformat()}"
             )
         expected_row = store.one(
             "SELECT COALESCE(SUM(total_cents), 0) AS cents FROM sales"

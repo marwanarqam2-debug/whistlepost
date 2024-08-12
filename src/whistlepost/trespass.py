@@ -309,7 +309,7 @@ def _set_action_status(
             "trespass action", str(action["status"]), status, ACTION_STATUSES
         )
         store.execute(
-            "UPDATE trespass_actions SET status = ?, completed_on = ?" " WHERE id = ?",
+            "UPDATE trespass_actions SET status = ?, completed_on = ? WHERE id = ?",
             (
                 status,
                 on.isoformat() if status == "done" else None,

@@ -393,7 +393,7 @@ def list_jobs(
         sql += " AND status = ?"
         params.append(status)
     if overdue_on is not None:
-        sql += " AND status IN ('planned', 'in_progress')" " AND scheduled_on < ?"
+        sql += " AND status IN ('planned', 'in_progress') AND scheduled_on < ?"
         params.append(overdue_on.isoformat())
     sql += " ORDER BY scheduled_on, id"
     return [_job_view(store, r) for r in store.all(sql, tuple(params))]

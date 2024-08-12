@@ -225,8 +225,7 @@ def show_unit(store: Store, ref: Ref, on: date | None = None) -> dict[str, Any]:
             "notes": c["notes"] or None,
         }
         for c in store.all(
-            "SELECT * FROM firstaid_checks WHERE unit_id = ?"
-            " ORDER BY checked_on, id",
+            "SELECT * FROM firstaid_checks WHERE unit_id = ? ORDER BY checked_on, id",
             (row["id"],),
         )
     ]
@@ -239,7 +238,7 @@ def show_unit(store: Store, ref: Ref, on: date | None = None) -> dict[str, Any]:
             "restocked_on": u["restocked_on"],
         }
         for u in store.all(
-            "SELECT * FROM firstaid_uses WHERE unit_id = ?" " ORDER BY used_on, id",
+            "SELECT * FROM firstaid_uses WHERE unit_id = ? ORDER BY used_on, id",
             (row["id"],),
         )
     ]
@@ -345,7 +344,7 @@ def record_use(
         )
         if row["kind"] == "aed":
             store.execute(
-                "UPDATE firstaid_units SET status = 'awaiting_pads'" " WHERE id = ?",
+                "UPDATE firstaid_units SET status = 'awaiting_pads' WHERE id = ?",
                 (row["id"],),
             )
         store.audit(
@@ -417,8 +416,7 @@ def restock_kit(
                 " by replacing its pads, not restocking"
             )
         open_uses = store.all(
-            "SELECT id FROM firstaid_uses WHERE unit_id = ?"
-            " AND restocked_on IS NULL",
+            "SELECT id FROM firstaid_uses WHERE unit_id = ? AND restocked_on IS NULL",
             (row["id"],),
         )
         for use in open_uses:
@@ -452,7 +450,7 @@ def retire_unit(
         if row["status"] == "retired":
             raise ConflictError(f"unit {row['code']} is already retired")
         store.execute(
-            "UPDATE firstaid_units SET status = 'retired', notes = ?" " WHERE id = ?",
+            "UPDATE firstaid_units SET status = 'retired', notes = ? WHERE id = ?",
             (f"{row['notes']} retired: {reason}".strip(), row["id"]),
         )
         store.audit(
@@ -542,7 +540,7 @@ def firstaid_due(
     units = [
         _unit_view(store, r, on)
         for r in store.all(
-            "SELECT * FROM firstaid_units WHERE status != 'retired'" " ORDER BY code"
+            "SELECT * FROM firstaid_units WHERE status != 'retired' ORDER BY code"
         )
     ]
     return {
@@ -594,7 +592,7 @@ def firstaid_report(store: Store, *, from_date: date, to_date: date) -> dict[str
         (from_date.isoformat(), to_date.isoformat()),
     )
     checks = store.one(
-        "SELECT COUNT(*) AS n FROM firstaid_checks" " WHERE checked_on BETWEEN ? AND ?",
+        "SELECT COUNT(*) AS n FROM firstaid_checks WHERE checked_on BETWEEN ? AND ?",
         (from_date.isoformat(), to_date.isoformat()),
     )
     faults = store.one(

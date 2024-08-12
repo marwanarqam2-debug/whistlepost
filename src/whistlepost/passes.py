@@ -483,8 +483,7 @@ def _route_station_ids(store: Store, service: dict[str, Any]) -> list[int]:
     low = min(int(start["milepost_m"]), int(end["milepost_m"]))
     high = max(int(start["milepost_m"]), int(end["milepost_m"]))
     rows = store.all(
-        "SELECT id FROM stations WHERE milepost_m BETWEEN ? AND ?"
-        " ORDER BY milepost_m",
+        "SELECT id FROM stations WHERE milepost_m BETWEEN ? AND ? ORDER BY milepost_m",
         (low, high),
     )
     return [int(r["id"]) for r in rows]
@@ -514,8 +513,7 @@ def record_use(
             raise ConflictError(f"service {service['code']} was cancelled")
         if service["kind"] not in PASS_SERVICE_KINDS:
             raise FitnessError(
-                f"a pass is not valid on a {service['kind']} train"
-                f" ({service['code']})"
+                f"a pass is not valid on a {service['kind']} train ({service['code']})"
             )
         if not row["valid_from"] <= service_day <= row["valid_to"]:
             raise FitnessError(

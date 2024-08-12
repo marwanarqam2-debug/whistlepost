@@ -855,7 +855,7 @@ def start_shooting(
         first = str(locations[0]["on_date"]) if locations else None
         if first is None or on.isoformat() < first:
             raise ConflictError(
-                f"{row['code']} first shoots {first}; cameras roll then," " not before"
+                f"{row['code']} first shoots {first}; cameras roll then, not before"
             )
         store.execute(
             "UPDATE film_shoots SET status = 'shooting' WHERE id = ?", (row["id"],)

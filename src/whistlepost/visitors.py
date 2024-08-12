@@ -961,8 +961,7 @@ def assign_pilot(
         pilot = get_person(store, pilot_ref)
         require_competency(store, pilot, role, parse_stored_date(row["departure_on"]))
         store.execute(
-            "UPDATE visiting_locomotives SET pilot_id = ?, pilot_role = ?"
-            " WHERE id = ?",
+            "UPDATE visiting_locomotives SET pilot_id = ?, pilot_role = ? WHERE id = ?",
             (pilot["id"], role, row["id"]),
         )
         return _finish(
@@ -1448,8 +1447,7 @@ def record_payment(
             (row["id"], amount_cents, method, on.isoformat(), now_iso()),
         )
         store.execute(
-            "UPDATE visiting_locomotives SET paid_cents = paid_cents + ?"
-            " WHERE id = ?",
+            "UPDATE visiting_locomotives SET paid_cents = paid_cents + ? WHERE id = ?",
             (amount_cents, row["id"]),
         )
         return _finish(
@@ -1615,8 +1613,7 @@ def due_list(store: Store, *, on: date | None = None) -> dict[str, Any]:
         "unnotified_damage": [
             d["code"]
             for d in store.all(
-                "SELECT code FROM visiting_damage WHERE status = 'reported'"
-                " ORDER BY id"
+                "SELECT code FROM visiting_damage WHERE status = 'reported' ORDER BY id"
             )
         ],
         "arriving_within_week": [

@@ -133,8 +133,7 @@ def _tenancy_view(
     unit = get_unit(store, int(row["unit_id"]))
     tenant = get_customer(store, int(row["tenant_id"]))
     periods = store.all(
-        "SELECT * FROM tenancy_rent_periods WHERE tenancy_id = ?"
-        " ORDER BY period_start",
+        "SELECT * FROM tenancy_rent_periods WHERE tenancy_id = ? ORDER BY period_start",
         (row["id"],),
     )
     invoiced = 0
@@ -468,7 +467,7 @@ def review_rent(
                 date.fromisoformat(str(row["starts_on"])),
             )
             store.execute(
-                "UPDATE tenancy_rent_periods SET amount_cents = ?" " WHERE id = ?",
+                "UPDATE tenancy_rent_periods SET amount_cents = ? WHERE id = ?",
                 (amount, period["id"]),
             )
             changed += 1
@@ -601,8 +600,7 @@ def show_tenancy(
     row = get_tenancy(store, ref)
     view = _tenancy_view(store, row, on)
     periods = store.all(
-        "SELECT * FROM tenancy_rent_periods WHERE tenancy_id = ?"
-        " ORDER BY period_start",
+        "SELECT * FROM tenancy_rent_periods WHERE tenancy_id = ? ORDER BY period_start",
         (row["id"],),
     )
     view["period_list"] = [
@@ -683,7 +681,7 @@ def tenancies_report(store: Store, *, from_date: date, to_date: date) -> dict[st
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
-        "SELECT * FROM tenancies WHERE starts_on <= ? AND ends_on >= ?" " ORDER BY id",
+        "SELECT * FROM tenancies WHERE starts_on <= ? AND ends_on >= ? ORDER BY id",
         (to_date.isoformat(), from_date.isoformat()),
     )
     views = [_tenancy_view(store, r, to_date) for r in rows]

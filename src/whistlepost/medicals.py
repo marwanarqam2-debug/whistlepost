@@ -128,8 +128,7 @@ def record_exam(
     for restriction in restrictions:
         if restriction not in RESTRICTIONS:
             raise ValidationError(
-                f"restriction must be one of {', '.join(RESTRICTIONS)}:"
-                f" {restriction!r}"
+                f"restriction must be one of {', '.join(RESTRICTIONS)}: {restriction!r}"
             )
     if result == "fit_with_restrictions" and not restrictions:
         raise ValidationError(
@@ -181,8 +180,7 @@ def record_exam(
         )
         for restriction in restrictions:
             store.execute(
-                "INSERT INTO medical_restrictions (exam_id, restriction)"
-                " VALUES (?, ?)",
+                "INSERT INTO medical_restrictions (exam_id, restriction) VALUES (?, ?)",
                 (exam_id, restriction),
             )
         store.audit(
@@ -319,8 +317,7 @@ def medicals_due(
         roles = [
             str(r["role"])
             for r in store.all(
-                "SELECT role FROM competencies WHERE person_id = ?"
-                " AND expires_on >= ?",
+                "SELECT role FROM competencies WHERE person_id = ? AND expires_on >= ?",
                 (person["id"], on.isoformat()),
             )
             if str(r["role"]) in MEDICAL_ROLES
@@ -353,7 +350,7 @@ def medicals_report(store: Store, *, from_date: date, to_date: date) -> dict[str
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
-        "SELECT * FROM medical_exams WHERE examined_on BETWEEN ? AND ?" " ORDER BY id",
+        "SELECT * FROM medical_exams WHERE examined_on BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     by_result = {result: 0 for result in RESULTS}

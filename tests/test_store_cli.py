@@ -140,8 +140,7 @@ def test_upgrade_from_every_earlier_version(tmp_path: Path):
         for target, sql in MIGRATIONS:
             if target <= version:
                 conn.executescript(
-                    f"BEGIN IMMEDIATE;\n{sql}\n"
-                    f"PRAGMA user_version = {target};\nCOMMIT;"
+                    f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {target};\nCOMMIT;"
                 )
         conn.close()
         with Store(db) as store:

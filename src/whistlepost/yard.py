@@ -202,8 +202,7 @@ def _require_shunter(store: Store, person: dict[str, Any], on: date) -> None:
     if person["status"] != "active":
         raise ConflictError(f"{person['code']} is {person['status']}, not active")
     row = store.one(
-        "SELECT expires_on FROM competencies"
-        " WHERE person_id = ? AND role = 'shunter'",
+        "SELECT expires_on FROM competencies WHERE person_id = ? AND role = 'shunter'",
         (person["id"],),
     )
     if row is None:
@@ -266,8 +265,7 @@ def _require_not_in_ready_formation(
         )
     else:
         row = store.one(
-            "SELECT code FROM formations WHERE locomotive_id = ?"
-            " AND status = 'ready'",
+            "SELECT code FROM formations WHERE locomotive_id = ? AND status = 'ready'",
             (asset["id"],),
         )
     if row is not None:
@@ -683,8 +681,7 @@ def plan_move(
         )
         if busy is not None:
             raise ConflictError(
-                f"{_asset_label(kind, asset)} already has planned move"
-                f" {busy['code']}"
+                f"{_asset_label(kind, asset)} already has planned move {busy['code']}"
             )
         code = next_code(store, "shunt_moves", "SHN")
         move_id = store.execute(

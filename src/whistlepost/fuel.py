@@ -128,8 +128,7 @@ def configure_stock(
                     f" {UNITS[commodity]} already in stock"
                 )
             store.execute(
-                "UPDATE fuel_stocks SET capacity = ?, reorder_level = ?"
-                " WHERE id = ?",
+                "UPDATE fuel_stocks SET capacity = ?, reorder_level = ? WHERE id = ?",
                 (capacity, reorder_level, existing["id"]),
             )
             stock_id = existing["id"]
@@ -267,8 +266,7 @@ def record_delivery(
         )
         avg = total_value // new_quantity if new_quantity else unit_cost_cents
         store.execute(
-            "UPDATE fuel_stocks SET quantity = ?, avg_unit_cost_cents = ?"
-            " WHERE id = ?",
+            "UPDATE fuel_stocks SET quantity = ?, avg_unit_cost_cents = ? WHERE id = ?",
             (new_quantity, avg, stock["id"]),
         )
         return _record(

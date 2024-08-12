@@ -370,7 +370,7 @@ def sign_up(
         shift = get_shift(store, shift_ref)
         if shift["status"] != "open":
             raise ConflictError(
-                f"shift {shift['code']} is {shift['status']};" " signups are closed"
+                f"shift {shift['code']} is {shift['status']}; signups are closed"
             )
         person = get_person(store, person_ref)
         existing = store.one(

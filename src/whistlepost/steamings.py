@@ -78,7 +78,7 @@ def washout_state(store: Store, locomotive: dict[str, Any], on: date) -> dict[st
             "calendar_days_since": None,
             "washout_due": True,
             "washout_overdue": True,
-            "reason": "no washout on the book; record one before" " steaming",
+            "reason": "no washout on the book; record one before steaming",
         }
     steamings = _steamings_since(store, int(locomotive["id"]), washout)
     calendar = (on - date.fromisoformat(str(washout["washed_on"]))).days
@@ -154,13 +154,12 @@ def _require_crew(store: Store, person: dict[str, Any], role: str, on: date) -> 
             " is worked by active crew"
         )
     row = store.one(
-        "SELECT expires_on FROM competencies" " WHERE person_id = ? AND role = ?",
+        "SELECT expires_on FROM competencies WHERE person_id = ? AND role = ?",
         (person["id"], role),
     )
     if row is None or str(row["expires_on"]) < on.isoformat():
         raise ConflictError(
-            f"{person['name']} holds no {role} competency in date"
-            f" on {on.isoformat()}"
+            f"{person['name']} holds no {role} competency in date on {on.isoformat()}"
         )
 
 
@@ -179,7 +178,7 @@ def steaming_problems(store: Store, locomotive: dict[str, Any], on: date) -> lis
     )
     for defect in open_blocking_defects(store, "locomotive", int(locomotive["id"])):
         problems.append(
-            f"open {defect['severity']} defect #{defect['id']}:" f" {defect['title']}"
+            f"open {defect['severity']} defect #{defect['id']}: {defect['title']}"
         )
     state = washout_state(store, locomotive, on)
     if state["washout_overdue"]:
@@ -259,7 +258,7 @@ def light_up(
             )
         except sqlite3.IntegrityError as exc:
             raise ConflictError(
-                f"{loco['number']} is already in steam on" f" {on.isoformat()}"
+                f"{loco['number']} is already in steam on {on.isoformat()}"
             ) from exc
         store.audit(
             actor,
@@ -296,12 +295,11 @@ def dispose(
             )
         if disposed_min <= int(row["lit_up_min"]):
             raise ValidationError(
-                "disposal is after lighting up; the shed book runs" " forwards"
+                "disposal is after lighting up; the shed book runs forwards"
             )
         if distance_m and not coal_kg:
             raise ValidationError(
-                "a locomotive that ran burned coal; record it, or"
-                " the miles are fiction"
+                "a locomotive that ran burned coal; record it, or the miles are fiction"
             )
         store.execute(
             "UPDATE steamings SET status = 'disposed',"
@@ -343,8 +341,7 @@ def cancel_steaming(
                 " disposed day happened and stays on the book"
             )
         store.execute(
-            "UPDATE steamings SET status = 'cancelled',"
-            " cancel_reason = ? WHERE id = ?",
+            "UPDATE steamings SET status = 'cancelled', cancel_reason = ? WHERE id = ?",
             (reason, row["id"]),
         )
         store.audit(
@@ -394,8 +391,7 @@ def record_washout(
         last = _last_washout(store, int(loco["id"]), washed_on)
         if last is not None and str(last["washed_on"]) == washed_on.isoformat():
             raise ConflictError(
-                f"{loco['number']} was already washed out on"
-                f" {washed_on.isoformat()}"
+                f"{loco['number']} was already washed out on {washed_on.isoformat()}"
             )
         washout_id = store.execute(
             "INSERT INTO boiler_washouts (locomotive_id, washed_by_id,"
@@ -463,7 +459,7 @@ def steamings_report(store: Store, *, from_date: date, to_date: date) -> dict[st
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
-        "SELECT * FROM steamings WHERE steaming_date BETWEEN ? AND ?" " ORDER BY id",
+        "SELECT * FROM steamings WHERE steaming_date BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     disposed = [r for r in rows if r["status"] == "disposed"]
@@ -496,7 +492,7 @@ def steamings_report(store: Store, *, from_date: date, to_date: date) -> dict[st
             round(int(bucket["coal_kg"]) / miles, 1) if miles else None
         )
     washouts = store.one(
-        "SELECT COUNT(*) AS n FROM boiler_washouts" " WHERE washed_on BETWEEN ? AND ?",
+        "SELECT COUNT(*) AS n FROM boiler_washouts WHERE washed_on BETWEEN ? AND ?",
         (from_date.isoformat(), to_date.isoformat()),
     )
     total_m = sum(int(r["distance_m"] or 0) for r in disposed)

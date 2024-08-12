@@ -189,8 +189,7 @@ def _require_patroller(store: Store, person: dict[str, Any], on: date) -> None:
     )
     if not rows:
         raise ConflictError(
-            f"{person['code']} holds no patrol competency"
-            f" ({', '.join(PATROL_ROLES)})"
+            f"{person['code']} holds no patrol competency ({', '.join(PATROL_ROLES)})"
         )
     if all(str(r["expires_on"]) < on.isoformat() for r in rows):
         latest = max(str(r["expires_on"]) for r in rows)
@@ -350,7 +349,7 @@ def _route_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
 
 def _findings_of_patrol(store: Store, patrol_id: int) -> list[dict[str, Any]]:
     return store.all(
-        "SELECT * FROM patrol_findings WHERE patrol_id = ?" " ORDER BY chainage_m, id",
+        "SELECT * FROM patrol_findings WHERE patrol_id = ? ORDER BY chainage_m, id",
         (patrol_id,),
     )
 
@@ -506,8 +505,7 @@ def add_route(
                 f" {section['code']} ({section['length_m']}m)"
             )
         for other in store.all(
-            "SELECT * FROM patrol_routes WHERE section_id = ?"
-            " AND status != 'retired'",
+            "SELECT * FROM patrol_routes WHERE section_id = ? AND status != 'retired'",
             (section["id"],),
         ):
             sides_clash = (
@@ -666,8 +664,7 @@ def schedule(
         route = get_route(store, route_ref)
         if route["status"] != "active":
             raise ConflictError(
-                f"{route['code']} is {route['status']}; no patrols are"
-                " scheduled on it"
+                f"{route['code']} is {route['status']}; no patrols are scheduled on it"
             )
         end = start_min + _expected_minutes(route) if end_min is None else end_min
         _check_window(route, start_min, end)
@@ -703,8 +700,7 @@ def plan(
         route = get_route(store, route_ref)
         if route["status"] != "active":
             raise ConflictError(
-                f"{route['code']} is {route['status']}; no patrols are"
-                " scheduled on it"
+                f"{route['code']} is {route['status']}; no patrols are scheduled on it"
             )
         dates = _due_series(route, from_on, to_on)
         if not dates:
@@ -1083,12 +1079,11 @@ def add_finding(
         existing = _findings_of_patrol(store, int(patrol["id"]))
         if kind == "none" and existing:
             raise ConflictError(
-                f"{patrol['code']} already has findings; it cannot also"
-                " be a nil return"
+                f"{patrol['code']} already has findings; it cannot also be a nil return"
             )
         if kind != "none" and any(f["kind"] == "none" for f in existing):
             raise ConflictError(
-                f"{patrol['code']} filed a nil return; findings cannot" " follow it"
+                f"{patrol['code']} filed a nil return; findings cannot follow it"
             )
         for other in existing:
             if other["kind"] == kind and int(other["chainage_m"]) == chainage_m:
@@ -1198,7 +1193,7 @@ def close_action(
         patrol = get_patrol(store, int(finding["patrol_id"]))
         if on < parse_stored_date(patrol["patrol_on"]):
             raise ConflictError(
-                f"{row['code']} cannot close before the patrol that" " raised it"
+                f"{row['code']} cannot close before the patrol that raised it"
             )
         store.execute(
             "UPDATE patrol_actions SET status = 'closed', closed_on = ?,"

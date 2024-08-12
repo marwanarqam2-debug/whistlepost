@@ -221,7 +221,7 @@ def record_test(
             vehicle = get_vehicle(store, check["vehicle"])
             if int(vehicle["id"]) in seen:
                 raise ConflictError(
-                    f"vehicle {vehicle['number']} is checked twice" " in one test"
+                    f"vehicle {vehicle['number']} is checked twice in one test"
                 )
             seen.add(int(vehicle["id"]))
             require_int_range(
@@ -379,7 +379,7 @@ def braketest_report(
     require_int_range(validity_days, what="validity days", low=1, high=90)
     fresh_from = (on - timedelta(days=validity_days)).isoformat()
     locos = store.all(
-        "SELECT * FROM locomotives WHERE status != 'withdrawn'" " ORDER BY number"
+        "SELECT * FROM locomotives WHERE status != 'withdrawn' ORDER BY number"
     )
     restricted: list[dict[str, Any]] = []
     stale: list[str] = []

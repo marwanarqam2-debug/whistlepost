@@ -158,8 +158,7 @@ def _roster_problems(store: Store, roster: dict[str, Any]) -> list[str]:
     problems: list[str] = []
     if visitor["status"] not in ("agreed", "on_site"):
         problems.append(
-            f"{visitor['loco_number']}: visit {visitor['code']} is"
-            f" {visitor['status']}"
+            f"{visitor['loco_number']}: visit {visitor['code']} is {visitor['status']}"
         )
     if visitor["kind"] == "steam":
         cert = visitor["boiler_cert_expires"]
@@ -706,8 +705,7 @@ def withdraw_locomotive(
         entry = _roster_entry(store, row, roster_id)
         if entry["status"] != "rostered":
             raise ConflictError(
-                f"{_engine_label(store, entry)} is already withdrawn"
-                f" from {row['code']}"
+                f"{_engine_label(store, entry)} is already withdrawn from {row['code']}"
             )
         if on >= parse_stored_date(entry["steaming_from"]):
             raise ConflictError(
@@ -1074,7 +1072,7 @@ def add_product(
             raise ValidationError("a multi-day rover is valid for at least two days")
         if validity_days > gala_days:
             raise ValidationError(
-                f"validity of {validity_days} days exceeds the" f" {gala_days}-day gala"
+                f"validity of {validity_days} days exceeds the {gala_days}-day gala"
             )
         if admissions_per_ticket is None:
             admissions_per_ticket = FAMILY_ADMISSIONS if kind == "family" else 1
@@ -1275,7 +1273,7 @@ def refund_sale(
         gala = get_gala(store, int(sale["gala_id"]))
         if sale["status"] == "checked_in":
             raise ConflictError(
-                f"{sale['code']} has been checked in; a used rover" " is not refunded"
+                f"{sale['code']} has been checked in; a used rover is not refunded"
             )
         if sale["status"] != "sold":
             raise ConflictError(f"{sale['code']} is already {sale['status']}")

@@ -216,7 +216,7 @@ def _view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         reasons.append("work completed since the last inspection")
     for defect in defects:
         reasons.append(
-            f"open {defect['severity']} defect {defect['code']}" f" ({defect['kind']})"
+            f"open {defect['severity']} defect {defect['code']} ({defect['kind']})"
         )
     installed = date.fromisoformat(str(row["installed_on"]))
     return {
@@ -319,7 +319,7 @@ def add_length(
         )
         if clash:
             raise ConflictError(
-                f"ground {from_m}-{to_m}m is already track length" f" {clash['code']}"
+                f"ground {from_m}-{to_m}m is already track length {clash['code']}"
             )
         if store.one("SELECT id FROM track_lengths WHERE code = ?", (code,)):
             raise ConflictError(f"track length {code} already exists")

@@ -282,8 +282,7 @@ def _check_role(store: Store, person: dict[str, Any], kind: str, on: date) -> No
 def _check_can_take(store: Store, person: dict[str, Any], kind: str, on: date) -> None:
     if person["status"] != "active":
         raise ConflictError(
-            f"{person['code']} is {person['status']}, not active;"
-            " no uniform is issued"
+            f"{person['code']} is {person['status']}, not active; no uniform is issued"
         )
     _check_role(store, person, kind, on)
     owed = _person_charges_owed(store, int(person["id"]))
@@ -428,8 +427,7 @@ def add_garment(
         )
         if existing is not None:
             raise ConflictError(
-                f"a {kind} in size {size} is already catalogued"
-                f" as {existing['code']}"
+                f"a {kind} in size {size} is already catalogued as {existing['code']}"
             )
         code = next_code(store, "uniform_garments", "UNIF")
         garment_id = store.execute(
@@ -537,7 +535,7 @@ def write_off(
         available = _available(store, garment)
         if quantity > available:
             raise ConflictError(
-                f"only {available} of {garment['code']} on the shelf" " to write off"
+                f"only {available} of {garment['code']} on the shelf to write off"
             )
         store.execute(
             "UPDATE uniform_garments"
@@ -636,8 +634,7 @@ def pay(
             raise ConflictError(f"{row['code']} has no {kind} outstanding")
         if amount_cents > owed:
             raise ConflictError(
-                f"{row['code']} owes {owed} cents of {kind};"
-                f" {amount_cents} overpays it"
+                f"{row['code']} owes {owed} cents of {kind}; {amount_cents} overpays it"
             )
         store.execute(
             "INSERT INTO uniform_payments (issue_id, kind, amount_cents,"

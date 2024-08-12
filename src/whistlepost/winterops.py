@@ -464,7 +464,7 @@ def plan_readiness(store: Store, plan: dict[str, Any], at: datetime) -> dict[str
             f" for the season start {plan['starts_on']}"
         )
     stores = store.all(
-        "SELECT * FROM winter_deicer_stores WHERE status = 'active'" " ORDER BY code"
+        "SELECT * FROM winter_deicer_stores WHERE status = 'active' ORDER BY code"
     )
     if not stores:
         blockers.append("no active de-icer store")
@@ -503,7 +503,7 @@ def plan_readiness(store: Store, plan: dict[str, Any], at: datetime) -> dict[str
 def _plan_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]:
     readiness = plan_readiness(store, row, at)
     items = store.all(
-        "SELECT * FROM winter_plan_items WHERE plan_id = ?" " ORDER BY due_on, code",
+        "SELECT * FROM winter_plan_items WHERE plan_id = ? ORDER BY due_on, code",
         (row["id"],),
     )
     spent = _plan_spent_cents(store, row)
@@ -1711,8 +1711,7 @@ def set_plough_status(
             )
             if live is not None:
                 raise ConflictError(
-                    f"clearance run {live['code']} still needs plough"
-                    f" {plough['code']}"
+                    f"clearance run {live['code']} still needs plough {plough['code']}"
                 )
         store.execute(
             "UPDATE winter_ploughs SET status = ? WHERE id = ?",
@@ -2961,8 +2960,7 @@ def set_standby_crew(
         standby = get_standby(store, ref)
         person = get_person(store, person_ref)
         row = store.one(
-            "SELECT * FROM winter_standby_crew WHERE standby_id = ?"
-            " AND person_id = ?",
+            "SELECT * FROM winter_standby_crew WHERE standby_id = ? AND person_id = ?",
             (standby["id"], person["id"]),
         )
         if row is None:
@@ -3210,7 +3208,7 @@ def _run_conflicts(
                 )
             if int(row["section_id"]) == section_id and row["status"] == "running":
                 raise ConflictError(
-                    f"clearance run {row['code']} is already working" " that section"
+                    f"clearance run {row['code']} is already working that section"
                 )
 
 
@@ -3500,8 +3498,7 @@ def abandon_clearance_run(
         if cancel:
             if run["status"] != "planned":
                 raise TransitionError(
-                    f"only a planned run is cancelled; {run['code']}"
-                    f" is {run['status']}"
+                    f"only a planned run is cancelled; {run['code']} is {run['status']}"
                 )
             store.execute(
                 "UPDATE winter_clearance_runs SET status = 'cancelled',"
@@ -3511,8 +3508,7 @@ def abandon_clearance_run(
         else:
             if run["status"] != "running":
                 raise TransitionError(
-                    f"only a running run is abandoned; {run['code']}"
-                    f" is {run['status']}"
+                    f"only a running run is abandoned; {run['code']} is {run['status']}"
                 )
             if at <= _moment(run["started_at"]):
                 raise ValidationError("a run is abandoned after it starts")

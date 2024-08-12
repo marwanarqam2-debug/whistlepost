@@ -241,8 +241,7 @@ def add_control(
         hazard = get_hazard(store, hazard_ref)
         if hazard["status"] == "closed":
             raise ConflictError(
-                f"hazard {hazard['code']} is closed; controls belong"
-                " to a live hazard"
+                f"hazard {hazard['code']} is closed; controls belong to a live hazard"
             )
         control_id = store.execute(
             "INSERT INTO risk_controls (hazard_id, kind, description,"
@@ -357,7 +356,7 @@ def set_hazard_status(
         if status == "accepted":
             reason = require_text(reason, what="acceptance reason", max_len=300)
         store.execute(
-            "UPDATE risk_hazards SET status = ?, accepted_reason = ?" " WHERE id = ?",
+            "UPDATE risk_hazards SET status = ?, accepted_reason = ? WHERE id = ?",
             (
                 status,
                 reason if status == "accepted" else hazard["accepted_reason"],

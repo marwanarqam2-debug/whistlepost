@@ -171,7 +171,7 @@ def _view(store: Store, row: dict[str, Any], on: date | None = None) -> dict[str
                 "claim_id": cost["claim_id"],
             }
             for cost in store.all(
-                "SELECT * FROM grant_costs WHERE grant_id = ?" " ORDER BY spent_on, id",
+                "SELECT * FROM grant_costs WHERE grant_id = ? ORDER BY spent_on, id",
                 (row["id"],),
             )
         ],
@@ -260,8 +260,7 @@ def _set_status(
             paid = _totals(store, int(grant["id"]))["paid_cents"]
             if paid:
                 raise ConflictError(
-                    "grant money has already been paid; it cannot"
-                    " simply be withdrawn"
+                    "grant money has already been paid; it cannot simply be withdrawn"
                 )
             note = require_text(note, what="withdrawal reason", max_len=300)
         store.execute(
@@ -527,7 +526,7 @@ def reject_claim(
             (claim_id,),
         )
         store.execute(
-            "UPDATE grant_claims SET status = 'rejected', note = ?" " WHERE id = ?",
+            "UPDATE grant_claims SET status = 'rejected', note = ? WHERE id = ?",
             (note, claim_id),
         )
         store.audit(

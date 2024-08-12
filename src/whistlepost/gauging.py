@@ -482,7 +482,7 @@ def _checked_points(
         require_int_range(width_mm, what=f"{what} width mm", low=100, high=6000)
         if height_mm in seen:
             raise ValidationError(
-                f"two {what}s at height {height_mm}mm; one height," " one measurement"
+                f"two {what}s at height {height_mm}mm; one height, one measurement"
             )
         seen.add(height_mm)
         checked.append((height_mm, width_mm))
@@ -574,8 +574,7 @@ def _profile_problems(points: list[tuple[int, int]]) -> list[str]:
     problems: list[str] = []
     if len(points) < MIN_PROFILE_POINTS:
         problems.append(
-            f"{len(points)} measured points, at least"
-            f" {MIN_PROFILE_POINTS} are needed"
+            f"{len(points)} measured points, at least {MIN_PROFILE_POINTS} are needed"
         )
     if points and points[0][0] > PROFILE_LOWEST_POINT_MAX_MM:
         problems.append(
@@ -633,7 +632,7 @@ def approve_profile(
         previous = _active_profile(store, kind, int(asset["id"]))
         if previous is not None:
             store.execute(
-                "UPDATE gauging_profiles SET status = 'superseded'" " WHERE id = ?",
+                "UPDATE gauging_profiles SET status = 'superseded' WHERE id = ?",
                 (previous["id"],),
             )
             _stale_assessments(
@@ -850,8 +849,7 @@ def survey_clearance(
     require_int_range(milepost_m, what="milepost m", low=0, high=10_000_000)
     if kind in SOFFIT_KINDS and soffit_height_mm is None:
         raise ValidationError(
-            f"a {kind} clearance needs its soffit height; the roof"
-            " is half the question"
+            f"a {kind} clearance needs its soffit height; the roof is half the question"
         )
     if soffit_height_mm is not None:
         require_int_range(
@@ -859,13 +857,12 @@ def survey_clearance(
         )
     if kind == "platform" and side == "both":
         raise ValidationError(
-            "a platform edge is on one side; survey each face" " separately"
+            "a platform edge is on one side; survey each face separately"
         )
     checked = _checked_points(points, what="clearance point")
     if len(checked) < MIN_CLEARANCE_POINTS:
         raise ValidationError(
-            f"a clearance survey needs at least"
-            f" {MIN_CLEARANCE_POINTS} measured points"
+            f"a clearance survey needs at least {MIN_CLEARANCE_POINTS} measured points"
         )
     for _height, clearance_mm in checked:
         require_int_range(clearance_mm, what="clearance mm", low=500, high=6000)
@@ -1127,7 +1124,7 @@ def record_track_work(
         for row in rows:
             if parse_stored_date(row["resurvey_due_on"]) > due:
                 store.execute(
-                    "UPDATE gauging_clearances SET resurvey_due_on = ?" " WHERE id = ?",
+                    "UPDATE gauging_clearances SET resurvey_due_on = ? WHERE id = ?",
                     (due.isoformat(), row["id"]),
                 )
                 pulled_in += 1
@@ -1243,8 +1240,7 @@ def show_clearance(
             "vertical_margin_mm": line["vertical_margin_mm"],
         }
         for line in store.all(
-            "SELECT * FROM gauging_assessment_lines"
-            " WHERE clearance_id = ? ORDER BY id",
+            "SELECT * FROM gauging_assessment_lines WHERE clearance_id = ? ORDER BY id",
             (row["id"],),
         )
     ]
@@ -1378,7 +1374,7 @@ def assess(
         )
         if previous is not None:
             store.execute(
-                "UPDATE gauging_assessments SET status = 'superseded'" " WHERE id = ?",
+                "UPDATE gauging_assessments SET status = 'superseded' WHERE id = ?",
                 (previous["id"],),
             )
         code = next_code(store, "gauging_assessments", "GAS")
@@ -1558,7 +1554,7 @@ def impose_restriction(
         raise ValidationError("a prohibition has no speed; the asset does not run")
     if expires_on is not None and expires_on <= at.date():
         raise ValidationError(
-            f"expiry {expires_on.isoformat()} is not after" f" {at.date().isoformat()}"
+            f"expiry {expires_on.isoformat()} is not after {at.date().isoformat()}"
         )
     with store.write():
         asset_kind, asset = _asset(store, locomotive_ref, vehicle_ref)
@@ -1779,7 +1775,7 @@ def clearance_for(
     for restriction in restrictions:
         if restriction["kind"] == "prohibition":
             reasons.append(
-                f"manual prohibition {restriction['code']}:" f" {restriction['reason']}"
+                f"manual prohibition {restriction['code']}: {restriction['reason']}"
             )
             cap = None
         else:
@@ -2211,7 +2207,7 @@ def plan_run(
             )
         except sqlite3.IntegrityError as exc:
             raise ConflictError(
-                f"section {section['code']} already has a live" " gauging run"
+                f"section {section['code']} already has a live gauging run"
             ) from exc
         _log_run(
             store,
@@ -2295,7 +2291,7 @@ def start_run(
         section = get_section(store, int(row["section_id"]))
         if section["status"] == "closed":
             raise ConflictError(
-                f"section {section['code']} is closed; the frame" " does not run"
+                f"section {section['code']} is closed; the frame does not run"
             )
         kind, asset = _asset_of_row(store, row)
         _require_not_withdrawn(kind, asset, "run under a gauging frame")
@@ -2309,7 +2305,7 @@ def start_run(
             int(row["id"]),
             at,
             "started",
-            f"Frame on the move over {section['code']}," f" driven by {by['code']}",
+            f"Frame on the move over {section['code']}, driven by {by['code']}",
             by_id=int(by["id"]),
         )
         return _finish_run(
@@ -2572,8 +2568,7 @@ def record_finding(
                 " WHERE id = ?",
                 (
                     format_moment(at),
-                    f"struck by gauging frame on run {row['code']}"
-                    f" (finding {code})",
+                    f"struck by gauging frame on run {row['code']} (finding {code})",
                     clearance["id"],
                 ),
             )
@@ -2582,9 +2577,7 @@ def record_finding(
                 store,
                 section_id=clearance["section_id"],
                 station_id=clearance["station_id"],
-                reason=(
-                    f"clearance {clearance['code']} struck on run" f" {row['code']}"
-                ),
+                reason=(f"clearance {clearance['code']} struck on run {row['code']}"),
             )
         _log_run(
             store,
@@ -2625,7 +2618,7 @@ def resolve_finding(
         finding = get_finding(store, ref)
         if finding["status"] != "open":
             raise ConflictError(
-                f"finding {finding['code']} is already" f" {finding['status']}"
+                f"finding {finding['code']} is already {finding['status']}"
             )
         run = get_run(store, int(finding["run_id"]))
         if run["status"] not in RUN_LIVE:
@@ -2711,7 +2704,7 @@ def record_cost(
     for other_kind, (quantity, price) in fields.items():
         if other_kind != kind and (quantity is not None or price is not None):
             raise ValidationError(
-                f"{other_kind} quantity/price does not belong on a" f" {kind} cost"
+                f"{other_kind} quantity/price does not belong on a {kind} cost"
             )
     if kind == "labour":
         if labour_minutes is None or rate_cents_per_hour is None:

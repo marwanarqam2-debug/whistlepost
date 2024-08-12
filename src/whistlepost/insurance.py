@@ -815,13 +815,11 @@ def insurance_report(store: Store, *, from_date: date, to_date: date) -> dict[st
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     policies = store.all(
-        "SELECT * FROM insurance_policies WHERE starts_on BETWEEN ? AND ?"
-        " ORDER BY id",
+        "SELECT * FROM insurance_policies WHERE starts_on BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     claims = store.all(
-        "SELECT * FROM insurance_claims WHERE occurred_on BETWEEN ? AND ?"
-        " ORDER BY id",
+        "SELECT * FROM insurance_claims WHERE occurred_on BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     premium = sum(int(p["premium_cents"]) for p in policies if p["status"] == "active")

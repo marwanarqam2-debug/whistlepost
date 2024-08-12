@@ -286,8 +286,7 @@ def _locomotive_busy(
     )
     for service in services:
         window = (
-            f"{format_time(service['depart_min'])}"
-            f"-{format_time(service['arrive_min'])}"
+            f"{format_time(service['depart_min'])}-{format_time(service['arrive_min'])}"
         )
         problems.append(f"locomotive is booked on service {service['code']} {window}")
     return problems
@@ -478,8 +477,7 @@ def cancel_charter(
                 cancellation_source_type="charter_cancellation",
                 cancellation_source_id=charter["id"],
                 description=(
-                    f"Cancellation fee for {charter['code']}"
-                    f" ({notice} days' notice)"
+                    f"Cancellation fee for {charter['code']} ({notice} days' notice)"
                 ),
                 on=on,
             )

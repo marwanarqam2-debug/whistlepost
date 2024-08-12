@@ -415,7 +415,7 @@ def set_status(
                 f" items cannot be {status} on {on.isoformat()}"
             )
         store.execute(
-            "UPDATE cycle_reservations SET status = ?, closed_on = ?" " WHERE id = ?",
+            "UPDATE cycle_reservations SET status = ?, closed_on = ? WHERE id = ?",
             (status, on.isoformat(), row["id"]),
         )
         store.audit(

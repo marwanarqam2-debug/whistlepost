@@ -37,13 +37,11 @@ def _seed(store: Store) -> None:
             ("2024-06-02T09:00:00+00:00",),
         )
         store.execute(
-            "UPDATE audit_log SET created_at = ?"
-            " WHERE entity = 'person' AND actor = ?",
+            "UPDATE audit_log SET created_at = ? WHERE entity = 'person' AND actor = ?",
             ("2024-06-10T09:00:00+00:00", ACTOR),
         )
         store.execute(
-            "UPDATE audit_log SET created_at = ?"
-            " WHERE entity = 'person' AND actor = ?",
+            "UPDATE audit_log SET created_at = ? WHERE entity = 'person' AND actor = ?",
             ("2024-06-03T09:00:00+00:00", CLERK),
         )
 

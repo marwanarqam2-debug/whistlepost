@@ -215,8 +215,7 @@ def redeem_voucher(
             raise ValidationError("redemption cannot precede issue")
         if on > date.fromisoformat(row["expires_on"]):
             raise ConflictError(
-                f"voucher {row['code']} expired {row['expires_on']};"
-                " run voucher sweep"
+                f"voucher {row['code']} expired {row['expires_on']}; run voucher sweep"
             )
         if amount_cents > int(row["balance_cents"]):
             raise ConflictError(
@@ -278,7 +277,7 @@ def redeem_voucher(
         )
         balance = int(row["balance_cents"]) - amount_cents
         store.execute(
-            "UPDATE gift_vouchers SET balance_cents = ?, status = ?" " WHERE id = ?",
+            "UPDATE gift_vouchers SET balance_cents = ?, status = ? WHERE id = ?",
             (balance, "exhausted" if balance == 0 else "active", row["id"]),
         )
         store.audit(

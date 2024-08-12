@@ -737,8 +737,7 @@ def _sleeper_batch_view(store: Store, row: dict[str, Any], on: date) -> dict[str
 
 def _profile_readings(store: Store, profile_id: int) -> list[dict[str, Any]]:
     return store.all(
-        "SELECT * FROM ballast_profile_readings WHERE profile_id = ?"
-        " ORDER BY offset_m",
+        "SELECT * FROM ballast_profile_readings WHERE profile_id = ? ORDER BY offset_m",
         (profile_id,),
     )
 
@@ -966,7 +965,7 @@ def _completion_blockers(
                 + "; ".join(verdict["failures"][:3])
             )
         last_tamp = store.one(
-            "SELECT MAX(at) AS last_at FROM ballast_tamping_passes" " WHERE job_id = ?",
+            "SELECT MAX(at) AS last_at FROM ballast_tamping_passes WHERE job_id = ?",
             (job["id"],),
         )
         if (
@@ -975,8 +974,7 @@ def _completion_blockers(
             and str(after["measured_at"]) < str(last_tamp["last_at"])
         ):
             blockers.append(
-                "after-profile predates the last tamping pass;"
-                " measure the finished bed"
+                "after-profile predates the last tamping pass; measure the finished bed"
             )
         last_place = store.one(
             "SELECT MAX(at) AS last_at FROM ballast_movements"
@@ -989,8 +987,7 @@ def _completion_blockers(
             and str(after["measured_at"]) < str(last_place["last_at"])
         ):
             blockers.append(
-                "after-profile predates the last stone placed;"
-                " measure the finished bed"
+                "after-profile predates the last stone placed; measure the finished bed"
             )
     worst_settlement = store.one(
         "SELECT COALESCE(MAX(settlement_mm), 0) AS worst"
@@ -1331,7 +1328,7 @@ def set_source_price(
         by = get_person(store, by_ref)
         _require_any_competency(store, by, APPROVER_ROLES, at.date())
         store.execute(
-            "UPDATE ballast_sources SET price_per_tonne_cents = ?" " WHERE id = ?",
+            "UPDATE ballast_sources SET price_per_tonne_cents = ? WHERE id = ?",
             (price_per_tonne_cents, row["id"]),
         )
         store.audit(
@@ -2219,7 +2216,7 @@ def approve_job(
             )
         if int(job["budget_cents"]) == 0:
             raise ConflictError(
-                f"{job['code']} has no budget; approve a number," " not a hope"
+                f"{job['code']} has no budget; approve a number, not a hope"
             )
         store.execute(
             "UPDATE ballast_jobs SET status = 'approved',"
@@ -2826,7 +2823,7 @@ def record_profile(
             )
         if offsets[0] > 25 or offsets[-1] < length_m - 25:
             raise ValidationError(
-                "profile readings must cover the job from within 25m" " of each end"
+                "profile readings must cover the job from within 25m of each end"
             )
         if phase == "before" and job["status"] not in (
             "planned",
@@ -2997,11 +2994,10 @@ def record_settlement(
         length_m = int(job["to_m"]) - int(job["from_m"])
         if offset_m > length_m:
             raise ValidationError(
-                f"offset {offset_m}m runs past {job['code']},"
-                f" which is {length_m}m long"
+                f"offset {offset_m}m runs past {job['code']}, which is {length_m}m long"
             )
         passes = store.one(
-            "SELECT MAX(at) AS last_at FROM ballast_tamping_passes" " WHERE job_id = ?",
+            "SELECT MAX(at) AS last_at FROM ballast_tamping_passes WHERE job_id = ?",
             (job["id"],),
         )
         if passes is None or passes["last_at"] is None:
@@ -3023,7 +3019,7 @@ def record_settlement(
         if previous is not None:
             if format_moment(measured_at) < str(previous["measured_at"]):
                 raise ValidationError(
-                    "settlement reading predates the previous reading" " at this offset"
+                    "settlement reading predates the previous reading at this offset"
                 )
             if settlement_mm < int(previous["settlement_mm"]):
                 raise ConflictError(

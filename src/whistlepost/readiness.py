@@ -129,7 +129,7 @@ def open_day(
         )
         if existing is not None:
             raise ConflictError(
-                f"{on.isoformat()} already has operating day" f" {existing['code']}"
+                f"{on.isoformat()} already has operating day {existing['code']}"
             )
         code = next_code(store, "operating_days", "DAY")
         day_id = store.execute(
@@ -194,7 +194,7 @@ def _service_checks(store: Store, on: date, out: _Collector) -> list[dict[str, A
                 "caution",
                 "service",
                 service["code"],
-                f"service {service['code']} is still planned," " not confirmed",
+                f"service {service['code']} is still planned, not confirmed",
             )
         if service["formation_status"] != "ready":
             out.add(
@@ -221,7 +221,7 @@ def _expiry_caution(
             "caution",
             "stock",
             ref,
-            f"{ref} {what} expires {expires}, within" f" {EXPIRY_CAUTION_DAYS} days",
+            f"{ref} {what} expires {expires}, within {EXPIRY_CAUTION_DAYS} days",
         )
 
 
@@ -266,7 +266,7 @@ def _stock_checks(
                 "blocker",
                 "locomotive",
                 loco["number"],
-                f"locomotive {loco['number']} failed its latest" " fitness-to-run exam",
+                f"locomotive {loco['number']} failed its latest fitness-to-run exam",
             )
         elif exam["result"] == "conditional":
             out.add(
@@ -274,8 +274,7 @@ def _stock_checks(
                 "caution",
                 "locomotive",
                 loco["number"],
-                f"locomotive {loco['number']} is on a conditional"
-                " fitness-to-run pass",
+                f"locomotive {loco['number']} is on a conditional fitness-to-run pass",
             )
     formation_ids = sorted({int(s["formation_id"]) for s in services})
     for formation_id in formation_ids:
@@ -316,7 +315,7 @@ def _stock_checks(
                 "blocker",
                 "defect",
                 ref,
-                f"{defect['severity']} defect on {ref}:" f" {defect['title']}",
+                f"{defect['severity']} defect on {ref}: {defect['title']}",
             )
         elif defect["severity"] == "safety":
             out.add(
@@ -324,8 +323,7 @@ def _stock_checks(
                 "caution",
                 "defect",
                 ref,
-                f"safety defect open on {ref} (not rostered today):"
-                f" {defect['title']}",
+                f"safety defect open on {ref} (not rostered today): {defect['title']}",
             )
 
 
@@ -548,7 +546,7 @@ def _weather_and_notice_checks(
         acked = {
             int(row["person_id"])
             for row in store.all(
-                "SELECT person_id FROM notice_acknowledgements" " WHERE notice_id = ?",
+                "SELECT person_id FROM notice_acknowledgements WHERE notice_id = ?",
                 (notice["id"],),
             )
         }
@@ -586,7 +584,7 @@ def _weather_and_notice_checks(
             "info",
             "day",
             on.isoformat(),
-            f"{n} booked passenger(s) across" f" {len(services)} live service(s)",
+            f"{n} booked passenger(s) across {len(services)} live service(s)",
         )
 
 
@@ -673,14 +671,14 @@ def accept_check(
                 " assess it before accepting checks"
             )
         check = store.one(
-            "SELECT * FROM readiness_checks WHERE id = ?" " AND operating_day_id = ?",
+            "SELECT * FROM readiness_checks WHERE id = ? AND operating_day_id = ?",
             (check_id, day["id"]),
         )
         if check is None:
             raise NotFoundError(f"no check {check_id} on operating day {day['code']}")
         if check["severity"] == "blocker":
             raise ConflictError(
-                "a blocker cannot be accepted away; fix it or stand" " the day down"
+                "a blocker cannot be accepted away; fix it or stand the day down"
             )
         if check["status"] != "open":
             raise ConflictError(f"check {check_id} is already {check['status']}")
@@ -739,7 +737,7 @@ def stand_down(
         day = get_day(store, ref)
         check_transition("operating day", day["status"], "stood_down", STATUSES)
         store.execute(
-            "UPDATE operating_days SET status = 'stood_down', note = ?" " WHERE id = ?",
+            "UPDATE operating_days SET status = 'stood_down', note = ? WHERE id = ?",
             (note, day["id"]),
         )
         store.audit(
@@ -772,8 +770,7 @@ def readiness_report(store: Store, *, from_date: date, to_date: date) -> dict[st
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     days = store.all(
-        "SELECT * FROM operating_days WHERE day_date BETWEEN ? AND ?"
-        " ORDER BY day_date",
+        "SELECT * FROM operating_days WHERE day_date BETWEEN ? AND ? ORDER BY day_date",
         (from_date.isoformat(), to_date.isoformat()),
     )
     by_status: dict[str, int] = {}

@@ -223,8 +223,7 @@ def _require_route_knowledge(
     store: Store, person: dict[str, Any], section: dict[str, Any], on: date
 ) -> None:
     knowledge = store.one(
-        "SELECT expires_on FROM route_knowledge"
-        " WHERE person_id = ? AND section_id = ?",
+        "SELECT expires_on FROM route_knowledge WHERE person_id = ? AND section_id = ?",
         (person["id"], section["id"]),
     )
     if knowledge is None or str(knowledge["expires_on"]) < on.isoformat():
@@ -611,11 +610,11 @@ def report_adhesion(
         require_int_range(chainage_m, what="chainage_m", low=0, high=100_000)
     if effect in ("wheelslide", "both") and overrun_m == 0:
         raise ValidationError(
-            "a wheelslide report must state the stopping-distance" " overrun in metres"
+            "a wheelslide report must state the stopping-distance overrun in metres"
         )
     if effect not in ("wheelslide", "both") and overrun_m:
         raise ValidationError(
-            "an overrun belongs to a wheelslide; effect" f" {effect} cannot carry one"
+            f"an overrun belongs to a wheelslide; effect {effect} cannot carry one"
         )
     with store.write():
         section = get_section(store, section_ref)
@@ -886,7 +885,7 @@ def impose_restriction(
                 "adhesion report", row["status"], "restricted", REPORT_STATUSES
             )
             store.execute(
-                "UPDATE adhesion_reports SET status = 'restricted'" " WHERE id = ?",
+                "UPDATE adhesion_reports SET status = 'restricted' WHERE id = ?",
                 (row["id"],),
             )
         view = _finish(
@@ -1055,8 +1054,7 @@ def _require_treatment_crew_and_engine(
     fireman_id = None
     if loco["kind"] == "steam" and fireman_ref is None:
         raise ValidationError(
-            f"steam locomotive {loco['number']} needs a fireman"
-            " for the treatment run"
+            f"steam locomotive {loco['number']} needs a fireman for the treatment run"
         )
     if fireman_ref is not None:
         fireman = get_person(store, fireman_ref)
@@ -1231,8 +1229,7 @@ def complete_treatment(
         row = get_report(store, int(treatment["report_id"]))
         if row["status"] not in ("restricted", "treated"):
             raise ConflictError(
-                f"{row['code']} is {row['status']}; its treatment"
-                " cannot complete now"
+                f"{row['code']} is {row['status']}; its treatment cannot complete now"
             )
         if at < _moment(treatment["planned_at"]):
             raise ValidationError(
@@ -1383,7 +1380,7 @@ def record_retest(
         row = get_report(store, ref)
         if row["status"] not in ("assessed", "restricted", "treated"):
             raise ConflictError(
-                f"{row['code']} is {row['status']}; there is nothing" " to retest"
+                f"{row['code']} is {row['status']}; there is nothing to retest"
             )
         _require_moment_order(row, at, row["assessed_at"], "retest")
         checker = get_person(store, checked_by_ref)
@@ -1448,7 +1445,7 @@ def record_retest(
                 "adhesion report", row["status"], "restricted", REPORT_STATUSES
             )
             store.execute(
-                "UPDATE adhesion_reports SET status = 'restricted'" " WHERE id = ?",
+                "UPDATE adhesion_reports SET status = 'restricted' WHERE id = ?",
                 (row["id"],),
             )
         view = _finish(
@@ -1524,8 +1521,7 @@ def record_delay(
         if recorded_by_ref is not None:
             recorded_by_id = int(get_person(store, recorded_by_ref)["id"])
         duplicate = store.one(
-            "SELECT code FROM adhesion_delays WHERE service_id = ?"
-            " AND section_id = ?",
+            "SELECT code FROM adhesion_delays WHERE service_id = ? AND section_id = ?",
             (service["id"], section["id"]),
         )
         if duplicate is not None:
@@ -1601,8 +1597,7 @@ def close_report(
                 " cancel it first"
             )
         store.execute(
-            "UPDATE adhesion_reports SET status = 'closed',"
-            " closed_at = ? WHERE id = ?",
+            "UPDATE adhesion_reports SET status = 'closed', closed_at = ? WHERE id = ?",
             (format_moment(at), row["id"]),
         )
         return _finish(
@@ -1735,7 +1730,7 @@ def list_restrictions(
         sql += " AND status = ?"
         params.append(status)
     if in_force_at is not None:
-        sql += " AND status = 'active' AND valid_from <= ?" " AND valid_until > ?"
+        sql += " AND status = 'active' AND valid_from <= ? AND valid_until > ?"
         params.extend([format_moment(in_force_at), format_moment(in_force_at)])
     sql += " ORDER BY valid_from, id"
     return [
@@ -1869,7 +1864,7 @@ def due_list(store: Store, *, now: datetime | None = None) -> dict[str, Any]:
     )
     sander_flagged: list[dict[str, Any]] = []
     for loco in store.all(
-        "SELECT * FROM locomotives WHERE status = 'operational'" " ORDER BY number"
+        "SELECT * FROM locomotives WHERE status = 'operational' ORDER BY number"
     ):
         _, problems = _sander_problems(store, loco, now)
         if problems:

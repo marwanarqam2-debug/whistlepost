@@ -197,8 +197,7 @@ def cut_key(
                 " live copies, its cap"
             )
         clash = store.one(
-            "SELECT code FROM keys WHERE lock_id = ? AND generation = ?"
-            " AND serial = ?",
+            "SELECT code FROM keys WHERE lock_id = ? AND generation = ? AND serial = ?",
             (lock["id"], lock["generation"], serial),
         )
         if clash is not None:
@@ -263,8 +262,7 @@ def _key_view(
         due_on = str(issue["due_on"])
         overdue = date.fromisoformat(due_on) < on
         verified = store.one(
-            "SELECT MAX(on_date) AS on_date FROM key_verifications"
-            " WHERE issue_id = ?",
+            "SELECT MAX(on_date) AS on_date FROM key_verifications WHERE issue_id = ?",
             (issue["id"],),
         )
         if verified is not None and verified["on_date"]:
@@ -331,7 +329,7 @@ def issue_key(
         )
         if held is not None:
             raise ConflictError(
-                f"{person['code']} already holds {held['code']}" f" for {lock['code']}"
+                f"{person['code']} already holds {held['code']} for {lock['code']}"
             )
         issue_id = store.execute(
             "INSERT INTO key_issues (key_id, person_id, issued_on,"

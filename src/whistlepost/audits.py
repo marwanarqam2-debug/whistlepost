@@ -154,7 +154,7 @@ def schedule_audit(
         auditor = get_person(store, auditor_ref)
         if auditor["status"] != "active":
             raise ConflictError(
-                f"auditor {auditor['code']} is {auditor['status']}," " not active"
+                f"auditor {auditor['code']} is {auditor['status']}, not active"
             )
         clash = store.one(
             "SELECT code FROM safety_audits WHERE area = ?"
@@ -463,8 +463,7 @@ def cancel_audit(
         audit = get_audit(store, ref)
         check_transition("safety audit", audit["status"], "cancelled", STATUSES)
         store.execute(
-            "UPDATE safety_audits SET status = 'cancelled', summary = ?"
-            " WHERE id = ?",
+            "UPDATE safety_audits SET status = 'cancelled', summary = ? WHERE id = ?",
             (note, audit["id"]),
         )
         store.audit(

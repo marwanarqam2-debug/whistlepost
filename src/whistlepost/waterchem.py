@@ -58,11 +58,11 @@ def _breaches(row: dict[str, Any]) -> list[str]:
     breaches: list[str] = []
     if int(row["ph_tenths"]) < PH_MIN_TENTHS:
         breaches.append(
-            f"pH {int(row['ph_tenths']) / 10:.1f} below" f" {PH_MIN_TENTHS / 10:.1f}"
+            f"pH {int(row['ph_tenths']) / 10:.1f} below {PH_MIN_TENTHS / 10:.1f}"
         )
     if int(row["ph_tenths"]) > PH_MAX_TENTHS:
         breaches.append(
-            f"pH {int(row['ph_tenths']) / 10:.1f} above" f" {PH_MAX_TENTHS / 10:.1f}"
+            f"pH {int(row['ph_tenths']) / 10:.1f} above {PH_MAX_TENTHS / 10:.1f}"
         )
     if int(row["alkalinity_tenths"]) < ALKALINITY_MIN_TENTHS:
         breaches.append(

@@ -157,13 +157,11 @@ def excursion_reasons(
         )
     if humidity_pct < int(location["humidity_min_pct"]):
         reasons.append(
-            f"humidity {humidity_pct}% below minimum"
-            f" {location['humidity_min_pct']}%"
+            f"humidity {humidity_pct}% below minimum {location['humidity_min_pct']}%"
         )
     if humidity_pct > int(location["humidity_max_pct"]):
         reasons.append(
-            f"humidity {humidity_pct}% above maximum"
-            f" {location['humidity_max_pct']}%"
+            f"humidity {humidity_pct}% above maximum {location['humidity_max_pct']}%"
         )
     return reasons
 
@@ -203,8 +201,7 @@ def _occupancy(store: Store, location_id: int) -> int:
 
 def _pending_deaccession(store: Store, item_id: int) -> dict[str, Any] | None:
     return store.one(
-        "SELECT * FROM archives_deaccessions"
-        " WHERE item_id = ? AND status = 'proposed'",
+        "SELECT * FROM archives_deaccessions WHERE item_id = ? AND status = 'proposed'",
         (item_id,),
     )
 
@@ -1061,8 +1058,7 @@ def start_treatment(
         item = get_item(store, int(row["item_id"]))
         if item["status"] not in ("accessioned", "catalogued", "withdrawn"):
             raise ConflictError(
-                f"{item['code']} is {item['status']}; it cannot enter"
-                " conservation now"
+                f"{item['code']} is {item['status']}; it cannot enter conservation now"
             )
         store.execute(
             "UPDATE archives_treatments SET status = 'in_progress',"
@@ -1105,7 +1101,7 @@ def record_treatment_cost(
         row = get_treatment(store, ref)
         if row["status"] not in ("planned", "in_progress"):
             raise ConflictError(
-                f"treatment {row['code']} is {row['status']}; its costs" " are closed"
+                f"treatment {row['code']} is {row['status']}; its costs are closed"
             )
         code = next_code(store, "archives_treatment_costs", "ACC")
         cost_id = store.execute(
@@ -1377,7 +1373,7 @@ def _overlap(
 def _check_loanable(store: Store, item: dict[str, Any], loan: dict[str, Any]) -> None:
     if item["status"] != "catalogued":
         raise ConflictError(
-            f"{item['code']} is {item['status']}; only catalogued items" " can be lent"
+            f"{item['code']} is {item['status']}; only catalogued items can be lent"
         )
     if item["condition"] in NEEDS_CONSERVATION:
         raise ConflictError(
@@ -1642,8 +1638,7 @@ def check_out_line(
             raise ConflictError(f"{item['code']} is already checked out")
         if condition_out in NEEDS_CONSERVATION:
             raise ConflictError(
-                f"{item['code']} checks out as {condition_out}; it is not"
-                " fit to travel"
+                f"{item['code']} checks out as {condition_out}; it is not fit to travel"
             )
         store.execute(
             "UPDATE archives_loan_lines SET condition_out = ?,"
@@ -1697,7 +1692,7 @@ def dispatch_loan(
                 )
         for line in lines:
             store.execute(
-                "UPDATE archives_loan_lines SET status = 'dispatched'" " WHERE id = ?",
+                "UPDATE archives_loan_lines SET status = 'dispatched' WHERE id = ?",
                 (line["id"],),
             )
             store.execute(
@@ -2018,8 +2013,7 @@ def plan_digitisation(
         )
         if active is not None:
             raise ConflictError(
-                f"{item['code']} already has {file_format} job"
-                f" {active['code']} open"
+                f"{item['code']} already has {file_format} job {active['code']} open"
             )
         code = next_code(store, "archives_digitisation_jobs", "ADG")
         job_id = store.execute(
@@ -2204,8 +2198,7 @@ def _deaccession_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 def _check_deaccessionable(store: Store, item: dict[str, Any]) -> None:
     if item["status"] not in ("accessioned", "catalogued", "withdrawn"):
         raise ConflictError(
-            f"{item['code']} is {item['status']}; it cannot be"
-            " deaccessioned from there"
+            f"{item['code']} is {item['status']}; it cannot be deaccessioned from there"
         )
     open_line = store.one(
         "SELECT l.code AS code FROM archives_loan_lines ll"
@@ -2243,7 +2236,7 @@ def propose_deaccession(
         pending = _pending_deaccession(store, int(item["id"]))
         if pending is not None:
             raise ConflictError(
-                f"{item['code']} already has deaccession" f" {pending['code']} pending"
+                f"{item['code']} already has deaccession {pending['code']} pending"
             )
         code = next_code(store, "archives_deaccessions", "ADE")
         proposal_id = store.execute(
@@ -2511,8 +2504,7 @@ def report(store: Store, *, on: date | None = None) -> dict[str, Any]:
     for loan in loans:
         loans_by_status[loan["status"]] = loans_by_status.get(loan["status"], 0) + 1
     spend = store.one(
-        "SELECT COALESCE(SUM(amount_cents), 0) AS total"
-        " FROM archives_treatment_costs"
+        "SELECT COALESCE(SUM(amount_cents), 0) AS total FROM archives_treatment_costs"
     )
     locations = list_locations(store, on=on)
     return {

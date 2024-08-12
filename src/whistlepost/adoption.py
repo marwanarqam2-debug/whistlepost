@@ -122,7 +122,7 @@ def create_group(
         lead = get_person(store, lead_ref)
         if lead["status"] != "active":
             raise ConflictError(
-                f"lead {lead['code']} is {lead['status']};" " a group needs a live lead"
+                f"lead {lead['code']} is {lead['status']}; a group needs a live lead"
             )
         existing = store.one(
             "SELECT code FROM adoption_groups WHERE station_id = ?"
@@ -184,7 +184,7 @@ def set_group_status(
                     " planned task(s); finish or cancel them first"
                 )
         store.execute(
-            "UPDATE adoption_groups SET status = ?, ended_on = ?" " WHERE id = ?",
+            "UPDATE adoption_groups SET status = ?, ended_on = ? WHERE id = ?",
             (
                 status,
                 on.isoformat() if status == "ended" else group["ended_on"],

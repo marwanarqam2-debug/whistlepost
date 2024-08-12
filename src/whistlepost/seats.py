@@ -262,7 +262,7 @@ def auto_reserve(
         wanted = int(booking["party_size"]) - held if count is None else count
         if wanted < 1:
             raise ValidationError(
-                f"booking {booking['reference']} already has every seat" " reserved"
+                f"booking {booking['reference']} already has every seat reserved"
                 if held
                 else "reserve at least one seat"
             )
@@ -371,7 +371,7 @@ def release_seats(
             chosen = live
         if not chosen:
             raise ConflictError(
-                f"booking {booking['reference']} has no reserved seats" " to release"
+                f"booking {booking['reference']} has no reserved seats to release"
             )
         service_day = date.fromisoformat(str(service["service_date"]))
         refundable = (service_day - on).days >= FULL_REFUND_DAYS
@@ -404,7 +404,7 @@ def release_seats(
 def booking_seats(store: Store, booking_ref: str | int) -> dict[str, Any]:
     booking = get_booking(store, booking_ref)
     rows = store.all(
-        "SELECT * FROM seat_reservations WHERE booking_id = ?" " ORDER BY id",
+        "SELECT * FROM seat_reservations WHERE booking_id = ? ORDER BY id",
         (booking["id"],),
     )
     return {

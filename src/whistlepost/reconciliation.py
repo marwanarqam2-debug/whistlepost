@@ -78,9 +78,7 @@ def _exceptions(store: Store, on: date) -> list[str]:
         (on.isoformat(),),
     )
     for row in missing:
-        found.append(
-            f"station {row['code']} took cash but has no cash-up" " for this day"
-        )
+        found.append(f"station {row['code']} took cash but has no cash-up for this day")
     for row in store.all(
         "SELECT c.variance_cents, st.code FROM cash_ups c"
         " JOIN stations st ON st.id = c.station_id"
@@ -109,7 +107,7 @@ def _exceptions(store: Store, on: date) -> list[str]:
     )
     if unpaid and int(unpaid["n"]):
         found.append(
-            f"{int(unpaid['n'])} catering order(s) placed today are" " not paid in full"
+            f"{int(unpaid['n'])} catering order(s) placed today are not paid in full"
         )
     return found
 
@@ -135,8 +133,7 @@ def _view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     lines = [
         _line_view(r)
         for r in store.all(
-            "SELECT * FROM close_lines WHERE day_close_id = ?"
-            " ORDER BY source, method",
+            "SELECT * FROM close_lines WHERE day_close_id = ? ORDER BY source, method",
             (row["id"],),
         )
     ]
@@ -280,7 +277,7 @@ def build(store: Store, actor: str, ref: str | int) -> dict[str, Any]:
         close = get_close(store, ref)
         if close["status"] == "closed":
             raise ConflictError(
-                f"day close {close['code']} is closed; reopen it" " before rebuilding"
+                f"day close {close['code']} is closed; reopen it before rebuilding"
             )
         on = date.fromisoformat(close["close_date"])
         expected = _expected_lines(store, on)
@@ -352,7 +349,7 @@ def count_line(
                 f"no {source}/{method} line on day close {close['code']}"
             )
         store.execute(
-            "UPDATE close_lines SET counted_cents = ?, note = ?" " WHERE id = ?",
+            "UPDATE close_lines SET counted_cents = ?, note = ? WHERE id = ?",
             (counted_cents, note.strip()[:300], line["id"]),
         )
         store.audit(
@@ -375,8 +372,7 @@ def close_day(
         view = _view(store, close)
         if not view["lines"]:
             raise ConflictError(
-                "nothing was derived for this day; build the close"
-                " and check the date"
+                "nothing was derived for this day; build the close and check the date"
             )
         if view["uncounted_lines"]:
             raise ConflictError(f"{view['uncounted_lines']} line(s) still uncounted")
@@ -391,7 +387,7 @@ def close_day(
                 f"{line['source']}/{line['method']}" for line in unexplained
             )
             raise ConflictError(
-                f"variance beyond tolerance on {names};" " explain each line or recount"
+                f"variance beyond tolerance on {names}; explain each line or recount"
             )
         store.execute(
             "UPDATE day_closes SET status = 'closed', closed_by = ?,"
@@ -415,7 +411,7 @@ def reopen(store: Store, actor: str, ref: str | int, *, note: str) -> dict[str, 
         close = get_close(store, ref)
         if close["status"] != "closed":
             raise ConflictError(
-                f"day close {close['code']} is {close['status']}," " not closed"
+                f"day close {close['code']} is {close['status']}, not closed"
             )
         store.execute(
             "UPDATE day_closes SET status = 'counting', closed_by = NULL,"
@@ -452,8 +448,7 @@ def close_report(store: Store, *, from_date: date, to_date: date) -> dict[str, A
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     closes = store.all(
-        "SELECT * FROM day_closes WHERE close_date BETWEEN ? AND ?"
-        " ORDER BY close_date",
+        "SELECT * FROM day_closes WHERE close_date BETWEEN ? AND ? ORDER BY close_date",
         (from_date.isoformat(), to_date.isoformat()),
     )
     by_source: dict[str, dict[str, int]] = {}

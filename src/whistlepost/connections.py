@@ -313,8 +313,7 @@ def hold(
             )
         if minutes < int(needed):
             raise ConflictError(
-                f"a {minutes}min hold does not save {row['code']};"
-                f" it needs {needed}min"
+                f"a {minutes}min hold does not save {row['code']}; it needs {needed}min"
             )
         store.execute(
             "UPDATE connection_protections SET status = 'held',"

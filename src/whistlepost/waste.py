@@ -518,8 +518,7 @@ def collect(
         )
         if take > stored:
             raise ValidationError(
-                f"cannot collect {take} kg from {row['code']}, which holds"
-                f" {stored} kg"
+                f"cannot collect {take} kg from {row['code']}, which holds {stored} kg"
             )
         code = next_code(store, "waste_collections", "COL")
         collection_id = store.execute(

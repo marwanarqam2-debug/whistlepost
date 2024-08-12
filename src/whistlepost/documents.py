@@ -57,8 +57,7 @@ def get_document(store: Store, ref: str | int) -> dict[str, Any]:
 
 def _current_version(store: Store, document_id: int) -> dict[str, Any] | None:
     return store.one(
-        "SELECT * FROM document_versions"
-        " WHERE document_id = ? AND status = 'current'",
+        "SELECT * FROM document_versions WHERE document_id = ? AND status = 'current'",
         (document_id,),
     )
 
@@ -67,8 +66,7 @@ def _audience(store: Store, document_id: int) -> list[str]:
     return [
         str(row["role"])
         for row in store.all(
-            "SELECT role FROM document_audiences"
-            " WHERE document_id = ? ORDER BY role",
+            "SELECT role FROM document_audiences WHERE document_id = ? ORDER BY role",
             (document_id,),
         )
     ]
@@ -88,7 +86,7 @@ def _required_people(store: Store, document_id: int, on: date) -> list[dict[str,
 
 def _version_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     acks = store.one(
-        "SELECT COUNT(*) AS n FROM document_acknowledgements" " WHERE version_id = ?",
+        "SELECT COUNT(*) AS n FROM document_acknowledgements WHERE version_id = ?",
         (row["id"],),
     )
     return {
@@ -109,8 +107,7 @@ def _view(store: Store, row: dict[str, Any], on: date | None = None) -> dict[str
     versions = [
         _version_view(store, version)
         for version in store.all(
-            "SELECT * FROM document_versions WHERE document_id = ?"
-            " ORDER BY version_no",
+            "SELECT * FROM document_versions WHERE document_id = ? ORDER BY version_no",
             (row["id"],),
         )
     ]
@@ -121,8 +118,7 @@ def _view(store: Store, row: dict[str, Any], on: date | None = None) -> dict[str
         acknowledged = {
             int(ack["person_id"])
             for ack in store.all(
-                "SELECT person_id FROM document_acknowledgements"
-                " WHERE version_id = ?",
+                "SELECT person_id FROM document_acknowledgements WHERE version_id = ?",
                 (current["id"],),
             )
         }
@@ -211,7 +207,7 @@ def create_document(
         )
         for role in roles:
             store.execute(
-                "INSERT INTO document_audiences (document_id, role)" " VALUES (?, ?)",
+                "INSERT INTO document_audiences (document_id, role) VALUES (?, ?)",
                 (document_id, role),
             )
         store.audit(
@@ -238,7 +234,7 @@ def draft_version(
         document = get_document(store, ref)
         if document["status"] != "active":
             raise ConflictError(
-                f"document {document['code']} is withdrawn;" " it takes no new versions"
+                f"document {document['code']} is withdrawn; it takes no new versions"
             )
         draft = store.one(
             "SELECT version_no FROM document_versions"
@@ -252,8 +248,7 @@ def draft_version(
             )
         author = _active_person(store, author_ref, "author")
         highest = store.one(
-            "SELECT MAX(version_no) AS n FROM document_versions"
-            " WHERE document_id = ?",
+            "SELECT MAX(version_no) AS n FROM document_versions WHERE document_id = ?",
             (document["id"],),
         )
         version_no = int(highest["n"] or 0) + 1 if highest else 1
@@ -310,7 +305,7 @@ def approve_version(
             and effective_on < date.fromisoformat(str(current["effective_on"]))
         ):
             raise ValidationError(
-                "the new issue cannot take effect before the issue" " it replaces"
+                "the new issue cannot take effect before the issue it replaces"
             )
         if effective_on < on - timedelta(days=30):
             raise ValidationError(
@@ -318,7 +313,7 @@ def approve_version(
             )
         if current is not None:
             store.execute(
-                "UPDATE document_versions SET status = 'superseded'" " WHERE id = ?",
+                "UPDATE document_versions SET status = 'superseded' WHERE id = ?",
                 (current["id"],),
             )
         store.execute(
@@ -363,7 +358,7 @@ def acknowledge(
         current = _current_version(store, int(document["id"]))
         if current is None:
             raise ConflictError(
-                f"document {document['code']} has no current version" " to acknowledge"
+                f"document {document['code']} has no current version to acknowledge"
             )
         if current["effective_on"] and on < date.fromisoformat(
             str(current["effective_on"])
@@ -416,7 +411,7 @@ def withdraw_document(
         if document["status"] == "withdrawn":
             raise ConflictError(f"document {document['code']} is already withdrawn")
         store.execute(
-            "UPDATE controlled_documents SET status = 'withdrawn'" " WHERE id = ?",
+            "UPDATE controlled_documents SET status = 'withdrawn' WHERE id = ?",
             (document["id"],),
         )
         store.audit(

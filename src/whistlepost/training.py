@@ -615,8 +615,7 @@ def complete_session(
         )
         if pending is not None and int(pending["n"]):
             raise ConflictError(
-                f"{pending['n']} enrolment(s) on {session['code']} are"
-                " still unassessed"
+                f"{pending['n']} enrolment(s) on {session['code']} are still unassessed"
             )
         store.execute(
             "UPDATE training_enrolments SET status = 'withdrawn'"
@@ -684,7 +683,7 @@ def list_sessions(store: Store, *, status: str | None = None) -> list[dict[str, 
         )
     else:
         rows = store.all(
-            "SELECT * FROM training_sessions" " ORDER BY session_date, start_min, id"
+            "SELECT * FROM training_sessions ORDER BY session_date, start_min, id"
         )
     return [_session_view(store, row) for row in rows]
 

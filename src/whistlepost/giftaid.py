@@ -426,8 +426,7 @@ def _retotal(store: Store, claim_id: int) -> None:
         (claim_id,),
     )
     store.execute(
-        "UPDATE gift_aid_claims SET eligible_cents = ?, reclaim_cents = ?"
-        " WHERE id = ?",
+        "UPDATE gift_aid_claims SET eligible_cents = ?, reclaim_cents = ? WHERE id = ?",
         (
             int(totals["amount"]) if totals else 0,
             int(totals["reclaim"]) if totals else 0,
@@ -616,7 +615,7 @@ def reject_claim(
             "DELETE FROM gift_aid_claim_lines WHERE claim_id = ?", (claim["id"],)
         )
         store.execute(
-            "UPDATE gift_aid_claims SET status = 'rejected', note = ?" " WHERE id = ?",
+            "UPDATE gift_aid_claims SET status = 'rejected', note = ? WHERE id = ?",
             (reason, claim["id"]),
         )
         store.audit(

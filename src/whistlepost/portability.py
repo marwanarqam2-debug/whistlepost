@@ -127,7 +127,7 @@ def _load_export(path: Path) -> dict[str, Any]:
         raise ValidationError(f"{path} is not a Whistlepost export document")
     if payload.get("format") != EXPORT_FORMAT:
         raise ValidationError(
-            f"{path} has format {payload.get('format')!r}," f" not {EXPORT_FORMAT!r}"
+            f"{path} has format {payload.get('format')!r}, not {EXPORT_FORMAT!r}"
         )
     if payload.get("format_version") != EXPORT_FORMAT_VERSION:
         raise ValidationError(

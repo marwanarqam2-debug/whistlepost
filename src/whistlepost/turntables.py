@@ -290,7 +290,7 @@ def set_status(
             )
         if _open_defects(store, int(row["id"])):
             raise ConflictError(
-                f"{row['code']} has an open defect; remedy it before" " withdrawing"
+                f"{row['code']} has an open defect; remedy it before withdrawing"
             )
         store.execute(
             "UPDATE turntables SET status = ? WHERE id = ?", (status, row["id"])
@@ -572,7 +572,7 @@ def release_lockout(
             raise NotFoundError(f"no such lockout: {lockout_code!r}")
         if lockout["released_on"] is not None:
             raise ConflictError(
-                f"lockout {lockout['code']} was released" f" {lockout['released_on']}"
+                f"lockout {lockout['code']} was released {lockout['released_on']}"
             )
         if on.isoformat() < str(lockout["starts_on"]):
             raise ValidationError("a lockout cannot be released before it starts")

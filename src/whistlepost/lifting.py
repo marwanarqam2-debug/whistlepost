@@ -419,7 +419,7 @@ def record_exam(
         ):
             # Repaired and now proved: back into service.
             store.execute(
-                "UPDATE lifting_equipment SET status = 'in_service'" " WHERE id = ?",
+                "UPDATE lifting_equipment SET status = 'in_service' WHERE id = ?",
                 (row["id"],),
             )
         return _view(store, get_equipment(store, int(row["id"])), on)

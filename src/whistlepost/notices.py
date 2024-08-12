@@ -147,7 +147,7 @@ def create_notice(
     unknown = [r for r in roles if r not in ROLES]
     if unknown:
         raise ValidationError(
-            f"unknown roles {', '.join(unknown)};" f" roles are {', '.join(ROLES)}"
+            f"unknown roles {', '.join(unknown)}; roles are {', '.join(ROLES)}"
         )
     if category in ("safety", "speed") and section is None and station is None:
         raise ValidationError(
@@ -282,8 +282,7 @@ def withdraw_notice(
         notice = get_notice(store, notice_ref)
         if notice["status"] not in ("draft", "issued"):
             raise ConflictError(
-                f"notice {notice['code']} is {notice['status']};"
-                " it cannot be withdrawn"
+                f"notice {notice['code']} is {notice['status']}; it cannot be withdrawn"
             )
         store.execute(
             "UPDATE operating_notices SET status = 'withdrawn',"
@@ -340,7 +339,7 @@ def acknowledge_notice(
             )
         if int(person["id"]) in _acknowledged_ids(store, int(notice["id"])):
             raise ConflictError(
-                f"{person['name']} has already acknowledged" f" {notice['code']}"
+                f"{person['name']} has already acknowledged {notice['code']}"
             )
         store.execute(
             "INSERT INTO notice_acknowledgements (notice_id, person_id,"
@@ -511,7 +510,7 @@ def expire_notices(
         )
         for row in rows:
             store.execute(
-                "UPDATE operating_notices SET status = 'expired'" " WHERE id = ?",
+                "UPDATE operating_notices SET status = 'expired' WHERE id = ?",
                 (row["id"],),
             )
             store.audit(
@@ -534,8 +533,7 @@ def notice_report(store: Store, *, from_date: date, to_date: date) -> dict[str, 
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
-        "SELECT * FROM operating_notices WHERE valid_from BETWEEN ? AND ?"
-        " ORDER BY id",
+        "SELECT * FROM operating_notices WHERE valid_from BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     by_category: dict[str, int] = {}
@@ -551,8 +549,7 @@ def notice_report(store: Store, *, from_date: date, to_date: date) -> dict[str, 
         ):
             bucket[str(row[key])] = bucket.get(str(row[key]), 0) + 1
         acks = store.all(
-            "SELECT acknowledged_on FROM notice_acknowledgements"
-            " WHERE notice_id = ?",
+            "SELECT acknowledged_on FROM notice_acknowledgements WHERE notice_id = ?",
             (row["id"],),
         )
         total_acks += len(acks)

@@ -304,7 +304,7 @@ def issue_permit(
             raise ConflictError(f"photo permit {code} already exists") from exc
         for section in sections:
             store.execute(
-                "INSERT INTO permit_sections (permit_id, section_id)" " VALUES (?, ?)",
+                "INSERT INTO permit_sections (permit_id, section_id) VALUES (?, ?)",
                 (permit_id, section["id"]),
             )
         store.audit(
@@ -466,7 +466,7 @@ def list_permits(store: Store, *, status: str | None = None) -> list[dict[str, A
         rows = store.all("SELECT * FROM photo_permits ORDER BY valid_from, id")
     else:
         rows = store.all(
-            "SELECT * FROM photo_permits WHERE status = ?" " ORDER BY valid_from, id",
+            "SELECT * FROM photo_permits WHERE status = ? ORDER BY valid_from, id",
             (status,),
         )
     return [_permit_view(store, row) for row in rows]
@@ -526,8 +526,7 @@ def permit_report(store: Store, *, from_date: date, to_date: date) -> dict[str, 
         if row["member_id"] is not None:
             bucket["member_permits"] += 1
     briefings = store.one(
-        "SELECT COUNT(*) AS n FROM safety_briefings"
-        " WHERE briefed_on BETWEEN ? AND ?",
+        "SELECT COUNT(*) AS n FROM safety_briefings WHERE briefed_on BETWEEN ? AND ?",
         (from_date.isoformat(), to_date.isoformat()),
     )
     revoked = store.one(

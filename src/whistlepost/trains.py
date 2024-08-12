@@ -314,8 +314,7 @@ def set_formation_status(
             if live:
                 codes = ", ".join(s["code"] for s in live)
                 raise ConflictError(
-                    f"formation {formation['code']} still has live"
-                    f" services: {codes}"
+                    f"formation {formation['code']} still has live services: {codes}"
                 )
         store.execute(
             "UPDATE formations SET status = ? WHERE id = ?", (status, formation["id"])
@@ -387,8 +386,7 @@ def _route_problems(
     else:
         if cursor != to_station["milepost_m"]:
             problems.append(
-                f"route does not reach {to_station['code']}:"
-                " sections stop short of it"
+                f"route does not reach {to_station['code']}: sections stop short of it"
             )
     return sections, problems
 
@@ -453,7 +451,7 @@ def service_conflicts(
         if exclude_service_id is not None and other["id"] == exclude_service_id:
             continue
         window = (
-            f"{format_time(other['depart_min'])}" f"-{format_time(other['arrive_min'])}"
+            f"{format_time(other['depart_min'])}-{format_time(other['arrive_min'])}"
         )
         if other["formation_id"] == formation_id:
             conflicts.append(
@@ -549,7 +547,7 @@ def plan_service(
         formation = get_formation(store, formation_ref)
         if formation["status"] != "ready":
             raise FitnessError(
-                f"formation {formation['code']} is {formation['status']}," " not ready"
+                f"formation {formation['code']} is {formation['status']}, not ready"
             )
         start = get_station(store, from_station)
         end = get_station(store, to_station)

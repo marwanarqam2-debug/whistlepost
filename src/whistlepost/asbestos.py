@@ -1001,8 +1001,7 @@ def record_sample(
         if sampled_on < parse_stored_date(row["created_on"]):
             raise ValidationError("a sample cannot predate the material")
         clash = store.one(
-            "SELECT code FROM asbestos_samples WHERE material_id = ?"
-            " AND lab_ref = ?",
+            "SELECT code FROM asbestos_samples WHERE material_id = ? AND lab_ref = ?",
             (row["id"], lab_ref),
         )
         if clash:
@@ -1639,8 +1638,7 @@ def start_removal(
         material = get_material(store, int(row["material_id"]))
         if material["status"] != "present":
             raise TransitionError(
-                f"{material['code']} is {material['status']};"
-                " the removal cannot start"
+                f"{material['code']} is {material['status']}; the removal cannot start"
             )
         if _scores(material)["licensable"]:
             if not enclosure:
@@ -1875,8 +1873,7 @@ def permit_check(
                 f"{item['code']} reinspection is overdue since {due.isoformat()}"
             )
         for action in store.all(
-            "SELECT * FROM asbestos_actions WHERE material_id = ?"
-            " ORDER BY due_on, id",
+            "SELECT * FROM asbestos_actions WHERE material_id = ? ORDER BY due_on, id",
             (item["id"],),
         ):
             view = _action_view(action, on)
@@ -1938,7 +1935,7 @@ def due_list(
     reinspections = []
     unassessed = []
     for row in store.all(
-        "SELECT * FROM asbestos_materials WHERE status = 'present'" " ORDER BY code"
+        "SELECT * FROM asbestos_materials WHERE status = 'present' ORDER BY code"
     ):
         view = _material_view(store, row, on)
         due = view["next_reinspection_due"]

@@ -226,8 +226,7 @@ def journey(
     stations = _stations(store)
     if _route(store, int(origin["id"]), int(destination["id"])) is None:
         raise ValidationError(
-            f"no route along the line from {origin['code']}"
-            f" to {destination['code']}"
+            f"no route along the line from {origin['code']} to {destination['code']}"
         )
     usable: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
     for service in _services_on(store, on):

@@ -344,8 +344,7 @@ def add_exception(
 def list_exceptions(store: Store, ref: str | int) -> list[dict[str, Any]]:
     pattern = get_pattern(store, ref)
     rows = store.all(
-        "SELECT * FROM pattern_exceptions WHERE pattern_id = ?"
-        " ORDER BY exception_date",
+        "SELECT * FROM pattern_exceptions WHERE pattern_id = ? ORDER BY exception_date",
         (pattern["id"],),
     )
     return [_exception_view(r) for r in rows]

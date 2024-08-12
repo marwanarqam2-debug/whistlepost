@@ -667,8 +667,7 @@ def register_unit(
     serial = serial.strip().upper() if isinstance(serial, str) else ""
     if not _SERIAL_RE.match(serial):
         raise ValidationError(
-            f"invalid recorder serial: {serial!r}"
-            " (3-24 chars, letters/digits/hyphens)"
+            f"invalid recorder serial: {serial!r} (3-24 chars, letters/digits/hyphens)"
         )
     recorder_type = require_choice(recorder_type, RECORDER_TYPES, "recorder type")
     require_int_range(memory_capacity_mb, what="memory capacity MB", low=1, high=65_536)
@@ -744,7 +743,7 @@ def fit_unit(
         unit = get_unit(store, ref)
         if unit["status"] != "spare":
             raise ConflictError(
-                f"{unit['code']} is {unit['status']}; only a spare" " unit is fitted"
+                f"{unit['code']} is {unit['status']}; only a spare unit is fitted"
             )
         loco = get_locomotive(store, locomotive_ref)
         if loco["status"] == "withdrawn":
@@ -1212,7 +1211,7 @@ def record_download(
     )
     if not _CHECKSUM_RE.match(checksum):
         raise ValidationError(
-            f"invalid SHA-256 checksum: {checksum_sha256!r}" " (64 hex characters)"
+            f"invalid SHA-256 checksum: {checksum_sha256!r} (64 hex characters)"
         )
     require_int_range(size_bytes, what="file size bytes", low=1, high=10**12)
     require_int_range(gap_count, what="gap count", low=0, high=10_000)
@@ -1368,7 +1367,7 @@ def verify_download(
     )
     if not _CHECKSUM_RE.match(checksum):
         raise ValidationError(
-            f"invalid SHA-256 checksum: {checksum_sha256!r}" " (64 hex characters)"
+            f"invalid SHA-256 checksum: {checksum_sha256!r} (64 hex characters)"
         )
     with store.write():
         row = get_download(store, ref)
@@ -1405,7 +1404,7 @@ def verify_download(
                     row["id"],
                 ),
             )
-            summary = f"Download {row['code']} checksum MISMATCH;" " quarantined"
+            summary = f"Download {row['code']} checksum MISMATCH; quarantined"
         _log(
             store,
             int(row["unit_id"]),
@@ -1658,8 +1657,7 @@ def _raise_incident_for_event(
         locomotive=locomotive_id,
         reported_by=reported_by_id,
         description=(
-            f"Extracted from on-train recorder download; event {code}."
-            f" {description}"
+            f"Extracted from on-train recorder download; event {code}. {description}"
         ),
         on=max(at.date(), occurred_at.date()),
     )
@@ -2058,7 +2056,7 @@ def escalate_event(
                 at=at,
             )
         store.execute(
-            "UPDATE recorder_events SET severity = ?, incident_id = ?" " WHERE id = ?",
+            "UPDATE recorder_events SET severity = ?, incident_id = ? WHERE id = ?",
             (severity, incident_id, event["id"]),
         )
         download = get_download(store, int(event["download_id"]))
@@ -2067,8 +2065,7 @@ def escalate_event(
             int(download["unit_id"]),
             at,
             "event_escalated",
-            f"Event {event['code']} escalated to {severity}"
-            f" by {by['code']}: {reason}",
+            f"Event {event['code']} escalated to {severity} by {by['code']}: {reason}",
             by_id=int(by["id"]),
         )
         return _finish_event(
@@ -2097,8 +2094,7 @@ def action_event(
     action = require_text(action, what="action", max_len=1000)
     if due_on < at.date():
         raise ValidationError(
-            f"action due {due_on.isoformat()} is before today"
-            f" {at.date().isoformat()}"
+            f"action due {due_on.isoformat()} is before today {at.date().isoformat()}"
         )
     with store.write():
         event = get_event(store, ref)
@@ -2304,7 +2300,7 @@ def raise_event_defect(
             raise ConflictError(f"{event['code']} is closed; its links are settled")
         if event["defect_id"] is not None:
             raise ConflictError(
-                f"{event['code']} already raised defect" f" #{event['defect_id']}"
+                f"{event['code']} already raised defect #{event['defect_id']}"
             )
         by = get_person(store, by_ref)
         require_active_person(by, "raising defects from recorder events")
@@ -2383,7 +2379,7 @@ def link_defect(
             int(download["unit_id"]),
             at,
             "event_linked",
-            f"Event {event['code']} linked to defect #{defect_id}" f" by {by['code']}",
+            f"Event {event['code']} linked to defect #{defect_id} by {by['code']}",
             by_id=int(by["id"]),
         )
         return _finish_event(
@@ -2594,7 +2590,7 @@ def due_list(store: Store, *, on: date | None = None) -> dict[str, Any]:
     """The shed list: overdue downloads, calibrations, bare engines."""
     on = on or date.today()
     units = store.all(
-        "SELECT * FROM recorder_units WHERE status != 'withdrawn'" " ORDER BY code"
+        "SELECT * FROM recorder_units WHERE status != 'withdrawn' ORDER BY code"
     )
     views = [_unit_view(store, u, on) for u in units]
     overdue_downloads = [v for v in views if v["due"]["download_overdue"]]
@@ -2608,7 +2604,7 @@ def due_list(store: Store, *, on: date | None = None) -> dict[str, Any]:
     ]
     bare = []
     for loco in store.all(
-        "SELECT * FROM locomotives WHERE status = 'operational'" " ORDER BY number"
+        "SELECT * FROM locomotives WHERE status = 'operational' ORDER BY number"
     ):
         if _attached_unit(store, int(loco["id"])) is None:
             bare.append(str(loco["number"]))

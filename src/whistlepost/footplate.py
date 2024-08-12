@@ -256,7 +256,7 @@ def pay(
             (row["id"], amount_cents, method, on.isoformat(), now_iso()),
         )
         store.execute(
-            "UPDATE footplate_sessions SET paid_cents = paid_cents + ?" " WHERE id = ?",
+            "UPDATE footplate_sessions SET paid_cents = paid_cents + ? WHERE id = ?",
             (amount_cents, row["id"]),
         )
         store.audit(

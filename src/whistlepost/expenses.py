@@ -186,8 +186,7 @@ def submit_claim(
             )
         if incurred_on.isoformat() < str(person["joined_on"]):
             raise ValidationError(
-                f"expense predates {person['code']} joining on"
-                f" {person['joined_on']}"
+                f"expense predates {person['code']} joining on {person['joined_on']}"
             )
         shift_id = None
         if shift_ref is not None:

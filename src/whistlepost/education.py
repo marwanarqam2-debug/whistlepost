@@ -545,7 +545,7 @@ def record_risk_assessment(
     on = on or date.today()
     if ack_on is not None and ack_on < sent_on:
         raise ValidationError(
-            "the school cannot acknowledge the risk assessment before" " it was sent"
+            "the school cannot acknowledge the risk assessment before it was sent"
         )
     with store.write():
         row = _open_visit(store, ref, "risk assessment")
@@ -615,7 +615,7 @@ def waive_deposit(
         row = get_visit(store, ref)
         if row["status"] not in ("enquiry", "provisional"):
             raise ConflictError(
-                f"{row['code']} is {row['status']}; the deposit question" " is settled"
+                f"{row['code']} is {row['status']}; the deposit question is settled"
             )
         if row["deposit_waived"]:
             raise ConflictError(f"{row['code']}'s deposit is already waived")
@@ -1000,7 +1000,7 @@ def cancel_session(
         visit = get_visit(store, int(session["visit_id"]))
         if visit["status"] not in OPEN_STATUSES:
             raise ConflictError(
-                f"{visit['code']} is {visit['status']}; its timetable" " is history"
+                f"{visit['code']} is {visit['status']}; its timetable is history"
             )
         store.execute(
             "UPDATE education_sessions SET status = 'cancelled' WHERE id = ?",
@@ -1034,8 +1034,7 @@ def record_feedback(
         row = get_visit(store, ref)
         if row["status"] != "completed":
             raise ConflictError(
-                f"{row['code']} is {row['status']}; feedback follows a"
-                " completed visit"
+                f"{row['code']} is {row['status']}; feedback follows a completed visit"
             )
         if on.isoformat() < str(row["visit_on"]):
             raise ValidationError("feedback cannot predate the visit")
@@ -1160,8 +1159,7 @@ def show_visit(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, A
             "on": p["on_date"],
         }
         for p in store.all(
-            "SELECT * FROM education_payments WHERE visit_id = ?"
-            " ORDER BY on_date, id",
+            "SELECT * FROM education_payments WHERE visit_id = ? ORDER BY on_date, id",
             (row["id"],),
         )
     ]

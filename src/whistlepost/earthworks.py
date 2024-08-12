@@ -354,7 +354,7 @@ def set_status(
             inspection = view["last_inspection"]
             if inspection is None or inspection["verdict"] != "pass":
                 raise ConflictError(
-                    f"{row['code']} leaves monitoring only on a passed" " inspection"
+                    f"{row['code']} leaves monitoring only on a passed inspection"
                 )
             if view["open_defects"]:
                 raise ConflictError(

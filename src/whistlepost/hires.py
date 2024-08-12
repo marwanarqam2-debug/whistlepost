@@ -196,7 +196,7 @@ def arrive_hire(
         row = get_hire(store, ref)
         if row["status"] != "booked":
             raise ConflictError(
-                f"hire {row['code']} is {row['status']}; only a booked" " hire arrives"
+                f"hire {row['code']} is {row['status']}; only a booked hire arrives"
             )
         store.execute(
             "UPDATE locomotive_hires SET status = 'active', arrived_on = ?"
@@ -361,7 +361,7 @@ def hires_report(store: Store, *, from_date: date, to_date: date) -> dict[str, A
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
-        "SELECT * FROM locomotive_hires WHERE starts_on BETWEEN ? AND ?" " ORDER BY id",
+        "SELECT * FROM locomotive_hires WHERE starts_on BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     views = [_view(store, r) for r in rows]

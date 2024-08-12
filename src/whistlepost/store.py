@@ -201,8 +201,7 @@ class Store:
                 # so the BEGIN/COMMIT live inside the script itself and
                 # the version bump commits atomically with the DDL.
                 script = (
-                    f"BEGIN IMMEDIATE;\n{sql}\n"
-                    f"PRAGMA user_version = {target};\nCOMMIT;"
+                    f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {target};\nCOMMIT;"
                 )
                 try:
                     self.conn.executescript(script)

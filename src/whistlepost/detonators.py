@@ -452,11 +452,11 @@ def _store_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, An
     problems: list[str] = list(blockers)
     if expired:
         problems.append(
-            f"{expired} expired detonators still on the shelf;" " quarantine them"
+            f"{expired} expired detonators still on the shelf; quarantine them"
         )
     if usable < int(row["min_stock"]):
         problems.append(
-            f"usable stock {usable} is below the minimum" f" {row['min_stock']}"
+            f"usable stock {usable} is below the minimum {row['min_stock']}"
         )
     if due_on is None:
         problems.append("never inspected")
@@ -1016,7 +1016,7 @@ def set_minimum(
                 f" below the shelf at {new_capacity}"
             )
         store.execute(
-            "UPDATE detonator_stores SET min_stock = ?, capacity = ?" " WHERE id = ?",
+            "UPDATE detonator_stores SET min_stock = ?, capacity = ? WHERE id = ?",
             (min_stock, new_capacity, row["id"]),
         )
         store.audit(
@@ -1100,7 +1100,7 @@ def receive_batch(
         except sqlite3.IntegrityError as exc:
             raise conflict_or_validation(
                 exc,
-                f"supplier batch already booked in: {supplier}" f" {supplier_batch}",
+                f"supplier batch already booked in: {supplier} {supplier_batch}",
             ) from exc
         _record_movement(
             store,
@@ -1227,8 +1227,7 @@ def _close_issue_if_settled(store: Store, issue_id: int, at: datetime) -> None:
     row = get_issue(store, issue_id)
     if row["status"] == "open" and issue_outstanding(store, issue_id) == 0:
         store.execute(
-            "UPDATE detonator_issues SET status = 'closed',"
-            " closed_at = ? WHERE id = ?",
+            "UPDATE detonator_issues SET status = 'closed', closed_at = ? WHERE id = ?",
             (format_moment(at), issue_id),
         )
 
@@ -1272,7 +1271,7 @@ def issue(
     ]
     if len(destinations) != 1:
         raise ValidationError(
-            "name exactly one destination: a person, a signal box" " or a locomotive"
+            "name exactly one destination: a person, a signal box or a locomotive"
         )
     holder_kind = destinations[0]
     if due_back_on is not None and due_back_on < at.date():
@@ -1595,7 +1594,7 @@ def report_lost(
             title=f"{quantity} detonators lost from issue {row['code']}",
             description=reason,
             immediate_action=(
-                "Custodian to search the route and the tin; store" " keeper notified."
+                "Custodian to search the route and the tin; store keeper notified."
             ),
             reported_by=by["code"],
             on=at.date(),
@@ -1721,13 +1720,12 @@ def place(
         if purpose == "fog_working":
             if weather_observation_ref is None:
                 raise ValidationError(
-                    "fog working is placed against a fog observation;" " name it"
+                    "fog working is placed against a fog observation; name it"
                 )
             observation = get_observation(store, weather_observation_ref)
             if observation["condition"] != "fog":
                 raise ConflictError(
-                    f"{observation['code']} records"
-                    f" {observation['condition']}, not fog"
+                    f"{observation['code']} records {observation['condition']}, not fog"
                 )
             visibility = observation["visibility_m"]
             if visibility is None or int(visibility) >= 500:
@@ -1828,7 +1826,7 @@ def _outcome(
     remaining = _use_remaining(row)
     if remaining == 0:
         raise ConflictError(
-            f"{row['code']} is {row['status']}; nothing is left" " on the rail"
+            f"{row['code']} is {row['status']}; nothing is left on the rail"
         )
     count = remaining if quantity is None else _quantity(quantity)
     if count > remaining:
@@ -2202,8 +2200,7 @@ def quarantine_expired(
             [get_detonator_store(store, store_ref)]
             if store_ref is not None
             else store.all(
-                "SELECT * FROM detonator_stores WHERE status = 'active'"
-                " ORDER BY code"
+                "SELECT * FROM detonator_stores WHERE status = 'active' ORDER BY code"
             )
         )
         lots: list[dict[str, Any]] = []
@@ -2854,8 +2851,7 @@ def show_issue(store: Store, ref: Ref, *, at: datetime | None = None) -> dict[st
     view["uses"] = [
         _use_view(store, use, at)
         for use in store.all(
-            "SELECT * FROM detonator_uses WHERE issue_id = ?"
-            " ORDER BY placed_at, code",
+            "SELECT * FROM detonator_uses WHERE issue_id = ? ORDER BY placed_at, code",
             (row["id"],),
         )
     ]

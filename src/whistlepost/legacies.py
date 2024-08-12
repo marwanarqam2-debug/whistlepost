@@ -1896,8 +1896,7 @@ def record_recognition(
         )
         if live is not None:
             raise ConflictError(
-                f"estate {estate['code']} already has {kind} recognition"
-                f" {live['code']}"
+                f"estate {estate['code']} already has {kind} recognition {live['code']}"
             )
         code = next_code(store, "legacies_recognitions", "LRC")
         recognition_id = store.execute(

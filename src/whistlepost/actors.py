@@ -56,7 +56,7 @@ def registry_open(store: Store) -> bool:
 
 def _active_admins(store: Store) -> int:
     row = store.one(
-        "SELECT COUNT(*) AS n FROM actors" " WHERE role = 'admin' AND status = 'active'"
+        "SELECT COUNT(*) AS n FROM actors WHERE role = 'admin' AND status = 'active'"
     )
     return int(row["n"]) if row else 0
 
@@ -65,8 +65,7 @@ def _require_admin(store: Store, actor: str) -> dict[str, Any]:
     row = store.one("SELECT * FROM actors WHERE name = ?", (actor,))
     if row is None or row["role"] != "admin" or row["status"] != "active":
         raise AuthorizationError(
-            f"{actor} is not an active admin; the actor registry"
-            " is managed by admins"
+            f"{actor} is not an active admin; the actor registry is managed by admins"
         )
     return row
 

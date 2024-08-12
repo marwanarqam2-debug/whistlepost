@@ -281,7 +281,7 @@ def approve_budget(
         approver = get_person(store, approver_ref)
         if approver["status"] != "active":
             raise ConflictError(
-                f"approver {approver['code']} is {approver['status']}," " not active"
+                f"approver {approver['code']} is {approver['status']}, not active"
             )
         view = _view(store, budget, on)
         if not view["lines"]:
@@ -514,7 +514,7 @@ def revise_line(
         forecast = totals["actual_cents"] + totals["committed_cents"]
         if line["kind"] == "expenditure" and planned_cents < forecast:
             raise ConflictError(
-                "the line cannot be cut below what is already" " committed and spent"
+                "the line cannot be cut below what is already committed and spent"
             )
         store.execute(
             "INSERT INTO budget_revisions (line_id, old_planned_cents,"
@@ -553,7 +553,7 @@ def close_budget(
         view = _view(store, budget)
         if view["open_commitments"]:
             raise ConflictError(
-                "commitments are still open; settle or cancel them" " before closing"
+                "commitments are still open; settle or cancel them before closing"
             )
         store.execute(
             "UPDATE budgets SET status = 'closed', note = ? WHERE id = ?",

@@ -390,7 +390,7 @@ def _resolve_asset_ref(store: Store, kind: str, ref: Ref) -> tuple[int, str, str
     row = get_signal_asset(store, ref)
     if row["kind"] != "signal_box":
         raise ValidationError(
-            f"signalling asset {row['code']} is a {row['kind']}," " not a signal_box"
+            f"signalling asset {row['code']} is a {row['kind']}, not a signal_box"
         )
     return int(row["id"]), str(row["code"]), str(row["name"])
 
@@ -506,7 +506,7 @@ def register_asset(
             )
             if clash:
                 raise ConflictError(
-                    f"that {kind} is already registered as asset" f" {clash['code']}"
+                    f"that {kind} is already registered as asset {clash['code']}"
                 )
         snapshot = require_text(snapshot, what="asset name", max_len=160)
         if store.one("SELECT id FROM sponsorships_assets WHERE code = ?", (code,)):
@@ -897,7 +897,7 @@ def _instalment_views(
 ) -> list[dict[str, Any]]:
     views = []
     for row in store.all(
-        "SELECT * FROM sponsorships_instalments WHERE agreement_id = ?" " ORDER BY seq",
+        "SELECT * FROM sponsorships_instalments WHERE agreement_id = ? ORDER BY seq",
         (agreement["id"],),
     ):
         paid = _instalment_paid(store, int(row["id"]))
@@ -1013,8 +1013,7 @@ def _agreement_view(
     ends_on = _parse_stored(row["ends_on"])
     window_start, window_end = _renewal_window(row)
     successor = store.one(
-        "SELECT code FROM sponsorships_agreements"
-        " WHERE predecessor_id = ? ORDER BY id",
+        "SELECT code FROM sponsorships_agreements WHERE predecessor_id = ? ORDER BY id",
         (row["id"],),
     )
     predecessor = None
@@ -1079,8 +1078,7 @@ def _agreement_view(
         view["plaques"] = [
             _plaque_view(item)
             for item in store.all(
-                "SELECT * FROM sponsorships_plaques"
-                " WHERE agreement_id = ? ORDER BY id",
+                "SELECT * FROM sponsorships_plaques WHERE agreement_id = ? ORDER BY id",
                 (row["id"],),
             )
         ]
@@ -1295,7 +1293,7 @@ def cancel_agreement(
                     else "active"
                 )
                 store.execute(
-                    "UPDATE sponsorships_agreements SET status = ?" " WHERE id = ?",
+                    "UPDATE sponsorships_agreements SET status = ? WHERE id = ?",
                     (restored, predecessor["id"]),
                 )
         store.audit(
@@ -1343,7 +1341,7 @@ def terminate_agreement(
         )
         if _derived_status(row, on) == "expired":
             raise ConflictError(
-                f"agreement {row['code']} already expired on" f" {row['ends_on']}"
+                f"agreement {row['code']} already expired on {row['ends_on']}"
             )
         successor = store.one(
             "SELECT code FROM sponsorships_agreements"
@@ -1405,7 +1403,7 @@ def expire_agreements(
             (on.isoformat(),),
         ):
             store.execute(
-                "UPDATE sponsorships_agreements SET status = 'expired'" " WHERE id = ?",
+                "UPDATE sponsorships_agreements SET status = 'expired' WHERE id = ?",
                 (row["id"],),
             )
             store.audit(
@@ -1458,7 +1456,7 @@ def renew_agreement(
         )
         if existing:
             raise ConflictError(
-                f"agreement {row['code']} already renewed as" f" {existing['code']}"
+                f"agreement {row['code']} already renewed as {existing['code']}"
             )
         sponsor = get_sponsor(store, int(row["sponsor_id"]))
         if sponsor["status"] != "active":
@@ -1480,7 +1478,7 @@ def renew_agreement(
             on=on,
         )
         store.execute(
-            "UPDATE sponsorships_agreements SET status = 'renewed'" " WHERE id = ?",
+            "UPDATE sponsorships_agreements SET status = 'renewed' WHERE id = ?",
             (row["id"],),
         )
         store.audit(
@@ -1512,7 +1510,7 @@ def list_agreements(
     views = [
         _agreement_view(store, row, on, detail=False)
         for row in store.all(
-            "SELECT * FROM sponsorships_agreements" " ORDER BY starts_on, id"
+            "SELECT * FROM sponsorships_agreements ORDER BY starts_on, id"
         )
         if (sponsor_id is None or int(row["sponsor_id"]) == sponsor_id)
         and (asset_id is None or int(row["asset_id"]) == asset_id)
@@ -1731,9 +1729,7 @@ def _decide_plaque(
                 " a different actor must approve or reject it"
             )
         if on < _parse_stored(row["proposed_on"]):
-            raise ValidationError(
-                "a plaque cannot be decided before" " it was proposed"
-            )
+            raise ValidationError("a plaque cannot be decided before it was proposed")
         store.execute(
             "UPDATE sponsorships_plaques SET status = ?, approver = ?,"
             " decided_on = ?, decision_reason = ? WHERE id = ?",
@@ -1797,7 +1793,7 @@ def install_plaque(
         previous = _current_plaque(store, int(agreement["id"]))
         if previous:
             store.execute(
-                "UPDATE sponsorships_plaques SET status = 'superseded'" " WHERE id = ?",
+                "UPDATE sponsorships_plaques SET status = 'superseded' WHERE id = ?",
                 (previous["id"],),
             )
         store.execute(
@@ -1882,8 +1878,7 @@ def record_benefit_use(
             )
         if not starts_on <= used_on <= ends_on:
             raise ConflictError(
-                f"benefit use on {used_on} is outside the term"
-                f" {starts_on} to {ends_on}"
+                f"benefit use on {used_on} is outside the term {starts_on} to {ends_on}"
             )
         year = agreement_year_on(starts_on, used_on)
         allowance = benefit_allowance(int(agreement["annual_fee_cents"]))[kind]
@@ -2119,7 +2114,7 @@ def report(
     overdue = list_instalments(store, status="overdue", on=on)
     benefit_usage = {kind: 0 for kind in BENEFIT_KINDS}
     for row in store.all(
-        "SELECT * FROM sponsorships_agreements" " WHERE status IN ('active', 'renewed')"
+        "SELECT * FROM sponsorships_agreements WHERE status IN ('active', 'renewed')"
     ):
         if not (_parse_stored(row["starts_on"]) <= on <= _parse_stored(row["ends_on"])):
             continue

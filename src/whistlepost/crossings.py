@@ -81,7 +81,7 @@ def _require_competent(
 ) -> None:
     if person["status"] != "active":
         raise ConflictError(
-            f"{person['name']} is {person['status']}; {what}" " needs an active person"
+            f"{person['name']} is {person['status']}; {what} needs an active person"
         )
     if not _competent(store, person, on):
         raise ConflictError(
@@ -223,8 +223,7 @@ def add_crossing(
             _require_competent(store, keeper, commissioned_on, "keeping a crossing")
         if kind == "manned" and keeper is None:
             raise ValidationError(
-                "a manned crossing names its keeper; nobody works"
-                " the gates anonymously"
+                "a manned crossing names its keeper; nobody works the gates anonymously"
             )
         if kind != "manned" and keeper is not None:
             raise ValidationError(
@@ -409,7 +408,7 @@ def record_inspection(
         raise ValidationError(f"result must be one of {', '.join(RESULTS)}")
     if result != "pass" and not notes.strip():
         raise ValidationError(
-            f"a {result} inspection says what was found; notes are" " the evidence"
+            f"a {result} inspection says what was found; notes are the evidence"
         )
     inspected_on = inspected_on or date.today()
     with store.write():
@@ -444,8 +443,7 @@ def record_inspection(
                 "UPDATE crossings SET status = 'closed',"
                 " closed_reason = ? WHERE id = ?",
                 (
-                    f"failed inspection {inspected_on.isoformat()}:"
-                    f" {notes.strip()}",
+                    f"failed inspection {inspected_on.isoformat()}: {notes.strip()}",
                     crossing["id"],
                 ),
             )
@@ -455,8 +453,7 @@ def record_inspection(
             and str(crossing["closed_reason"]).startswith("failed inspection")
         ):
             store.execute(
-                "UPDATE crossings SET status = 'open',"
-                " closed_reason = '' WHERE id = ?",
+                "UPDATE crossings SET status = 'open', closed_reason = '' WHERE id = ?",
                 (crossing["id"],),
             )
         store.audit(
@@ -490,7 +487,7 @@ def set_status(
         current = str(crossing["status"])
         if current == "removed":
             raise ConflictError(
-                f"crossing {crossing['code']} is removed; removal" " is final"
+                f"crossing {crossing['code']} is removed; removal is final"
             )
         if status == current:
             raise ConflictError(f"crossing {crossing['code']} is already {status}")
@@ -518,7 +515,7 @@ def set_status(
                     " fault; clear it before reopening"
                 )
         store.execute(
-            "UPDATE crossings SET status = ?, closed_reason = ?" " WHERE id = ?",
+            "UPDATE crossings SET status = ?, closed_reason = ? WHERE id = ?",
             (
                 status,
                 reason.strip() if status != "open" else "",
@@ -561,7 +558,7 @@ def section_check(
             continue
         if view["status"] == "closed":
             problems.append(
-                f"{view['code']} {view['name']} is closed:" f" {view['closed_reason']}"
+                f"{view['code']} {view['name']} is closed: {view['closed_reason']}"
             )
         for fault in view["open_faults"]:
             problems.append(
@@ -572,7 +569,7 @@ def section_check(
             )
         if view["inspection_overdue"]:
             problems.append(
-                f"{view['code']} inspection was due" f" {view['inspection_due_on']}"
+                f"{view['code']} inspection was due {view['inspection_due_on']}"
             )
     return {
         "section": section["code"],
@@ -587,8 +584,7 @@ def crossings_report(store: Store, *, from_date: date, to_date: date) -> dict[st
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     faults = store.all(
-        "SELECT * FROM crossing_faults WHERE reported_on BETWEEN ? AND ?"
-        " ORDER BY id",
+        "SELECT * FROM crossing_faults WHERE reported_on BETWEEN ? AND ? ORDER BY id",
         (from_date.isoformat(), to_date.isoformat()),
     )
     by_category: dict[str, dict[str, Any]] = {}

@@ -93,8 +93,7 @@ def require_active_person(
     """The person is active, or ``what`` is refused by name."""
     if person["status"] != "active":
         raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done"
-            f" by active {staff}"
+            f"{person['code']} is {person['status']}; {what} is done by active {staff}"
         )
 
 
@@ -457,8 +456,7 @@ def assignment_problems(
         problems.append(f"{person['code']} holds no {role} competency")
     elif competency["expires_on"] < service_date:
         problems.append(
-            f"{person['code']}'s {role} competency expired"
-            f" {competency['expires_on']}"
+            f"{person['code']}'s {role} competency expired {competency['expires_on']}"
         )
     if role in ROUTE_KNOWLEDGE_ROLES:
         sections = sections_between(

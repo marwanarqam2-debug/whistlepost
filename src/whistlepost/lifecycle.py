@@ -212,7 +212,7 @@ def _require_active_fund(
     fund = get_fund(store, ref)
     if fund["status"] != "active":
         raise ConflictError(
-            f"fund {fund['code']} is {fund['status']}; movements need" " an active fund"
+            f"fund {fund['code']} is {fund['status']}; movements need an active fund"
         )
     if on.isoformat() < str(fund["cycle_start_on"]):
         raise ValidationError(

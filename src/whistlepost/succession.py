@@ -160,7 +160,7 @@ def depth_report(
 
 def _holds(store: Store, person_id: int, role: str, on: date) -> bool:
     row = store.one(
-        "SELECT expires_on FROM competencies" " WHERE person_id = ? AND role = ?",
+        "SELECT expires_on FROM competencies WHERE person_id = ? AND role = ?",
         (person_id, role),
     )
     return row is not None and str(row["expires_on"]) >= on.isoformat()
@@ -225,8 +225,7 @@ def create_plan(
         )
         if live is not None:
             raise ConflictError(
-                f"{candidate['code']} already has live plan {live['code']}"
-                f" for {role}"
+                f"{candidate['code']} already has live plan {live['code']} for {role}"
             )
         code = next_code(store, "succession_plans", "SUC")
         plan_id = store.execute(
@@ -276,7 +275,7 @@ def set_plan_status(
             )
         closed_on = on.isoformat() if status in ("ready", "abandoned") else None
         store.execute(
-            "UPDATE succession_plans SET status = ?, closed_on = ?" " WHERE id = ?",
+            "UPDATE succession_plans SET status = ?, closed_on = ? WHERE id = ?",
             (status, closed_on, plan["id"]),
         )
         store.audit(

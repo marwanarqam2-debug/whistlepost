@@ -165,7 +165,7 @@ def schedule_job(
         vehicles = _task_vehicles(store, formation, kind)
         if not vehicles:
             raise ConflictError(
-                f"formation {formation['code']} has no vehicles" f" for a {kind} clean"
+                f"formation {formation['code']} has no vehicles for a {kind} clean"
             )
         estimate = estimate_minutes(vehicles, kind, team_size)
         window = window_end_min - window_start_min
@@ -382,7 +382,7 @@ def complete_job(
                 f"{t['vehicle_number']} ({t['status']})" for t in unfinished
             )
             raise ConflictError(
-                f"job {job['code']} cannot be signed off: {names}" " still to pass"
+                f"job {job['code']} cannot be signed off: {names} still to pass"
             )
         status = "completed" if quality_score >= MIN_QUALITY else "failed"
         outcome = note.strip()[:300]

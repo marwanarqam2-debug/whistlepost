@@ -260,7 +260,7 @@ def _reading_view(row: dict[str, Any]) -> dict[str, Any]:
 
 def _readings(store: Store, meter_id: int) -> list[dict[str, Any]]:
     return store.all(
-        "SELECT * FROM energy_readings WHERE meter_id = ?" " ORDER BY read_on, id",
+        "SELECT * FROM energy_readings WHERE meter_id = ? ORDER BY read_on, id",
         (meter_id,),
     )
 
@@ -645,7 +645,7 @@ def show_meter(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, A
     view["bills"] = [
         _bill_view(store, b, on)
         for b in store.all(
-            "SELECT * FROM energy_bills WHERE meter_id = ?" " ORDER BY period_from, id",
+            "SELECT * FROM energy_bills WHERE meter_id = ? ORDER BY period_from, id",
             (row["id"],),
         )
     ]
@@ -1216,8 +1216,7 @@ def show_array(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, A
     view["generation_detail"] = [
         _generation_view(r)
         for r in store.all(
-            "SELECT * FROM energy_generation WHERE array_id = ?"
-            " ORDER BY read_on, id",
+            "SELECT * FROM energy_generation WHERE array_id = ? ORDER BY read_on, id",
             (row["id"],),
         )
     ]
@@ -1298,8 +1297,7 @@ def list_carbon_factors(
         )
     else:
         rows = store.all(
-            "SELECT * FROM energy_carbon_factors"
-            " ORDER BY utility, effective_from, id"
+            "SELECT * FROM energy_carbon_factors ORDER BY utility, effective_from, id"
         )
     return [_factor_view(row) for row in rows]
 

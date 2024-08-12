@@ -373,8 +373,7 @@ def issue_charge_invoice(
         raise ValidationError(f"unknown invoice source type: {source_type!r}")
     require_int_range(amount_cents, what="amount cents", low=1, high=100_000_000)
     existing = store.one(
-        "SELECT invoice_id FROM invoice_lines"
-        " WHERE source_type = ? AND source_id = ?",
+        "SELECT invoice_id FROM invoice_lines WHERE source_type = ? AND source_id = ?",
         (source_type, source_id),
     )
     if existing is not None:

@@ -96,8 +96,7 @@ def _artefact_view(
         station = get_station(store, int(row["station_id"]))["code"]
     loan = _live_loan(store, int(row["id"]))
     last_check = store.one(
-        "SELECT MAX(checked_on) AS latest FROM artefact_checks"
-        " WHERE artefact_id = ?",
+        "SELECT MAX(checked_on) AS latest FROM artefact_checks WHERE artefact_id = ?",
         (row["id"],),
     )
     return {

@@ -29,7 +29,7 @@ def _vehicle_check(text: str) -> dict[str, Any]:
     parts = text.split(":")
     if len(parts) != 4:
         raise ValidationError(
-            "vehicle check is NUMBER:PISTON_MM:ok|fail:ok|fail," f" got {text!r}"
+            f"vehicle check is NUMBER:PISTON_MM:ok|fail:ok|fail, got {text!r}"
         )
     number, piston, cylinder, handbrake = parts
     for flag in (cylinder, handbrake):

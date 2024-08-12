@@ -166,7 +166,7 @@ def _subject(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 
 def _stages(store: Store, job_id: int) -> list[dict[str, Any]]:
     return store.all(
-        "SELECT * FROM paint_job_stages WHERE job_id = ?" " ORDER BY position",
+        "SELECT * FROM paint_job_stages WHERE job_id = ? ORDER BY position",
         (job_id,),
     )
 
@@ -270,7 +270,7 @@ def retire_livery(
                 " job closes"
             )
         store.execute(
-            "UPDATE paint_liveries SET status = 'retired'" " WHERE id = ?", (row["id"],)
+            "UPDATE paint_liveries SET status = 'retired' WHERE id = ?", (row["id"],)
         )
         store.audit(
             actor,
@@ -378,7 +378,7 @@ def quarantine_batch(
                 " an in-stock batch is quarantined"
             )
         store.execute(
-            "UPDATE paint_batches SET status = 'quarantined'" " WHERE id = ?",
+            "UPDATE paint_batches SET status = 'quarantined' WHERE id = ?",
             (row["id"],),
         )
         store.audit(
@@ -447,7 +447,7 @@ def add_job(
         estimated_cost_cents, what="estimated_cost_cents", low=0, high=100_000_000
     )
     if (vehicle_ref is None) == (locomotive_ref is None):
-        raise ValidationError("a paint job paints exactly one vehicle" " or locomotive")
+        raise ValidationError("a paint job paints exactly one vehicle or locomotive")
     if planned_start_on and planned_finish_on and planned_finish_on < planned_start_on:
         raise ValidationError("planned finish is before planned start")
     with store.write():
@@ -456,7 +456,7 @@ def add_job(
         livery = get_livery(store, livery_ref)
         if livery["status"] == "retired":
             raise ConflictError(
-                f"livery {livery['code']} is retired; it starts" " no new job"
+                f"livery {livery['code']} is retired; it starts no new job"
             )
         if vehicle_ref is not None:
             subject, column = get_vehicle(store, vehicle_ref), "vehicle_id"
@@ -465,7 +465,7 @@ def add_job(
             column = "locomotive_id"
         if subject["status"] == "withdrawn":
             raise ConflictError(
-                f"{subject['number']} is withdrawn; it is not" " repainted"
+                f"{subject['number']} is withdrawn; it is not repainted"
             )
         live = store.one(
             f"SELECT code FROM paint_jobs WHERE {column} = ?"  # noqa: S608
@@ -474,7 +474,7 @@ def add_job(
         )
         if live:
             raise ConflictError(
-                f"{subject['number']} already has live paint" f" job {live['code']}"
+                f"{subject['number']} already has live paint job {live['code']}"
             )
         job_id = store.execute(
             "INSERT INTO paint_jobs (code, vehicle_id, locomotive_id, livery_id,"
@@ -570,12 +570,12 @@ def _live_job(
 def _stage_row(store: Store, job: dict[str, Any], stage: str) -> dict[str, Any]:
     require_choice(stage, STAGES, "stage")
     row = store.one(
-        "SELECT * FROM paint_job_stages WHERE job_id = ?" " AND stage = ?",
+        "SELECT * FROM paint_job_stages WHERE job_id = ? AND stage = ?",
         (job["id"], stage),
     )
     if row is None:
         raise ValidationError(
-            f"job {job['code']} ({job['job_type']}) has no" f" {stage} stage"
+            f"job {job['code']} ({job['job_type']}) has no {stage} stage"
         )
     return row
 
@@ -610,7 +610,7 @@ def start_stage(
         row = _stage_row(store, job, stage)
         if row["status"] != "pending":
             raise ConflictError(
-                f"the {stage} stage of job {job['code']} is" f" {row['status']}"
+                f"the {stage} stage of job {job['code']} is {row['status']}"
             )
         _check_earlier_closed(store, job, row, stage)
         store.execute(
@@ -683,12 +683,11 @@ def skip_stage(
             raise ConflictError("QC is never skipped")
         if stage not in SKIPPABLE_STAGES:
             raise ConflictError(
-                f"the {stage} stage is not skipped; only lining"
-                " and signwriting may be"
+                f"the {stage} stage is not skipped; only lining and signwriting may be"
             )
         if row["status"] != "pending":
             raise ConflictError(
-                f"the {stage} stage of job {job['code']} is" f" {row['status']}"
+                f"the {stage} stage of job {job['code']} is {row['status']}"
             )
         _check_earlier_closed(store, job, row, stage)
         store.execute(
@@ -739,11 +738,11 @@ def use_batch(
             )
         if batch["status"] != "in_stock":
             raise ConflictError(
-                f"batch {batch['code']} is {batch['status']};" " it is not drawn on"
+                f"batch {batch['code']} is {batch['status']}; it is not drawn on"
             )
         if on.isoformat() > str(batch["expires_on"]):
             raise ConflictError(
-                f"batch {batch['code']} expired on" f" {batch['expires_on']}"
+                f"batch {batch['code']} expired on {batch['expires_on']}"
             )
         if volume_ml > int(batch["remaining_ml"]):
             raise ConflictError(
@@ -810,7 +809,7 @@ def book_booth(
         job = _live_job(store, ref)
         if booth["status"] != "in_service":
             raise ConflictError(
-                f"booth {booth['code']} is out of service; it" " takes no bookings"
+                f"booth {booth['code']} is out of service; it takes no bookings"
             )
         subject = _subject(store, job)
         if int(booth["length_m"]) < int(subject["subject_length_m"]):
@@ -893,10 +892,10 @@ def cancel_booth_booking(
             raise ValidationError(f"no such booth booking: {booking_id!r}")
         if row["status"] != "booked":
             raise ConflictError(
-                f"booking {booking_id} is {row['status']}; it" " is not cancelled"
+                f"booking {booking_id} is {row['status']}; it is not cancelled"
             )
         store.execute(
-            "UPDATE paint_booth_bookings SET status = 'cancelled'" " WHERE id = ?",
+            "UPDATE paint_booth_bookings SET status = 'cancelled' WHERE id = ?",
             (booking_id,),
         )
         store.audit(
@@ -967,9 +966,7 @@ def complete_job(
     with store.write():
         job = get_job(store, ref)
         if job["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"job {job['code']} is {job['status']}; it is" " closed"
-            )
+            raise ConflictError(f"job {job['code']} is {job['status']}; it is closed")
         if job["status"] == "on_hold":
             raise ConflictError(f"job {job['code']} is on hold; resume it first")
         stages = _stages(store, int(job["id"]))
@@ -978,7 +975,7 @@ def complete_job(
         ]
         if open_stages:
             raise ConflictError(
-                f"job {job['code']} still has open stages:" f" {', '.join(open_stages)}"
+                f"job {job['code']} still has open stages: {', '.join(open_stages)}"
             )
         qc = next((s for s in stages if s["stage"] == "qc"), None)
         if qc is None or qc["status"] != "done":
@@ -1017,7 +1014,7 @@ def cancel_job(
             else job["notes"]
         )
         store.execute(
-            "UPDATE paint_jobs SET status = 'cancelled', notes = ?" " WHERE id = ?",
+            "UPDATE paint_jobs SET status = 'cancelled', notes = ? WHERE id = ?",
             (notes, job["id"]),
         )
         store.execute(

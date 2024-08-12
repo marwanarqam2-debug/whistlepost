@@ -230,8 +230,7 @@ def _problems(
             profile = _profile_row(store, int(station["id"]))
             if profile is None:
                 problems.append(
-                    f"no access profile recorded for {label} station"
-                    f" {station['code']}"
+                    f"no access profile recorded for {label} station {station['code']}"
                 )
             elif not profile["step_free"] or not profile["boarding_ramp"]:
                 problems.append(
@@ -570,7 +569,7 @@ def close_request(
                 f" it cannot be {outcome} on {on.isoformat()}"
             )
         store.execute(
-            "UPDATE assistance_requests SET status = ?, closed_on = ?" " WHERE id = ?",
+            "UPDATE assistance_requests SET status = ?, closed_on = ? WHERE id = ?",
             (outcome, on.isoformat(), row["id"]),
         )
         store.audit(

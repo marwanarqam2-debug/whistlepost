@@ -517,7 +517,7 @@ def board_pack(store: Store, *, from_date: date, to_date: date) -> dict[str, Any
         )
     if current["people"]["places_unfilled"]:
         attention.append(
-            f"{current['people']['places_unfilled']} duty place(s)" " went unfilled"
+            f"{current['people']['places_unfilled']} duty place(s) went unfilled"
         )
     return {
         "period": {

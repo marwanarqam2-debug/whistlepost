@@ -131,8 +131,7 @@ def crew_gaps(store: Store, event: dict[str, Any]) -> list[str]:
                 gaps.append(f"{role} {person['code']} is {person['status']}")
                 continue
             competency = store.one(
-                "SELECT expires_on FROM competencies"
-                " WHERE person_id = ? AND role = ?",
+                "SELECT expires_on FROM competencies WHERE person_id = ? AND role = ?",
                 (person["id"], role),
             )
             if competency is None:
@@ -603,7 +602,7 @@ def amend_event_booking(
                 f" party of {party_size} does not fit"
             )
         store.execute(
-            "UPDATE event_bookings SET party_size = ?, total_cents = ?" " WHERE id = ?",
+            "UPDATE event_bookings SET party_size = ?, total_cents = ? WHERE id = ?",
             (party_size, booking["unit_price_cents"] * party_size, booking["id"]),
         )
         store.audit(

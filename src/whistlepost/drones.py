@@ -94,7 +94,7 @@ def get_flight(store: Store, ref: str | int) -> dict[str, Any]:
 def _pilot_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
     person = get_person(store, int(row["person_id"]))
     comp = store.one(
-        "SELECT expires_on FROM competencies" " WHERE person_id = ? AND role = ?",
+        "SELECT expires_on FROM competencies WHERE person_id = ? AND role = ?",
         (row["person_id"], COMPETENCY_ROLE),
     )
     expiry = str(comp["expires_on"]) if comp else None
@@ -211,8 +211,7 @@ def register_pilot(
         raise ValidationError("insurance expiry is already past")
     if commercial and not (insurance_ref and insurance_expires_on):
         raise ValidationError(
-            "a commercial pilot needs an insurance"
-            " certificate reference and its expiry"
+            "a commercial pilot needs an insurance certificate reference and its expiry"
         )
     with store.write():
         person = get_person(store, person_ref)
@@ -222,8 +221,7 @@ def register_pilot(
         )
         if existing is not None:
             raise ConflictError(
-                f"{person['code']} is already registered"
-                f" as pilot {existing['code']}"
+                f"{person['code']} is already registered as pilot {existing['code']}"
             )
         code = next_code(store, "drone_pilots", "DRP")
         pilot_id = store.execute(
@@ -273,8 +271,7 @@ def renew_insurance(
         current = pilot["insurance_expires_on"]
         if current is not None and expires_on.isoformat() <= str(current):
             raise ValidationError(
-                f"{pilot['code']} is insured until {current};"
-                " a renewal must extend it"
+                f"{pilot['code']} is insured until {current}; a renewal must extend it"
             )
         store.execute(
             "UPDATE drone_pilots SET insurance_ref = ?,"
@@ -391,13 +388,13 @@ def _check_flight_rules(
     for row in clashes:
         if int(row["pilot_id"]) == int(pilot["id"]):
             raise ConflictError(
-                f"pilot already has flight {row['code']}" " overlapping that window"
+                f"pilot already has flight {row['code']} overlapping that window"
             )
         if (station_id is not None and row["station_id"] == station_id) or (
             section_id is not None and row["section_id"] == section_id
         ):
             raise ConflictError(
-                f"flight {row['code']} already holds that" " airspace in that window"
+                f"flight {row['code']} already holds that airspace in that window"
             )
 
 
@@ -429,9 +426,7 @@ def request_flight(
     require_int_range(min_distance_m, what="min distance", low=0, high=1000)
     require_int_range(fee_cents, what="fee", low=0, high=10**12)
     if (station_ref is None) == (section_ref is None):
-        raise ValidationError(
-            "a flight is at a station or on a section," " one of them"
-        )
+        raise ValidationError("a flight is at a station or on a section, one of them")
     if end_min <= start_min:
         raise ValidationError("a flight must end after it starts")
     if start_min < OPERATING_START_MIN or end_min > OPERATING_END_MIN:
@@ -445,17 +440,14 @@ def request_flight(
     max_alt, min_dist, max_minutes = PURPOSE_LIMITS[purpose]
     if max_altitude_m > max_alt:
         raise ValidationError(
-            f"{purpose} flies no higher than {max_alt}m," f" not {max_altitude_m}m"
+            f"{purpose} flies no higher than {max_alt}m, not {max_altitude_m}m"
         )
     if min_distance_m < min_dist:
         raise ValidationError(
-            f"{purpose} keeps at least {min_dist}m from"
-            f" the line, not {min_distance_m}m"
+            f"{purpose} keeps at least {min_dist}m from the line, not {min_distance_m}m"
         )
     if end_min - start_min > max_minutes:
-        raise ValidationError(
-            f"a {purpose} flight lasts at most" f" {max_minutes} minutes"
-        )
+        raise ValidationError(f"a {purpose} flight lasts at most {max_minutes} minutes")
     consent_ref = consent_ref.strip()[:120]
     if over_neighbouring_land and not (landowner_consent and consent_ref):
         raise ValidationError(
@@ -670,7 +662,7 @@ def _check_incident_link(flight: dict[str, Any], incident: dict[str, Any]) -> No
             and int(incident[key]) != int(flight[key])
         ):
             raise ConflictError(
-                f"incident {incident['code']} happened" f" at another {place}"
+                f"incident {incident['code']} happened at another {place}"
             )
 
 
@@ -693,7 +685,7 @@ def complete_flight(
         )
         if on < date.fromisoformat(str(flight["flight_date"])):
             raise ValidationError(
-                f"{flight['code']} is not due until" f" {flight['flight_date']}"
+                f"{flight['code']} is not due until {flight['flight_date']}"
             )
         incident_id = None
         if incident_ref is not None:

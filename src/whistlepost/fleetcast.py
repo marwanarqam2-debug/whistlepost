@@ -135,8 +135,7 @@ def _asset_week(
             if job["kind"] == "overhaul":
                 verdict = _worse(verdict, "unavailable")
                 reasons.append(
-                    f"overhaul job '{job['title']}' scheduled"
-                    f" {scheduled.isoformat()}"
+                    f"overhaul job '{job['title']}' scheduled {scheduled.isoformat()}"
                 )
             else:
                 verdict = _worse(verdict, "at_risk")
@@ -409,7 +408,7 @@ def set_forecast_status(
                 (row["from_date"], row["id"]),
             ):
                 store.execute(
-                    "UPDATE fleet_forecasts SET status = 'superseded'" " WHERE id = ?",
+                    "UPDATE fleet_forecasts SET status = 'superseded' WHERE id = ?",
                     (other["id"],),
                 )
                 store.audit(

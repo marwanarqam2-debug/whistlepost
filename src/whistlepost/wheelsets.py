@@ -900,8 +900,7 @@ def _check_kind_for_host(
         return
     if host_kind != "vehicle":
         raise ConflictError(
-            f"{row['code']} is a {kind} wheelset; it fits a vehicle,"
-            " not a locomotive"
+            f"{row['code']} is a {kind} wheelset; it fits a vehicle, not a locomotive"
         )
     allowed = VEHICLE_KIND_FOR[kind]
     if host["kind"] not in allowed:
@@ -2230,7 +2229,7 @@ def record_axle_test(
     elif result == "monitor":
         if not defect_location.strip() or defect_depth_tenths is None:
             raise ValidationError(
-                "a monitored axle indication needs a defect location" " and depth"
+                "a monitored axle indication needs a defect location and depth"
             )
         if next_due_on is None:
             next_due_on = on + timedelta(days=AXLE_MONITOR_MAX_DAYS)
@@ -3106,8 +3105,7 @@ def condemn_wheelset(
             raise ConflictError(f"{row['code']} is already scrapped")
         if _open_assignment(store, int(row["id"])) is not None:
             raise ConflictError(
-                f"{row['code']} is fitted under a vehicle; remove it"
-                " before condemning"
+                f"{row['code']} is fitted under a vehicle; remove it before condemning"
             )
         existing = store.one(
             "SELECT code FROM wheelset_condemnations"
@@ -3332,8 +3330,7 @@ def history(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, Any]
             s["swapped_on"],
             "swap",
             str(s["code"]),
-            f"swapped {direction} at {s['host_number']} {s['position']}:"
-            f" {s['reason']}",
+            f"swapped {direction} at {s['host_number']} {s['position']}: {s['reason']}",
         )
     for c in list_condemnations(store):
         if c["wheelset"] == row["code"]:
@@ -3343,7 +3340,7 @@ def history(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, Any]
                     c["disposed_on"],
                     "disposed",
                     str(c["code"]),
-                    f"disposed by {c['disposal_method']}" f" ({c['certificate_ref']})",
+                    f"disposed by {c['disposal_method']} ({c['certificate_ref']})",
                 )
     events.sort(key=lambda e: (e["on"], e["kind"], e["code"]))
     return {

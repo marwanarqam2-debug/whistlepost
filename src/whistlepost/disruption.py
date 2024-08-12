@@ -345,7 +345,7 @@ def assess(
             turn = get_station(store, turn_station_ref or "")
             if not turn["has_loop"]:
                 raise ConflictError(
-                    f"{turn['code']} has no loop; a train cannot run" " round there"
+                    f"{turn['code']} has no loop; a train cannot run round there"
                 )
             origin = get_station(store, int(service["from_station_id"]))
             destination = get_station(store, int(service["to_station_id"]))
@@ -481,8 +481,7 @@ def set_status(
             if undecided:
                 codes = ", ".join(str(a["service"]) for a in undecided)
                 raise ConflictError(
-                    f"{row['code']} cannot clear: no recovery decision"
-                    f" yet for {codes}"
+                    f"{row['code']} cannot clear: no recovery decision yet for {codes}"
                 )
             store.execute(
                 "UPDATE disruptions SET status = 'cleared',"

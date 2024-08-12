@@ -295,15 +295,14 @@ def show_asset(store: Store, ref: Ref, on: date | None = None) -> dict[str, Any]
     view["jobs"] = [
         _job_view(store, j)
         for j in store.all(
-            "SELECT * FROM drainage_jobs WHERE asset_id = ?" " ORDER BY planned_on, id",
+            "SELECT * FROM drainage_jobs WHERE asset_id = ? ORDER BY planned_on, id",
             (row["id"],),
         )
     ]
     view["floods"] = [
         _flood_view(store, f)
         for f in store.all(
-            "SELECT * FROM drainage_floods WHERE asset_id = ?"
-            " ORDER BY reported_on, id",
+            "SELECT * FROM drainage_floods WHERE asset_id = ? ORDER BY reported_on, id",
             (row["id"],),
         )
     ]
@@ -421,7 +420,7 @@ def plan_job(
         )
         if clash is not None:
             raise ConflictError(
-                f"{kind} on {asset['code']} is already planned" f" as {clash['code']}"
+                f"{kind} on {asset['code']} is already planned as {clash['code']}"
             )
         code = next_code(store, "drainage_jobs", "DRJ")
         job_id = store.execute(
@@ -520,7 +519,7 @@ def cancel_job(
         row = get_job(store, ref)
         check_transition("drainage job", str(row["status"]), "cancelled", JOB_STATUSES)
         store.execute(
-            "UPDATE drainage_jobs SET status = 'cancelled', notes = ?" " WHERE id = ?",
+            "UPDATE drainage_jobs SET status = 'cancelled', notes = ? WHERE id = ?",
             (f"{row['notes']} cancelled: {reason}".strip(), row["id"]),
         )
         store.audit(

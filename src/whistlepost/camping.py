@@ -464,7 +464,7 @@ def add_coach(
     bedrooms = require_int_range(bedrooms, what="bedrooms", low=1, high=6)
     if bedrooms > berths:
         raise ValidationError(
-            f"a coach cannot have more bedrooms ({bedrooms})" f" than berths ({berths})"
+            f"a coach cannot have more bedrooms ({bedrooms}) than berths ({berths})"
         )
     peak_rate_cents = require_int_range(
         peak_rate_cents, what="peak nightly rate", low=1, high=1_000_000
@@ -621,8 +621,7 @@ def show_coach(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, A
     view["bookings"] = [
         _booking_view(store, item, on, detail=False)
         for item in store.all(
-            "SELECT * FROM camping_bookings WHERE coach_id = ?"
-            " ORDER BY checkin_on, id",
+            "SELECT * FROM camping_bookings WHERE coach_id = ? ORDER BY checkin_on, id",
             (row["id"],),
         )
     ]
@@ -1376,8 +1375,7 @@ def record_payment(
             )
         if row["status"] in ("cancelled", "no_show"):
             raise ConflictError(
-                f"booking {row['code']} is {row['status']};"
-                " no further payment is due"
+                f"booking {row['code']} is {row['status']}; no further payment is due"
             )
         coach = get_coach(store, int(row["coach_id"]))
         money = _booking_money(store, row, coach)
@@ -1675,8 +1673,7 @@ def record_turnaround_task(
         column = _TASK_COLUMNS[task]
         if row[column]:
             raise ConflictError(
-                f"the {task} task on turnaround {row['code']}"
-                " is already recorded done"
+                f"the {task} task on turnaround {row['code']} is already recorded done"
             )
         store.execute(
             f"UPDATE camping_turnarounds SET {column} = 1 WHERE id = ?",  # noqa: S608

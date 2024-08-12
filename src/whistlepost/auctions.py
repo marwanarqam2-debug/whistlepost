@@ -232,14 +232,14 @@ def _resolve_customer(store: Store, ref: Ref | None, *, what: str) -> int | None
     customer = get_customer(store, ref)
     if customer["status"] != "active":
         raise ConflictError(
-            f"customer {customer['code']} is blocked and cannot be" f" linked as {what}"
+            f"customer {customer['code']} is blocked and cannot be linked as {what}"
         )
     return int(customer["id"])
 
 
 def _sale_lots(store: Store, sale_id: int) -> list[dict[str, Any]]:
     return store.all(
-        "SELECT * FROM auctions_lots WHERE sale_id = ?" " ORDER BY lot_number, id",
+        "SELECT * FROM auctions_lots WHERE sale_id = ? ORDER BY lot_number, id",
         (sale_id,),
     )
 
@@ -254,7 +254,7 @@ def _lot_bids(store: Store, lot_id: int) -> list[dict[str, Any]]:
 def _top_bid(store: Store, lot_id: int) -> dict[str, Any] | None:
     """The standing bid: the latest bid row, proxy rows included."""
     return store.one(
-        "SELECT * FROM auctions_bids WHERE lot_id = ?" " ORDER BY id DESC LIMIT 1",
+        "SELECT * FROM auctions_bids WHERE lot_id = ? ORDER BY id DESC LIMIT 1",
         (lot_id,),
     )
 
@@ -509,8 +509,7 @@ def _lot_view(
         view["payments"] = [
             _payment_view(store, payment)
             for payment in store.all(
-                "SELECT * FROM auctions_payments WHERE lot_id = ?"
-                " ORDER BY paid_on, id",
+                "SELECT * FROM auctions_payments WHERE lot_id = ? ORDER BY paid_on, id",
                 (row["id"],),
             )
         ]
@@ -844,7 +843,7 @@ def catalogue_sale(
             )
         for lot in lots:
             store.execute(
-                "UPDATE auctions_lots SET status = 'catalogued'" " WHERE id = ?",
+                "UPDATE auctions_lots SET status = 'catalogued' WHERE id = ?",
                 (lot["id"],),
             )
         store.execute(
@@ -887,7 +886,7 @@ def open_sale(
                 f"sale {sale['code']} has no catalogued lots left to sell"
             )
         store.execute(
-            "UPDATE auctions_sales SET status = 'open', opened_on = ?" " WHERE id = ?",
+            "UPDATE auctions_sales SET status = 'open', opened_on = ? WHERE id = ?",
             (on.isoformat(), sale["id"]),
         )
         store.audit(
@@ -966,7 +965,7 @@ def settle_sale(
             )
             if balance > 0:
                 blockers.append(
-                    f"lot {lot['lot_number']} buyer owes" f" {format_money(balance)}"
+                    f"lot {lot['lot_number']} buyer owes {format_money(balance)}"
                 )
             elif _payout_row(store, int(lot["id"])) is None:
                 blockers.append(f"lot {lot['lot_number']} seller payout outstanding")
@@ -975,8 +974,7 @@ def settle_sale(
                 f"sale {sale['code']} cannot settle: " + "; ".join(blockers[:10])
             )
         store.execute(
-            "UPDATE auctions_sales SET status = 'settled',"
-            " settled_on = ? WHERE id = ?",
+            "UPDATE auctions_sales SET status = 'settled', settled_on = ? WHERE id = ?",
             (on.isoformat(), sale["id"]),
         )
         store.audit(
@@ -1190,8 +1188,7 @@ def change_reserve(
             raise ValidationError("reserve is above the estimate high")
         if reserve_cents == int(lot["reserve_cents"]):
             raise ConflictError(
-                f"lot {lot['code']} reserve is already"
-                f" {format_money(reserve_cents)}"
+                f"lot {lot['code']} reserve is already {format_money(reserve_cents)}"
             )
         if sale["status"] == "catalogued" and actor == sale["catalogued_by"]:
             raise ConflictError(
@@ -1328,7 +1325,7 @@ def register_bidder(
             for row in existing
         ):
             raise ConflictError(
-                f"that customer already holds a paddle in sale" f" {sale['code']}"
+                f"that customer already holds a paddle in sale {sale['code']}"
             )
         if paddle_number is None:
             paddle_number = (
@@ -1340,7 +1337,7 @@ def register_bidder(
             )
         elif any(int(row["paddle_number"]) == paddle_number for row in existing):
             raise ConflictError(
-                f"paddle {paddle_number} is already issued in sale" f" {sale['code']}"
+                f"paddle {paddle_number} is already issued in sale {sale['code']}"
             )
         code = next_code(store, "auctions_bidders", "BDR")
         bidder_id = store.execute(
@@ -1432,7 +1429,7 @@ def list_bidders(
     on = on or date.today()
     sale_id = int(get_sale(store, sale_ref)["id"]) if sale_ref is not None else None
     rows = store.all(
-        "SELECT * FROM auctions_bidders" " ORDER BY sale_id, paddle_number, id"
+        "SELECT * FROM auctions_bidders ORDER BY sale_id, paddle_number, id"
     )
     return [
         _bidder_view(store, row, on)
@@ -1547,7 +1544,7 @@ def place_bid(
             )
         if bidder["status"] != "registered":
             raise ConflictError(
-                f"bidder {bidder['code']} is {bidder['status']} and" " cannot bid"
+                f"bidder {bidder['code']} is {bidder['status']} and cannot bid"
             )
         if (
             lot["seller_customer_id"] is not None
@@ -1904,11 +1901,11 @@ def collect_lot(
         lot = get_lot(store, lot_ref)
         if lot["status"] != "sold":
             raise ConflictError(
-                f"lot {lot['code']} is {lot['status']}; only a sold" " lot is collected"
+                f"lot {lot['code']} is {lot['status']}; only a sold lot is collected"
             )
         if lot["collected_on"]:
             raise ConflictError(
-                f"lot {lot['code']} was already collected on" f" {lot['collected_on']}"
+                f"lot {lot['code']} was already collected on {lot['collected_on']}"
             )
         balance = int(lot["buyer_total_cents"] or 0) - _lot_paid_cents(
             store, int(lot["id"])
@@ -1924,8 +1921,7 @@ def collect_lot(
         buyer = get_bidder(store, int(lot["buyer_bidder_id"]))
         collector = collected_by.strip()[:160] or str(buyer["name"])
         store.execute(
-            "UPDATE auctions_lots SET collected_on = ?,"
-            " collected_by = ? WHERE id = ?",
+            "UPDATE auctions_lots SET collected_on = ?, collected_by = ? WHERE id = ?",
             (on.isoformat(), collector, lot["id"]),
         )
         store.audit(
@@ -1958,11 +1954,11 @@ def return_lot(
             )
         if lot["returned_on"]:
             raise ConflictError(
-                f"lot {lot['code']} was already returned on" f" {lot['returned_on']}"
+                f"lot {lot['code']} was already returned on {lot['returned_on']}"
             )
         recipient = returned_to.strip()[:160] or str(lot["seller_name"])
         store.execute(
-            "UPDATE auctions_lots SET returned_on = ?," " returned_to = ? WHERE id = ?",
+            "UPDATE auctions_lots SET returned_on = ?, returned_to = ? WHERE id = ?",
             (on.isoformat(), recipient, lot["id"]),
         )
         store.audit(
@@ -2003,8 +1999,7 @@ def record_payout(
         sale = get_sale(store, int(lot["sale_id"]))
         if lot["status"] != "sold":
             raise ConflictError(
-                f"lot {lot['code']} is {lot['status']}; only a sold"
-                " lot pays its seller"
+                f"lot {lot['code']} is {lot['status']}; only a sold lot pays its seller"
             )
         if sale["status"] not in ("closed", "settled"):
             raise ConflictError(

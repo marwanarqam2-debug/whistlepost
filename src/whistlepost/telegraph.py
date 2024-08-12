@@ -294,7 +294,7 @@ def set_status(
             test = _last_test(store, int(row["id"]))
             if test is None or test["verdict"] == "fail":
                 raise ConflictError(
-                    f"{row['code']} needs a passing test before returning" " to use"
+                    f"{row['code']} needs a passing test before returning to use"
                 )
         store.execute(
             "UPDATE wire_circuits SET status = ? WHERE id = ?",

@@ -1220,8 +1220,7 @@ def return_from_break(
             (on.isoformat(), notes.strip()[:300], open_break["id"]),
         )
         store.execute(
-            "UPDATE apprentices_apprentices SET status = 'on_programme'"
-            " WHERE id = ?",
+            "UPDATE apprentices_apprentices SET status = 'on_programme' WHERE id = ?",
             (row["id"],),
         )
         store.audit(
@@ -1618,8 +1617,7 @@ def log_otj(
         row = get_apprentice(store, ref)
         if row["status"] != "on_programme":
             raise TransitionError(
-                f"apprentice is {row['status']}; off-the-job logging needs"
-                " on_programme"
+                f"apprentice is {row['status']}; off-the-job logging needs on_programme"
             )
         start = _start_on(row)
         end, _days = _derived_end(store, row, on)
@@ -1714,8 +1712,7 @@ def amend_otj(
         )
         if logged is None:
             raise NotFoundError(
-                f"no off-the-job log for {row['code']}"
-                f" in {period_start.isoformat()}"
+                f"no off-the-job log for {row['code']} in {period_start.isoformat()}"
             )
         store.execute(
             "UPDATE apprentices_otj SET contracted_hundredths = ?,"
@@ -2245,8 +2242,7 @@ def _check_assessor_independence(
     for role, name in involved:
         if candidate == name.strip().lower():
             raise ConflictError(
-                f"end-point assessor must be independent: {assessor_name!r}"
-                f" is {role}"
+                f"end-point assessor must be independent: {assessor_name!r} is {role}"
             )
 
 
@@ -2379,7 +2375,7 @@ def record_assessment_result(
         apprentice = get_apprentice(store, int(row["apprentice_id"]))
         if apprentice["status"] != "end_point_assessment":
             raise TransitionError(
-                f"apprentice is {apprentice['status']}," " not in end-point assessment"
+                f"apprentice is {apprentice['status']}, not in end-point assessment"
             )
         _check_assessor_independence(store, apprentice, str(row["assessor_name"]))
         programme = get_programme(store, int(apprentice["programme_id"]))
@@ -2469,7 +2465,7 @@ def cancel_assessment(
         )
         if apprentice["status"] == "end_point_assessment":
             store.execute(
-                "UPDATE apprentices_apprentices SET status = 'gateway'" " WHERE id = ?",
+                "UPDATE apprentices_apprentices SET status = 'gateway' WHERE id = ?",
                 (apprentice["id"],),
             )
         store.audit(

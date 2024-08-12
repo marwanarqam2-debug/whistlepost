@@ -780,7 +780,7 @@ def add_licence(
             else None
         )
         if store.one(
-            "SELECT id FROM ecology_licences WHERE authority = ?" " AND reference = ?",
+            "SELECT id FROM ecology_licences WHERE authority = ? AND reference = ?",
             (authority, reference),
         ):
             raise ConflictError(f"{authority} licence {reference} is already recorded")
@@ -900,8 +900,7 @@ def add_mitigation(
                 site["id"]
             ):
                 raise ConflictError(
-                    f"licence {licence['code']} covers another site,"
-                    f" not {site['code']}"
+                    f"licence {licence['code']} covers another site, not {site['code']}"
                 )
             if str(licence["protected_class"]) not in MITIGATION_LICENCE_CLASSES[kind]:
                 raise ValidationError(
@@ -1030,7 +1029,7 @@ def record_survey(
             else None
         )
         if store.one(
-            "SELECT id FROM ecology_surveys WHERE site_id = ?" " AND surveyed_on = ?",
+            "SELECT id FROM ecology_surveys WHERE site_id = ? AND surveyed_on = ?",
             (site["id"], surveyed_on.isoformat()),
         ):
             raise ConflictError(
@@ -1257,7 +1256,7 @@ def record_invasive_check(
         regrowth = bool(present and stand["status"] == "eradicated")
         if regrowth:
             store.execute(
-                "UPDATE ecology_invasive_stands SET status = 'active'" " WHERE id = ?",
+                "UPDATE ecology_invasive_stands SET status = 'active' WHERE id = ?",
                 (stand["id"],),
             )
         store.audit(
@@ -1575,7 +1574,7 @@ def show_site(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, An
     view["invasive_stands"] = [
         _stand_view(store, s, on)
         for s in store.all(
-            "SELECT * FROM ecology_invasive_stands WHERE site_id = ?" " ORDER BY code",
+            "SELECT * FROM ecology_invasive_stands WHERE site_id = ? ORDER BY code",
             (row["id"],),
         )
     ]

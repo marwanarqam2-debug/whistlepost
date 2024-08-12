@@ -337,7 +337,7 @@ def set_section_status(
         check_transition("section", row["status"], status, SECTION_STATUSES)
         if status == "open":
             closed = store.all(
-                "SELECT code FROM stations WHERE status = 'closed'" " AND id IN (?, ?)",
+                "SELECT code FROM stations WHERE status = 'closed' AND id IN (?, ?)",
                 (row["from_station_id"], row["to_station_id"]),
             )
             if closed:

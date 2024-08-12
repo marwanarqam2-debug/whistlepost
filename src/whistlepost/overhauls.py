@@ -144,7 +144,7 @@ def _view(store: Store, row: dict[str, Any], *, detail: bool = False) -> dict[st
                 "notes": m["notes"] or None,
             }
             for m in store.all(
-                "SELECT * FROM overhaul_milestones WHERE project_id = ?" " ORDER BY id",
+                "SELECT * FROM overhaul_milestones WHERE project_id = ? ORDER BY id",
                 (row["id"],),
             )
         ]

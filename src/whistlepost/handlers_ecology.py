@@ -331,7 +331,7 @@ def register(subparsers: argparse._SubParsersAction[Any]) -> None:
         "--class",
         dest="protected_class",
         required=True,
-        help="schedule1, bats, great_crested_newt, badger," " nesting_birds or none",
+        help="schedule1, bats, great_crested_newt, badger, nesting_birds or none",
     )
     record.add_argument("--count", type=int, required=True)
     record.add_argument("--observed-on", required=True)
@@ -386,7 +386,7 @@ def register(subparsers: argparse._SubParsersAction[Any]) -> None:
     mitigation_add.add_argument(
         "--kind",
         required=True,
-        help="nest_box, bat_box, pond_creation, hedge_planting," " fencing or signage",
+        help="nest_box, bat_box, pond_creation, hedge_planting, fencing or signage",
     )
     mitigation_add.add_argument("--title", required=True)
     mitigation_add.add_argument("--planned-on", required=True)
@@ -437,7 +437,7 @@ def register(subparsers: argparse._SubParsersAction[Any]) -> None:
     invasive_add.add_argument(
         "--species",
         required=True,
-        help="japanese_knotweed, himalayan_balsam, rhododendron" " or giant_hogweed",
+        help="japanese_knotweed, himalayan_balsam, rhododendron or giant_hogweed",
     )
     invasive_add.add_argument("--area-sqm", type=int, required=True)
     invasive_add.add_argument("--discovered-on", required=True)

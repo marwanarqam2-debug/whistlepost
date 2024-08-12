@@ -221,7 +221,7 @@ def open_appeal(
         appeal = get_appeal(store, appeal_ref)
         if appeal["status"] != "draft":
             raise ConflictError(
-                f"appeal {appeal['code']} is {appeal['status']};" " only a draft opens"
+                f"appeal {appeal['code']} is {appeal['status']}; only a draft opens"
             )
         if on.isoformat() > str(appeal["closes_on"]):
             raise ConflictError(
@@ -315,7 +315,7 @@ def pledge(
         donor_name = require_text(donor_name, what="donor name", max_len=120)
         if gift_aid and donor_name.lower() == "anonymous":
             raise ValidationError(
-                "Gift Aid needs a named taxpayer; anonymous money" " reclaims nothing"
+                "Gift Aid needs a named taxpayer; anonymous money reclaims nothing"
             )
         code = next_code(store, "appeal_pledges", "PLG")
         pledge_id = store.execute(
@@ -360,8 +360,7 @@ def pay_pledge(
         row = get_pledge(store, pledge_ref)
         if row["status"] != "pledged":
             raise ConflictError(
-                f"pledge {row['code']} is {row['status']};"
-                " only a live pledge is paid"
+                f"pledge {row['code']} is {row['status']}; only a live pledge is paid"
             )
         if amount_cents != int(row["amount_cents"]):
             raise ValidationError(
@@ -426,7 +425,7 @@ def cancel_pledge(
                 " cancelled away"
             )
         store.execute(
-            "UPDATE appeal_pledges SET status = 'cancelled'" " WHERE id = ?",
+            "UPDATE appeal_pledges SET status = 'cancelled' WHERE id = ?",
             (row["id"],),
         )
         store.audit(
@@ -543,7 +542,7 @@ def refund_pledge(
             )
         if row["status"] != "paid":
             raise ConflictError(
-                f"pledge {row['code']} is {row['status']}; only" " paid pledges refund"
+                f"pledge {row['code']} is {row['status']}; only paid pledges refund"
             )
         if refunded_on.isoformat() < str(appeal["closed_on"]):
             raise ValidationError("the refund predates the appeal failing")
@@ -577,8 +576,7 @@ def show_appeal(store: Store, ref: str | int) -> dict[str, Any]:
     view["pledge_list"] = [
         _pledge_view(store, r)
         for r in store.all(
-            "SELECT * FROM appeal_pledges WHERE appeal_id = ?"
-            " ORDER BY pledged_on, id",
+            "SELECT * FROM appeal_pledges WHERE appeal_id = ? ORDER BY pledged_on, id",
             (appeal["id"],),
         )
     ]
@@ -629,7 +627,7 @@ def appeals_report(store: Store, *, from_date: date, to_date: date) -> dict[str,
     if to_date < from_date:
         raise ValidationError("report end is before its start")
     rows = store.all(
-        "SELECT * FROM appeals WHERE opens_on <= ?" " AND closes_on >= ? ORDER BY code",
+        "SELECT * FROM appeals WHERE opens_on <= ? AND closes_on >= ? ORDER BY code",
         (to_date.isoformat(), from_date.isoformat()),
     )
     views = [_view(store, r) for r in rows]

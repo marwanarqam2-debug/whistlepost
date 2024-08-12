@@ -381,7 +381,7 @@ def arrive_parcel(
                 f" {on.isoformat()}"
             )
         store.execute(
-            "UPDATE parcels SET status = 'arrived', arrived_on = ?" " WHERE id = ?",
+            "UPDATE parcels SET status = 'arrived', arrived_on = ? WHERE id = ?",
             (on.isoformat(), parcel["id"]),
         )
         _record_event(
@@ -536,8 +536,7 @@ def return_parcel(
         parcel = get_parcel(store, parcel_ref)
         if parcel["status"] not in LIVE_STATUSES:
             raise ConflictError(
-                f"parcel {parcel['code']} is {parcel['status']};"
-                " it cannot be returned"
+                f"parcel {parcel['code']} is {parcel['status']}; it cannot be returned"
             )
         # Not yet carried: the whole charge comes back.  Carried and
         # unclaimed: the line keeps half for the work done.

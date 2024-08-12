@@ -80,7 +80,7 @@ def get_bed(store: Store, ref: Ref) -> dict[str, Any]:
         room_code, _, label = ref.partition("/")
         room = get_room(store, room_code.strip())
         row = store.one(
-            "SELECT * FROM bothy_beds WHERE room_id = ?" " AND UPPER(label) = UPPER(?)",
+            "SELECT * FROM bothy_beds WHERE room_id = ? AND UPPER(label) = UPPER(?)",
             (room["id"], label.strip()),
         )
     elif isinstance(ref, int) or str(ref).isdigit():
@@ -263,8 +263,7 @@ def show_room(store: Store, ref: Ref) -> dict[str, Any]:
             "notes": c["notes"] or None,
         }
         for c in store.all(
-            "SELECT * FROM bothy_cleanings WHERE room_id = ?"
-            " ORDER BY cleaned_on, id",
+            "SELECT * FROM bothy_cleanings WHERE room_id = ? ORDER BY cleaned_on, id",
             (row["id"],),
         )
     ]
@@ -318,8 +317,7 @@ def add_bed(
     with store.write():
         room = get_room(store, room_ref)
         if store.one(
-            "SELECT id FROM bothy_beds WHERE room_id = ?"
-            " AND UPPER(label) = UPPER(?)",
+            "SELECT id FROM bothy_beds WHERE room_id = ? AND UPPER(label) = UPPER(?)",
             (room["id"], label),
         ):
             raise ConflictError(f"room {room['code']} already has a bed {label}")
@@ -762,7 +760,7 @@ def mark_no_show(
                 f" {row['check_in_on']}; the guest is not a no-show yet"
             )
         store.execute(
-            "UPDATE bothy_bookings SET status = 'no_show'" " WHERE id = ?", (row["id"],)
+            "UPDATE bothy_bookings SET status = 'no_show' WHERE id = ?", (row["id"],)
         )
         store.audit(
             actor,
@@ -894,7 +892,7 @@ def bothy_report(store: Store, *, from_date: date, to_date: date) -> dict[str, A
         if b["checked_out_on"] and lo <= str(b["checked_out_on"]) <= hi
     )
     cleanings = store.one(
-        "SELECT COUNT(*) AS n FROM bothy_cleanings" " WHERE cleaned_on BETWEEN ? AND ?",
+        "SELECT COUNT(*) AS n FROM bothy_cleanings WHERE cleaned_on BETWEEN ? AND ?",
         (lo, hi),
     )
     rooms = list_rooms(store)

@@ -347,7 +347,7 @@ def cancel_order(
             if on < travel:
                 # Food not yet made goes back on the shelf.
                 for line in store.all(
-                    "SELECT * FROM catering_lines WHERE order_id = ?" " ORDER BY id",
+                    "SELECT * FROM catering_lines WHERE order_id = ? ORDER BY id",
                     (row["id"],),
                 ):
                     product = get_product(store, int(line["product_id"]))

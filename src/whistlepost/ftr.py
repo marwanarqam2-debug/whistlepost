@@ -168,8 +168,7 @@ def _require_fitter(store: Store, person: dict[str, Any], on: date) -> None:
     )
     if row is None or str(row["expires_on"]) < on.isoformat():
         raise ConflictError(
-            f"{person['name']} holds no fitter competency in date"
-            f" on {on.isoformat()}"
+            f"{person['name']} holds no fitter competency in date on {on.isoformat()}"
         )
 
 

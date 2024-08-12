@@ -82,8 +82,7 @@ def _stock(store: Store, item_id: int) -> dict[str, int]:
 def _item_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     stock = _stock(store, int(row["id"]))
     out = store.one(
-        "SELECT COUNT(*) AS n FROM ppe_issues"
-        " WHERE item_id = ? AND status = 'issued'",
+        "SELECT COUNT(*) AS n FROM ppe_issues WHERE item_id = ? AND status = 'issued'",
         (row["id"],),
     )
     return {
@@ -156,7 +155,7 @@ def add_item(
         )
         for size in clean_sizes:
             store.execute(
-                "INSERT INTO ppe_stock (item_id, size, quantity)" " VALUES (?, ?, 0)",
+                "INSERT INTO ppe_stock (item_id, size, quantity) VALUES (?, ?, 0)",
                 (item_id, size),
             )
         store.audit(
@@ -317,8 +316,7 @@ def _open_issue(
     if stock < 1:
         raise ConflictError(f"no {item['code']} in size {size} in stock")
     store.execute(
-        "UPDATE ppe_stock SET quantity = quantity - 1"
-        " WHERE item_id = ? AND size = ?",
+        "UPDATE ppe_stock SET quantity = quantity - 1 WHERE item_id = ? AND size = ?",
         (item["id"], size),
     )
     code = next_code(store, "ppe_issues", "PPE")

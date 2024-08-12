@@ -134,7 +134,7 @@ def open_book(
     require_int_range(face_cents, what="face value cents", low=0, high=1_000_000)
     if serial_to < serial_from:
         raise ValidationError(
-            "serial range runs backwards:" f" {serial_from} to {serial_to}"
+            f"serial range runs backwards: {serial_from} to {serial_to}"
         )
     with store.write():
         station = get_station(store, station_ref)
@@ -236,7 +236,7 @@ def _move(
         )
         exhausted = quantity == remaining
         store.execute(
-            "UPDATE ticket_stock_books SET next_serial = ?, status = ?" " WHERE id = ?",
+            "UPDATE ticket_stock_books SET next_serial = ?, status = ? WHERE id = ?",
             (
                 last + 1,
                 "exhausted" if exhausted else "open",
