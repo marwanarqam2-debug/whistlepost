@@ -403,7 +403,7 @@ def test_rotation_overlap_bounds_and_sign_off(store: Store):
             starts_on=D(2023, 1, 6),
             ends_on=D(2023, 2, 1),
         )
-    with pytest.raises(ConflictError, match="outside the apprenticeship"):
+    with pytest.raises(ValidationError, match="end cannot precede"):
         apprentices.add_rotation(
             store,
             ACTOR,
