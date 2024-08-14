@@ -59,6 +59,7 @@ from . import (
     handlers_insurance,
     handlers_keys,
     handlers_lamps,
+    handlers_legacies,
     handlers_lifting,
     handlers_line,
     handlers_lost,
@@ -182,6 +183,7 @@ _REGISTRARS = (
     handlers_ecology.register,
     handlers_archives.register,
     handlers_feeders.register,
+    handlers_legacies.register,
 )
 
 
