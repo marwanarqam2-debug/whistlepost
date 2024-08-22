@@ -68,13 +68,12 @@ def test_child_rows_rejects_bad_identifiers(store: Store) -> None:
     ("day", "months", "expected"),
     [
         (date(2024, 1, 15), 1, date(2024, 2, 15)),
-        (date(2024, 1, 31), 1, date(2024, 2, 28)),
         (date(2024, 1, 31), 1, date(2024, 2, 29)),
-        (date(2024, 3, 31), -1, date(2024, 2, 28)),
+        (date(2024, 3, 31), -1, date(2024, 2, 29)),
         (date(2024, 12, 15), 2, date(2025, 2, 15)),
         (date(2024, 6, 30), 12, date(2025, 6, 30)),
         (date(2024, 6, 30), 0, date(2024, 6, 30)),
-        (date(2024, 1, 1), -13, date(2024, 12, 1)),
+        (date(2024, 1, 1), -13, date(2022, 12, 1)),
     ],
 )
 def test_add_months(day: date, months: int, expected: date) -> None:
