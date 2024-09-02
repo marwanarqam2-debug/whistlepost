@@ -553,3 +553,10 @@ Feeder routes link the home station to a town, mainline interchange, park-and-ri
 Stops are sequenced by minutes from the terminus and a route is only ready to schedule once its terminus and station stops exist.
 Trips carry a bus and driver whose papers must cover the trip date, and may connect to a train service within the allowed window.
 Bookings are capacity-gated against the assigned bus, fares are frozen at booking, and revenue and load are derived per route and date.
+
+## Legacies and bequests
+
+Pledged legacies record kind, estimate or share and any restriction while the supporter lives.
+On notification an estate opens, maturing its pledge, and moves through probate before distribution.
+Receipts before grant are interim and capped; allocations respect the restriction category and never exceed money received less costs.
+Shortfalls close only through a separately approved write-off, and recognition is gated on money actually received.
