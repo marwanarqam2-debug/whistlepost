@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.81.0 - 2026-12-25
+
+- Legacy pledges by kind (pecuniary, residuary share, specific asset) with restriction categories, matured only when an estate opens
+- Estates through probate to distribution with interim receipt caps, final entitlement, costs and contested branch returning to its prior state
+- Restricted allocations capped by the derived unallocated balance, spends that cannot overspend, write-off approval by a different person and recognition thresholds
+
 ## 0.80.0 - 2026-12-25
 
 - Heritage bus feeder routes with sequenced stops, derived readiness and implied-speed checks; suspended routes take no new trips and retirement is refused with future trips
