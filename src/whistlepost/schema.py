@@ -5630,6 +5630,185 @@ CREATE INDEX idx_legacies_writeoffs_estate
     ON legacies_writeoffs(estate_id, status);
 """
 
+_MIGRATION_79 = """
+CREATE TABLE sponsorships_assets (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('locomotive', 'vehicle', 'station', 'structure',
+         'signal_box', 'other')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    station_id INTEGER REFERENCES stations(id),
+    structure_id INTEGER REFERENCES structures(id),
+    signal_asset_id INTEGER REFERENCES signal_assets(id),
+    name TEXT NOT NULL,
+    tier TEXT NOT NULL CHECK (tier IN ('exclusive', 'shared')),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (locomotive_id IS NULL OR kind = 'locomotive'),
+    CHECK (vehicle_id IS NULL OR kind = 'vehicle'),
+    CHECK (station_id IS NULL OR kind = 'station'),
+    CHECK (structure_id IS NULL OR kind = 'structure'),
+    CHECK (signal_asset_id IS NULL OR kind = 'signal_box')
+);
+CREATE UNIQUE INDEX idx_sponsorships_assets_locomotive
+    ON sponsorships_assets(locomotive_id)
+    WHERE locomotive_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_sponsorships_assets_vehicle
+    ON sponsorships_assets(vehicle_id) WHERE vehicle_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_sponsorships_assets_station
+    ON sponsorships_assets(station_id) WHERE station_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_sponsorships_assets_structure
+    ON sponsorships_assets(structure_id) WHERE structure_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_sponsorships_assets_signal
+    ON sponsorships_assets(signal_asset_id)
+    WHERE signal_asset_id IS NOT NULL;
+CREATE TABLE sponsorships_sponsors (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('company', 'individual', 'trust')),
+    contact_name TEXT NOT NULL DEFAULT '',
+    contact_email TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT NOT NULL DEFAULT '',
+    customer_id INTEGER REFERENCES customers(id),
+    status TEXT NOT NULL CHECK (status IN ('active', 'inactive')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE sponsorships_agreements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    sponsor_id INTEGER NOT NULL REFERENCES sponsorships_sponsors(id),
+    asset_id INTEGER NOT NULL REFERENCES sponsorships_assets(id),
+    predecessor_id INTEGER REFERENCES sponsorships_agreements(id),
+    tier TEXT NOT NULL CHECK (tier IN ('exclusive', 'shared')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    years INTEGER NOT NULL CHECK (years BETWEEN 1 AND 10),
+    annual_fee_cents INTEGER NOT NULL
+        CHECK (annual_fee_cents BETWEEN 1 AND 100000000),
+    billing_cycle TEXT NOT NULL
+        CHECK (billing_cycle IN ('annual', 'quarterly')),
+    naming_rights INTEGER NOT NULL DEFAULT 0
+        CHECK (naming_rights IN (0, 1)),
+    display_name TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'active', 'expired', 'terminated', 'renewed',
+         'cancelled')),
+    signed_on TEXT NOT NULL,
+    activated_on TEXT,
+    terminated_on TEXT,
+    termination_kind TEXT CHECK (termination_kind IN
+        ('non_payment', 'sponsor_request', 'mutual', 'breach')),
+    termination_reason TEXT NOT NULL DEFAULT '',
+    termination_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (termination_fee_cents BETWEEN 0 AND 1000000000),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on > starts_on),
+    CHECK (tier <> 'exclusive' OR years BETWEEN 3 AND 10),
+    CHECK (tier <> 'shared' OR years BETWEEN 1 AND 5),
+    CHECK (naming_rights = 0 OR tier = 'exclusive'),
+    CHECK ((naming_rights = 1) = (display_name <> '')),
+    CHECK (status NOT IN ('active', 'expired', 'terminated', 'renewed')
+        OR activated_on IS NOT NULL),
+    CHECK ((status = 'terminated') = (terminated_on IS NOT NULL)),
+    CHECK ((status = 'terminated') = (termination_kind IS NOT NULL)),
+    CHECK (status <> 'terminated' OR termination_reason <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (terminated_on IS NULL OR terminated_on <= ends_on),
+    CHECK (predecessor_id IS NULL OR predecessor_id <> id)
+);
+CREATE TABLE sponsorships_instalments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    agreement_id INTEGER NOT NULL
+        REFERENCES sponsorships_agreements(id),
+    seq INTEGER NOT NULL CHECK (seq BETWEEN 1 AND 40),
+    due_on TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 1000000000),
+    created_at TEXT NOT NULL,
+    UNIQUE (agreement_id, seq)
+);
+CREATE TABLE sponsorships_payments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    instalment_id INTEGER NOT NULL
+        REFERENCES sponsorships_instalments(id),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 1000000000),
+    paid_on TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN
+        ('bank_transfer', 'card', 'cash', 'cheque', 'other')),
+    reference TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE sponsorships_plaques (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    agreement_id INTEGER NOT NULL
+        REFERENCES sponsorships_agreements(id),
+    text TEXT NOT NULL CHECK (length(text) BETWEEN 3 AND 120),
+    status TEXT NOT NULL CHECK (status IN
+        ('proposed', 'approved', 'rejected', 'installed',
+         'superseded')),
+    proposer TEXT NOT NULL,
+    proposed_on TEXT NOT NULL,
+    approver TEXT NOT NULL DEFAULT '',
+    decided_on TEXT,
+    decision_reason TEXT NOT NULL DEFAULT '',
+    installed_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status IN ('approved', 'rejected', 'installed',
+                        'superseded'))
+        = (decided_on IS NOT NULL)),
+    CHECK (status = 'proposed' OR approver <> ''),
+    CHECK (status <> 'rejected' OR decision_reason <> ''),
+    CHECK ((status IN ('installed', 'superseded'))
+        = (installed_on IS NOT NULL)),
+    CHECK (decided_on IS NULL OR decided_on >= proposed_on),
+    CHECK (installed_on IS NULL OR installed_on >= decided_on)
+);
+CREATE TABLE sponsorships_benefit_uses (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    agreement_id INTEGER NOT NULL
+        REFERENCES sponsorships_agreements(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('footplate_ride', 'gala_ticket', 'cab_visit',
+         'workshop_tour')),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100),
+    used_on TEXT NOT NULL,
+    agreement_year INTEGER NOT NULL
+        CHECK (agreement_year BETWEEN 1 AND 10),
+    guest_name TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_sponsorships_assets_status
+    ON sponsorships_assets(status, kind, tier);
+CREATE INDEX idx_sponsorships_sponsors_status
+    ON sponsorships_sponsors(status, kind);
+CREATE INDEX idx_sponsorships_agreements_asset
+    ON sponsorships_agreements(asset_id, status, starts_on, ends_on);
+CREATE INDEX idx_sponsorships_agreements_sponsor
+    ON sponsorships_agreements(sponsor_id, status);
+CREATE INDEX idx_sponsorships_agreements_status
+    ON sponsorships_agreements(status, ends_on);
+CREATE INDEX idx_sponsorships_instalments_agreement
+    ON sponsorships_instalments(agreement_id, due_on);
+CREATE INDEX idx_sponsorships_payments_instalment
+    ON sponsorships_payments(instalment_id, paid_on);
+CREATE INDEX idx_sponsorships_plaques_agreement
+    ON sponsorships_plaques(agreement_id, status);
+CREATE INDEX idx_sponsorships_benefit_uses_agreement
+    ON sponsorships_benefit_uses(agreement_id, agreement_year, kind);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -5709,6 +5888,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (76, _MIGRATION_76),
     (77, _MIGRATION_77),
     (78, _MIGRATION_78),
+    (79, _MIGRATION_79),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -5968,5 +6148,12 @@ TABLES: tuple[str, ...] = (
     "legacies_spends",
     "legacies_recognitions",
     "legacies_writeoffs",
+    "sponsorships_assets",
+    "sponsorships_sponsors",
+    "sponsorships_agreements",
+    "sponsorships_instalments",
+    "sponsorships_payments",
+    "sponsorships_plaques",
+    "sponsorships_benefit_uses",
     "audit_log",
 )
