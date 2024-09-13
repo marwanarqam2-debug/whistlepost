@@ -82,6 +82,7 @@ from . import (
     handlers_seats,
     handlers_shifts,
     handlers_signalling,
+    handlers_sponsorships,
     handlers_steamings,
     handlers_stock,
     handlers_structures,
@@ -184,6 +185,7 @@ _REGISTRARS = (
     handlers_archives.register,
     handlers_feeders.register,
     handlers_legacies.register,
+    handlers_sponsorships.register,
 )
 
 
