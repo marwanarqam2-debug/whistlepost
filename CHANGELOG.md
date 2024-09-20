@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.82.0 - 2026-12-25
+
+- Sponsorable assets (locomotive, vehicle, station, structure, signal box) with exclusive or shared tiers and a frozen rate card; availability derived from occupying agreements
+- Agreements with exclusivity and shared-cap overlap rules, naming rights on exclusive deals only, instalment schedules splitting to the cent and activation gated on the first instalment
+- Benefit allowances by fee band per agreement year without rollover, plaque approval by a different actor, renewal windows and derived overdue and annualised income
+
 ## 0.81.0 - 2026-12-25
 
 - Legacy pledges by kind (pecuniary, residuary share, specific asset) with restriction categories, matured only when an estate opens
