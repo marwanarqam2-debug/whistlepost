@@ -560,3 +560,10 @@ Pledged legacies record kind, estimate or share and any restriction while the su
 On notification an estate opens, maturing its pledge, and moves through probate before distribution.
 Receipts before grant are interim and capped; allocations respect the restriction category and never exceed money received less costs.
 Shortfalls close only through a separately approved write-off, and recognition is gated on money actually received.
+
+## Sponsorship and naming
+
+Assets are registered once with a tier and an annual rate; availability is derived, never stored.
+Exclusive agreements may not overlap on an asset and shared deals are capped; naming rights need an exclusive deal.
+Instalments are generated at signing, activation needs the first paid in full, and overdue is derived from the schedule.
+Benefits are allowances per agreement year, plaques are approved by somebody other than the proposer, and renewal re-derives the rate.
