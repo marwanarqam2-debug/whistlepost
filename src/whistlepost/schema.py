@@ -5809,6 +5809,197 @@ CREATE INDEX idx_sponsorships_benefit_uses_agreement
     ON sponsorships_benefit_uses(agreement_id, agreement_year, kind);
 """
 
+_MIGRATION_80 = """
+CREATE TABLE auctions_sales (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    venue TEXT NOT NULL,
+    sale_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('draft', 'catalogued', 'open', 'closed', 'settled',
+         'cancelled')),
+    buyer_premium_percent INTEGER NOT NULL
+        CHECK (buyer_premium_percent BETWEEN 0 AND 50),
+    seller_commission_percent INTEGER NOT NULL
+        CHECK (seller_commission_percent BETWEEN 0 AND 50),
+    lot_fee_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (lot_fee_cents BETWEEN 0 AND 100000),
+    payment_due_days INTEGER NOT NULL DEFAULT 7
+        CHECK (payment_due_days BETWEEN 1 AND 90),
+    collection_due_days INTEGER NOT NULL DEFAULT 14
+        CHECK (collection_due_days BETWEEN 1 AND 180),
+    return_due_days INTEGER NOT NULL DEFAULT 21
+        CHECK (return_due_days BETWEEN 1 AND 180),
+    catalogued_on TEXT,
+    catalogued_by TEXT NOT NULL DEFAULT '',
+    opened_on TEXT,
+    closed_on TEXT,
+    closed_by TEXT NOT NULL DEFAULT '',
+    settled_on TEXT,
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status NOT IN ('catalogued', 'open', 'closed', 'settled')
+        OR catalogued_on IS NOT NULL),
+    CHECK (status <> 'draft' OR catalogued_on IS NULL),
+    CHECK (catalogued_on IS NULL OR catalogued_by <> ''),
+    CHECK ((status IN ('open', 'closed', 'settled'))
+        = (opened_on IS NOT NULL)),
+    CHECK ((status IN ('closed', 'settled'))
+        = (closed_on IS NOT NULL)),
+    CHECK (closed_on IS NULL OR closed_by <> ''),
+    CHECK ((status = 'settled') = (settled_on IS NOT NULL)),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL)),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (opened_on IS NULL OR opened_on >= catalogued_on),
+    CHECK (closed_on IS NULL OR closed_on >= opened_on),
+    CHECK (settled_on IS NULL OR settled_on >= closed_on)
+);
+CREATE TABLE auctions_bidders (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    sale_id INTEGER NOT NULL REFERENCES auctions_sales(id),
+    paddle_number INTEGER NOT NULL
+        CHECK (paddle_number BETWEEN 1 AND 9999),
+    name TEXT NOT NULL,
+    customer_id INTEGER REFERENCES customers(id),
+    email TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN ('registered', 'suspended')),
+    registered_on TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (sale_id, paddle_number)
+);
+CREATE UNIQUE INDEX idx_auctions_bidders_customer
+    ON auctions_bidders(sale_id, customer_id)
+    WHERE customer_id IS NOT NULL;
+CREATE TABLE auctions_lots (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    sale_id INTEGER NOT NULL REFERENCES auctions_sales(id),
+    lot_number INTEGER NOT NULL CHECK (lot_number BETWEEN 1 AND 9999),
+    title TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('nameplate', 'shedplate', 'sign', 'poster', 'timetable',
+         'model', 'book', 'photograph', 'ephemera', 'other')),
+    description TEXT NOT NULL DEFAULT '',
+    condition TEXT NOT NULL CHECK (condition IN
+        ('mint', 'excellent', 'good', 'fair', 'poor')),
+    provenance TEXT NOT NULL DEFAULT '',
+    seller_name TEXT NOT NULL,
+    seller_customer_id INTEGER REFERENCES customers(id),
+    estimate_low_cents INTEGER NOT NULL
+        CHECK (estimate_low_cents BETWEEN 100 AND 1000000000),
+    estimate_high_cents INTEGER NOT NULL
+        CHECK (estimate_high_cents BETWEEN 100 AND 1000000000),
+    reserve_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (reserve_cents BETWEEN 0 AND 1000000000),
+    status TEXT NOT NULL CHECK (status IN
+        ('consigned', 'catalogued', 'sold', 'unsold', 'withdrawn')),
+    hammer_cents INTEGER
+        CHECK (hammer_cents BETWEEN 1 AND 1000000000),
+    buyer_bidder_id INTEGER REFERENCES auctions_bidders(id),
+    premium_cents INTEGER
+        CHECK (premium_cents BETWEEN 0 AND 1000000000),
+    commission_cents INTEGER
+        CHECK (commission_cents BETWEEN 0 AND 1000000000),
+    fee_cents INTEGER CHECK (fee_cents BETWEEN 0 AND 100000),
+    buyer_total_cents INTEGER
+        CHECK (buyer_total_cents BETWEEN 1 AND 2000000000),
+    seller_proceeds_cents INTEGER
+        CHECK (seller_proceeds_cents BETWEEN 0 AND 1000000000),
+    hammered_on TEXT,
+    collected_on TEXT,
+    collected_by TEXT NOT NULL DEFAULT '',
+    returned_on TEXT,
+    returned_to TEXT NOT NULL DEFAULT '',
+    withdrawn_on TEXT,
+    withdrawn_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (sale_id, lot_number),
+    CHECK (estimate_high_cents >= estimate_low_cents),
+    CHECK (reserve_cents <= estimate_high_cents),
+    CHECK ((status = 'sold') = (hammer_cents IS NOT NULL)),
+    CHECK ((status = 'sold') = (buyer_bidder_id IS NOT NULL)),
+    CHECK ((status = 'sold') = (premium_cents IS NOT NULL)),
+    CHECK ((status = 'sold') = (commission_cents IS NOT NULL)),
+    CHECK ((status = 'sold') = (fee_cents IS NOT NULL)),
+    CHECK ((status = 'sold') = (buyer_total_cents IS NOT NULL)),
+    CHECK ((status = 'sold') = (seller_proceeds_cents IS NOT NULL)),
+    CHECK ((status IN ('sold', 'unsold'))
+        = (hammered_on IS NOT NULL)),
+    CHECK (status <> 'sold' OR hammer_cents >= reserve_cents),
+    CHECK (status <> 'sold'
+        OR buyer_total_cents = hammer_cents + premium_cents),
+    CHECK (status <> 'sold' OR seller_proceeds_cents
+        = hammer_cents - commission_cents - fee_cents),
+    CHECK (collected_on IS NULL OR status = 'sold'),
+    CHECK (collected_on IS NULL OR collected_by <> ''),
+    CHECK (collected_on IS NULL OR collected_on >= hammered_on),
+    CHECK (returned_on IS NULL
+        OR status IN ('unsold', 'withdrawn')),
+    CHECK (returned_on IS NULL OR returned_to <> ''),
+    CHECK (collected_on IS NULL OR returned_on IS NULL),
+    CHECK ((status = 'withdrawn') = (withdrawn_on IS NOT NULL)),
+    CHECK (status <> 'withdrawn' OR withdrawn_reason <> '')
+);
+CREATE TABLE auctions_bids (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lot_id INTEGER NOT NULL REFERENCES auctions_lots(id),
+    bidder_id INTEGER NOT NULL REFERENCES auctions_bidders(id),
+    kind TEXT NOT NULL CHECK (kind IN ('floor', 'absentee', 'proxy')),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 1000000000),
+    max_cents INTEGER NOT NULL
+        CHECK (max_cents BETWEEN 1 AND 1000000000),
+    placed_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (max_cents >= amount_cents)
+);
+CREATE TABLE auctions_payments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lot_id INTEGER NOT NULL REFERENCES auctions_lots(id),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 1000000000),
+    paid_on TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN
+        ('bank_transfer', 'card', 'cash', 'cheque', 'other')),
+    reference TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE auctions_payouts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    lot_id INTEGER NOT NULL UNIQUE REFERENCES auctions_lots(id),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 0 AND 1000000000),
+    paid_on TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN
+        ('bank_transfer', 'card', 'cash', 'cheque', 'other')),
+    reference TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_auctions_sales_status
+    ON auctions_sales(status, sale_on);
+CREATE INDEX idx_auctions_lots_sale
+    ON auctions_lots(sale_id, status, lot_number);
+CREATE INDEX idx_auctions_lots_seller
+    ON auctions_lots(seller_customer_id, status);
+CREATE INDEX idx_auctions_bidders_sale
+    ON auctions_bidders(sale_id, status, paddle_number);
+CREATE INDEX idx_auctions_bids_lot
+    ON auctions_bids(lot_id, bidder_id, id);
+CREATE INDEX idx_auctions_payments_lot
+    ON auctions_payments(lot_id, paid_on);
+CREATE INDEX idx_auctions_payouts_lot
+    ON auctions_payouts(lot_id, paid_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -5889,6 +6080,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (77, _MIGRATION_77),
     (78, _MIGRATION_78),
     (79, _MIGRATION_79),
+    (80, _MIGRATION_80),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -6155,5 +6347,11 @@ TABLES: tuple[str, ...] = (
     "sponsorships_payments",
     "sponsorships_plaques",
     "sponsorships_benefit_uses",
+    "auctions_sales",
+    "auctions_bidders",
+    "auctions_lots",
+    "auctions_bids",
+    "auctions_payments",
+    "auctions_payouts",
     "audit_log",
 )
