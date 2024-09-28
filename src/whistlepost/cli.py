@@ -22,6 +22,7 @@ from . import (
     handlers_appeals,
     handlers_archives,
     handlers_assistance,
+    handlers_auctions,
     handlers_audits,
     handlers_billing,
     handlers_block,
@@ -186,6 +187,7 @@ _REGISTRARS = (
     handlers_feeders.register,
     handlers_legacies.register,
     handlers_sponsorships.register,
+    handlers_auctions.register,
 )
 
 
