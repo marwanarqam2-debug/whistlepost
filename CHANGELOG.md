@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.83.0 - 2026-12-25
+
+- Railwayana auction sales (draft to settled) with terms frozen at cataloguing, consigned lots with estimates and reserves, and reserve moves after cataloguing reserved to a second person
+- Paddle bidders with a published increment table and genuine proxy absentee bidding; sellers cannot bid on their own lots and ceilings are never exposed
+- Hammer-frozen premium, commission and lot-fee splits to the cent, partial buyer payments without overpay, collection gated on payment in full, seller payouts only after the buyer pays and never by whoever closed the sale, plus settlement report and overdue due list
+
 ## 0.82.0 - 2026-12-25
 
 - Sponsorable assets (locomotive, vehicle, station, structure, signal box) with exclusive or shared tiers and a frozen rate card; availability derived from occupying agreements
