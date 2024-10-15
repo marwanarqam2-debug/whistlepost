@@ -6000,6 +6000,173 @@ CREATE INDEX idx_auctions_payouts_lot
     ON auctions_payouts(lot_id, paid_on);
 """
 
+_MIGRATION_81 = """
+CREATE TABLE camping_coaches (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    berths INTEGER NOT NULL CHECK (berths BETWEEN 1 AND 12),
+    bedrooms INTEGER NOT NULL CHECK (bedrooms BETWEEN 1 AND 6),
+    has_shower INTEGER NOT NULL DEFAULT 0 CHECK (has_shower IN (0, 1)),
+    has_kitchen INTEGER NOT NULL DEFAULT 0 CHECK (has_kitchen IN (0, 1)),
+    heating TEXT NOT NULL
+        CHECK (heating IN ('none', 'electric', 'gas', 'stove')),
+    dogs_allowed INTEGER NOT NULL DEFAULT 0
+        CHECK (dogs_allowed IN (0, 1)),
+    peak_rate_cents INTEGER NOT NULL
+        CHECK (peak_rate_cents BETWEEN 1 AND 1000000),
+    offpeak_rate_cents INTEGER NOT NULL
+        CHECK (offpeak_rate_cents BETWEEN 1 AND 1000000),
+    status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (bedrooms <= berths),
+    CHECK (peak_rate_cents >= offpeak_rate_cents)
+);
+CREATE UNIQUE INDEX idx_camping_coaches_vehicle
+    ON camping_coaches(vehicle_id) WHERE vehicle_id IS NOT NULL;
+CREATE TABLE camping_bookings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    coach_id INTEGER NOT NULL REFERENCES camping_coaches(id),
+    customer_id INTEGER REFERENCES customers(id),
+    guest_name TEXT NOT NULL,
+    guest_email TEXT NOT NULL DEFAULT '',
+    adults INTEGER NOT NULL CHECK (adults BETWEEN 1 AND 12),
+    children INTEGER NOT NULL DEFAULT 0
+        CHECK (children BETWEEN 0 AND 10),
+    dogs INTEGER NOT NULL DEFAULT 0 CHECK (dogs BETWEEN 0 AND 2),
+    checkin_on TEXT NOT NULL,
+    checkout_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('enquiry', 'reserved', 'confirmed', 'checked_in',
+         'checked_out', 'cancelled', 'no_show')),
+    reserved_until TEXT,
+    confirmed_on TEXT,
+    peak_rate_cents INTEGER
+        CHECK (peak_rate_cents BETWEEN 1 AND 1000000),
+    offpeak_rate_cents INTEGER
+        CHECK (offpeak_rate_cents BETWEEN 1 AND 1000000),
+    child_rate_cents INTEGER
+        CHECK (child_rate_cents BETWEEN 0 AND 100000),
+    dog_rate_cents INTEGER CHECK (dog_rate_cents BETWEEN 0 AND 100000),
+    price_cents INTEGER CHECK (price_cents BETWEEN 1 AND 100000000),
+    deposit_cents INTEGER CHECK (deposit_cents BETWEEN 1 AND 100000000),
+    damage_hold_cents INTEGER
+        CHECK (damage_hold_cents BETWEEN 0 AND 100000000),
+    deposit_due_on TEXT,
+    balance_due_on TEXT,
+    checked_in_on TEXT,
+    checked_out_on TEXT,
+    cancelled_on TEXT,
+    no_show_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    refund_percent INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_percent BETWEEN 0 AND 100),
+    refund_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_cents BETWEEN 0 AND 100000000),
+    damage_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (damage_cents BETWEEN 0 AND 1000000),
+    condition_notes TEXT NOT NULL DEFAULT '',
+    damage_approved_by TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (checkout_on > checkin_on),
+    CHECK (status NOT IN ('confirmed', 'checked_in', 'checked_out',
+                          'no_show')
+        OR (confirmed_on IS NOT NULL AND price_cents IS NOT NULL
+            AND peak_rate_cents IS NOT NULL
+            AND offpeak_rate_cents IS NOT NULL
+            AND child_rate_cents IS NOT NULL
+            AND dog_rate_cents IS NOT NULL
+            AND deposit_cents IS NOT NULL
+            AND damage_hold_cents IS NOT NULL
+            AND deposit_due_on IS NOT NULL
+            AND balance_due_on IS NOT NULL)),
+    CHECK (status NOT IN ('checked_in', 'checked_out')
+        OR checked_in_on IS NOT NULL),
+    CHECK ((status = 'checked_out') = (checked_out_on IS NOT NULL)),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL)),
+    CHECK ((status = 'no_show') = (no_show_on IS NOT NULL)),
+    CHECK (status NOT IN ('cancelled', 'no_show')
+        OR cancel_reason <> ''),
+    CHECK (damage_cents = 0 OR status = 'checked_out'),
+    CHECK (damage_cents = 0 OR condition_notes <> ''),
+    CHECK (checked_out_on IS NULL
+        OR (checked_out_on > checkin_on
+            AND checked_out_on <= checkout_on)),
+    CHECK (reserved_until IS NULL OR reserved_until <= checkin_on)
+);
+CREATE TABLE camping_payments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    booking_id INTEGER NOT NULL REFERENCES camping_bookings(id),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 1000000000),
+    paid_on TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN
+        ('bank_transfer', 'card', 'cash', 'cheque', 'other')),
+    reference TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE camping_turnarounds (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    coach_id INTEGER NOT NULL REFERENCES camping_coaches(id),
+    after_booking_id INTEGER REFERENCES camping_bookings(id),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL
+        CHECK (status IN ('pending', 'completed', 'cancelled')),
+    cleaned INTEGER NOT NULL DEFAULT 0 CHECK (cleaned IN (0, 1)),
+    linen_changed INTEGER NOT NULL DEFAULT 0
+        CHECK (linen_changed IN (0, 1)),
+    gas_checked INTEGER NOT NULL DEFAULT 0 CHECK (gas_checked IN (0, 1)),
+    water_checked INTEGER NOT NULL DEFAULT 0
+        CHECK (water_checked IN (0, 1)),
+    completed_on TEXT,
+    completed_by TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (status <> 'completed'
+        OR (cleaned = 1 AND linen_changed = 1 AND gas_checked = 1
+            AND water_checked = 1 AND completed_by <> '')),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE camping_closures (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    coach_id INTEGER NOT NULL REFERENCES camping_coaches(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('maintenance', 'repair', 'inspection', 'refurbishment')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('active', 'cancelled')),
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on > starts_on),
+    CHECK ((status = 'cancelled') = (cancelled_on IS NOT NULL)),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE INDEX idx_camping_coaches_station
+    ON camping_coaches(station_id, status);
+CREATE INDEX idx_camping_bookings_coach
+    ON camping_bookings(coach_id, status, checkin_on, checkout_on);
+CREATE INDEX idx_camping_bookings_status
+    ON camping_bookings(status, checkin_on);
+CREATE INDEX idx_camping_payments_booking
+    ON camping_payments(booking_id, paid_on);
+CREATE INDEX idx_camping_turnarounds_coach
+    ON camping_turnarounds(coach_id, status, due_on);
+CREATE INDEX idx_camping_closures_coach
+    ON camping_closures(coach_id, status, starts_on, ends_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6081,6 +6248,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (78, _MIGRATION_78),
     (79, _MIGRATION_79),
     (80, _MIGRATION_80),
+    (81, _MIGRATION_81),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -6353,5 +6521,10 @@ TABLES: tuple[str, ...] = (
     "auctions_bids",
     "auctions_payments",
     "auctions_payouts",
+    "camping_coaches",
+    "camping_bookings",
+    "camping_payments",
+    "camping_turnarounds",
+    "camping_closures",
     "audit_log",
 )
