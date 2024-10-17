@@ -27,6 +27,7 @@ from . import (
     handlers_billing,
     handlers_block,
     handlers_budgets,
+    handlers_camping,
     handlers_catering,
     handlers_charters,
     handlers_cleaning,
@@ -188,6 +189,7 @@ _REGISTRARS = (
     handlers_legacies.register,
     handlers_sponsorships.register,
     handlers_auctions.register,
+    handlers_camping.register,
 )
 
 
