@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.0 - 2026-12-25
+
+- Add camping coaches: converted carriages at stations let by the night, with seasonal peak/off-peak rates, berths and facilities, and out-of-service closures that refuse to overlap held bookings.
+- Bookings run enquiry to reserved (seven-day hold) to confirmed with the price frozen at confirmation, a 25% deposit, balance plus a refundable damage hold due before arrival, tiered cancellation refunds, and no-show handling.
+- Check-in needs the bill settled and the turnaround (cleaning, linen, gas and water) signed off; check-out settles damage against the hold with second-person approval above $50, and occupancy/revenue reporting runs by coach and month.
+
 ## 0.83.0 - 2026-12-25
 
 - Railwayana auction sales (draft to settled) with terms frozen at cataloguing, consigned lots with estimates and reserves, and reserve moves after cataloguing reserved to a second person
