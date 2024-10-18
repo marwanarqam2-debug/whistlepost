@@ -6167,6 +6167,230 @@ CREATE INDEX idx_camping_closures_coach
     ON camping_closures(coach_id, status, starts_on, ends_on);
 """
 
+_MIGRATION_82 = """
+CREATE TABLE asbestos_surveys (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('management', 'refurbishment', 'demolition')),
+    location_kind TEXT NOT NULL CHECK (location_kind IN
+        ('station', 'locomotive', 'vehicle', 'structure',
+         'building')),
+    station_id INTEGER REFERENCES stations(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    structure_id INTEGER REFERENCES structures(id),
+    location_label TEXT NOT NULL,
+    surveyor TEXT NOT NULL,
+    commissioned_by TEXT NOT NULL,
+    commissioned_on TEXT NOT NULL,
+    started_on TEXT,
+    reported_on TEXT,
+    report_ref TEXT NOT NULL DEFAULT '',
+    closed_on TEXT,
+    closed_by TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN
+        ('commissioned', 'in_progress', 'reported', 'closed',
+         'cancelled')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (station_id IS NULL OR location_kind = 'station'),
+    CHECK (locomotive_id IS NULL OR location_kind = 'locomotive'),
+    CHECK (vehicle_id IS NULL OR location_kind = 'vehicle'),
+    CHECK (structure_id IS NULL OR location_kind = 'structure'),
+    CHECK (location_kind = 'building'
+        OR station_id IS NOT NULL OR locomotive_id IS NOT NULL
+        OR vehicle_id IS NOT NULL OR structure_id IS NOT NULL),
+    CHECK (location_kind <> 'building'
+        OR (station_id IS NULL AND locomotive_id IS NULL
+            AND vehicle_id IS NULL AND structure_id IS NULL)),
+    CHECK ((status IN ('in_progress', 'reported', 'closed'))
+        = (started_on IS NOT NULL)),
+    CHECK ((status IN ('reported', 'closed'))
+        = (reported_on IS NOT NULL)),
+    CHECK (status NOT IN ('reported', 'closed') OR report_ref <> ''),
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
+    CHECK (status <> 'closed' OR closed_by <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (started_on IS NULL OR started_on >= commissioned_on),
+    CHECK (reported_on IS NULL OR reported_on >= started_on),
+    CHECK (closed_on IS NULL OR closed_on >= reported_on)
+);
+CREATE TABLE asbestos_materials (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    survey_id INTEGER NOT NULL REFERENCES asbestos_surveys(id),
+    product_kind TEXT NOT NULL CHECK (product_kind IN
+        ('lagging', 'sprayed_coating', 'loose_fill',
+         'insulation_board', 'gasket', 'rope_seal', 'cement_sheet',
+         'floor_tile', 'textured_coating', 'bitumen_felt')),
+    fibre_kind TEXT NOT NULL CHECK (fibre_kind IN
+        ('chrysotile', 'amosite', 'crocidolite',
+         'unknown_presumed')),
+    identification TEXT NOT NULL CHECK (identification IN
+        ('confirmed', 'presumed')),
+    location_detail TEXT NOT NULL,
+    extent_hundredths INTEGER NOT NULL
+        CHECK (extent_hundredths BETWEEN 1 AND 100000000),
+    extent_unit TEXT NOT NULL CHECK (extent_unit IN
+        ('m2', 'm3', 'm', 'item')),
+    condition TEXT NOT NULL CHECK (condition IN
+        ('good', 'minor_damage', 'damaged', 'badly_damaged')),
+    surface_treatment TEXT NOT NULL CHECK (surface_treatment IN
+        ('sealed', 'painted', 'unsealed', 'exposed_friable')),
+    accessibility TEXT NOT NULL CHECK (accessibility IN
+        ('accessible', 'occasional', 'restricted', 'inaccessible')),
+    occupancy INTEGER CHECK (occupancy BETWEEN 0 AND 3),
+    activity INTEGER CHECK (activity BETWEEN 0 AND 3),
+    exposure INTEGER CHECK (exposure BETWEEN 0 AND 3),
+    maintenance INTEGER CHECK (maintenance BETWEEN 0 AND 3),
+    assessed_on TEXT,
+    last_inspected_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('present', 'removed', 'not_asbestos')),
+    removed_on TEXT,
+    downgraded_on TEXT,
+    downgrade_sample_ref TEXT NOT NULL DEFAULT '',
+    recorded_by TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((occupancy IS NULL) = (activity IS NULL)),
+    CHECK ((occupancy IS NULL) = (exposure IS NULL)),
+    CHECK ((occupancy IS NULL) = (maintenance IS NULL)),
+    CHECK ((occupancy IS NOT NULL) = (assessed_on IS NOT NULL)),
+    CHECK ((status = 'removed') = (removed_on IS NOT NULL)),
+    CHECK ((status = 'not_asbestos') = (downgraded_on IS NOT NULL)),
+    CHECK (status <> 'not_asbestos' OR downgrade_sample_ref <> ''),
+    CHECK (identification <> 'confirmed'
+        OR fibre_kind <> 'unknown_presumed'),
+    CHECK (last_inspected_on >= created_on)
+);
+CREATE TABLE asbestos_samples (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    material_id INTEGER NOT NULL REFERENCES asbestos_materials(id),
+    sampled_on TEXT NOT NULL,
+    sampler TEXT NOT NULL,
+    lab_ref TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN
+        ('chrysotile', 'amosite', 'crocidolite', 'none_detected')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (material_id, lab_ref)
+);
+CREATE TABLE asbestos_actions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    material_id INTEGER NOT NULL REFERENCES asbestos_materials(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('monitor', 'encapsulate', 'enclose', 'remove',
+         'restrict_access')),
+    owner TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('open', 'in_progress', 'done', 'cancelled')),
+    started_on TEXT,
+    completed_on TEXT,
+    completed_by TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    completion_notes TEXT NOT NULL DEFAULT '',
+    created_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'done') = (completed_on IS NOT NULL)),
+    CHECK (status <> 'done' OR completed_by <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (started_on IS NULL OR started_on >= created_on),
+    CHECK (completed_on IS NULL OR completed_on >= created_on)
+);
+CREATE TABLE asbestos_reinspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    material_id INTEGER NOT NULL REFERENCES asbestos_materials(id),
+    inspected_on TEXT NOT NULL,
+    inspector TEXT NOT NULL,
+    previous_condition TEXT NOT NULL CHECK (previous_condition IN
+        ('good', 'minor_damage', 'damaged', 'badly_damaged')),
+    condition TEXT NOT NULL CHECK (condition IN
+        ('good', 'minor_damage', 'damaged', 'badly_damaged')),
+    surface_treatment TEXT NOT NULL CHECK (surface_treatment IN
+        ('sealed', 'painted', 'unsealed', 'exposed_friable')),
+    accessibility TEXT NOT NULL CHECK (accessibility IN
+        ('accessible', 'occasional', 'restricted', 'inaccessible')),
+    occupancy INTEGER CHECK (occupancy BETWEEN 0 AND 3),
+    activity INTEGER CHECK (activity BETWEEN 0 AND 3),
+    exposure INTEGER CHECK (exposure BETWEEN 0 AND 3),
+    maintenance INTEGER CHECK (maintenance BETWEEN 0 AND 3),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((occupancy IS NULL) = (activity IS NULL)),
+    CHECK ((occupancy IS NULL) = (exposure IS NULL)),
+    CHECK ((occupancy IS NULL) = (maintenance IS NULL))
+);
+CREATE TABLE asbestos_removals (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    material_id INTEGER NOT NULL REFERENCES asbestos_materials(id),
+    contractor TEXT NOT NULL,
+    licensed INTEGER NOT NULL DEFAULT 0 CHECK (licensed IN (0, 1)),
+    licence_ref TEXT NOT NULL DEFAULT '',
+    notified_on TEXT,
+    planned_start_on TEXT NOT NULL,
+    started_on TEXT,
+    completed_on TEXT,
+    status TEXT NOT NULL CHECK (status IN
+        ('planned', 'in_progress', 'completed', 'cancelled')),
+    enclosure INTEGER NOT NULL DEFAULT 0 CHECK (enclosure IN (0, 1)),
+    clearance_cert_ref TEXT NOT NULL DEFAULT '',
+    air_test_result TEXT CHECK (air_test_result IN ('pass', 'fail')),
+    waste_consignment_ref TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents BETWEEN 0 AND 1000000000),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (licensed = 0 OR licence_ref <> ''),
+    CHECK ((status IN ('in_progress', 'completed'))
+        = (started_on IS NOT NULL)),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (status <> 'completed' OR clearance_cert_ref <> ''),
+    CHECK (status <> 'completed' OR air_test_result = 'pass'),
+    CHECK (status <> 'completed' OR waste_consignment_ref <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (notified_on IS NULL OR notified_on <= planned_start_on),
+    CHECK (started_on IS NULL OR started_on >= created_on),
+    CHECK (completed_on IS NULL OR completed_on >= started_on)
+);
+CREATE INDEX idx_asbestos_surveys_status
+    ON asbestos_surveys(status, kind, location_kind);
+CREATE INDEX idx_asbestos_surveys_station
+    ON asbestos_surveys(station_id, status);
+CREATE INDEX idx_asbestos_surveys_locomotive
+    ON asbestos_surveys(locomotive_id, status);
+CREATE INDEX idx_asbestos_surveys_vehicle
+    ON asbestos_surveys(vehicle_id, status);
+CREATE INDEX idx_asbestos_surveys_structure
+    ON asbestos_surveys(structure_id, status);
+CREATE INDEX idx_asbestos_materials_survey
+    ON asbestos_materials(survey_id, status);
+CREATE INDEX idx_asbestos_materials_status
+    ON asbestos_materials(status, identification);
+CREATE INDEX idx_asbestos_samples_material
+    ON asbestos_samples(material_id, sampled_on);
+CREATE INDEX idx_asbestos_actions_material
+    ON asbestos_actions(material_id, status, due_on);
+CREATE INDEX idx_asbestos_actions_due
+    ON asbestos_actions(status, due_on);
+CREATE INDEX idx_asbestos_reinspections_material
+    ON asbestos_reinspections(material_id, inspected_on);
+CREATE INDEX idx_asbestos_removals_material
+    ON asbestos_removals(material_id, status);
+CREATE INDEX idx_asbestos_removals_status
+    ON asbestos_removals(status, planned_start_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6249,6 +6473,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (79, _MIGRATION_79),
     (80, _MIGRATION_80),
     (81, _MIGRATION_81),
+    (82, _MIGRATION_82),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -6526,5 +6751,11 @@ TABLES: tuple[str, ...] = (
     "camping_payments",
     "camping_turnarounds",
     "camping_closures",
+    "asbestos_surveys",
+    "asbestos_materials",
+    "asbestos_samples",
+    "asbestos_actions",
+    "asbestos_reinspections",
+    "asbestos_removals",
     "audit_log",
 )
