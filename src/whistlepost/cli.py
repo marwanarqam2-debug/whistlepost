@@ -21,6 +21,7 @@ from . import (
     handlers_actuals,
     handlers_appeals,
     handlers_archives,
+    handlers_asbestos,
     handlers_assistance,
     handlers_auctions,
     handlers_audits,
@@ -190,6 +191,7 @@ _REGISTRARS = (
     handlers_sponsorships.register,
     handlers_auctions.register,
     handlers_camping.register,
+    handlers_asbestos.register,
 )
 
 
