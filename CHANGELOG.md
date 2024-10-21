@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.85.0 - 2026-12-25
+
+- Added an asbestos register: management, refurbishment and demolition surveys of stations, locomotives, vehicles, structures and buildings, with materials scored by derived material and priority assessments into risk bands that set the recommended action and reinspection interval.
+- Samples confirm presumed materials, and downgrading to not-asbestos needs a none-detected sample cited by a second person; management actions, reinspections with history, and a due list keep the register current.
+- Licensed removal jobs enforce contractor licensing, fourteen days' notification, enclosures and clearance with air test and waste consignment before a material is marked removed, and a permit check gates intrusive work at any location.
+
 ## 0.84.0 - 2026-12-25
 
 - Add camping coaches: converted carriages at stations let by the night, with seasonal peak/off-peak rates, berths and facilities, and out-of-service closures that refuse to overlap held bookings.
