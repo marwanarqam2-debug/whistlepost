@@ -6391,6 +6391,259 @@ CREATE INDEX idx_asbestos_removals_status
     ON asbestos_removals(status, planned_start_on);
 """
 
+_MIGRATION_83 = """
+CREATE TABLE apprentices_programmes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    standard_ref TEXT NOT NULL DEFAULT '',
+    level INTEGER NOT NULL CHECK (level BETWEEN 2 AND 5),
+    duration_months INTEGER NOT NULL
+        CHECK (duration_months BETWEEN 12 AND 60),
+    funding_cap_cents INTEGER NOT NULL
+        CHECK (funding_cap_cents BETWEEN 1 AND 1000000000),
+    otj_percent INTEGER NOT NULL DEFAULT 20
+        CHECK (otj_percent BETWEEN 5 AND 50),
+    review_interval_weeks INTEGER NOT NULL DEFAULT 12
+        CHECK (review_interval_weeks BETWEEN 4 AND 26),
+    completion_percent INTEGER NOT NULL DEFAULT 20
+        CHECK (completion_percent BETWEEN 10 AND 30),
+    required_areas TEXT NOT NULL,
+    english_level INTEGER NOT NULL DEFAULT 1
+        CHECK (english_level BETWEEN 0 AND 2),
+    maths_level INTEGER NOT NULL DEFAULT 1
+        CHECK (maths_level BETWEEN 0 AND 2),
+    max_epa_attempts INTEGER NOT NULL DEFAULT 3
+        CHECK (max_epa_attempts BETWEEN 1 AND 4),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    retired_on TEXT,
+    retire_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'retired') = (retired_on IS NOT NULL)),
+    CHECK (status <> 'retired' OR retire_reason <> '')
+);
+CREATE TABLE apprentices_apprentices (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    programme_id INTEGER NOT NULL
+        REFERENCES apprentices_programmes(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    mentor_person_id INTEGER REFERENCES people(id),
+    employer_name TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('applied', 'on_programme', 'break_in_learning', 'gateway',
+         'end_point_assessment', 'completed', 'withdrawn', 'failed')),
+    applied_on TEXT NOT NULL,
+    planned_start_on TEXT NOT NULL,
+    actual_start_on TEXT,
+    effective_duration_months INTEGER NOT NULL
+        CHECK (effective_duration_months BETWEEN 12 AND 60),
+    funding_cap_cents INTEGER NOT NULL
+        CHECK (funding_cap_cents BETWEEN 1 AND 1000000000),
+    prior_learning_months INTEGER NOT NULL DEFAULT 0
+        CHECK (prior_learning_months BETWEEN 0 AND 48),
+    prior_learning_justification TEXT NOT NULL DEFAULT '',
+    co_investment_percent INTEGER NOT NULL DEFAULT 5
+        CHECK (co_investment_percent BETWEEN 0 AND 100),
+    contracted_hours_hundredths INTEGER NOT NULL
+        CHECK (contracted_hours_hundredths BETWEEN 400 AND 6000),
+    english_level INTEGER CHECK (english_level BETWEEN 0 AND 2),
+    maths_level INTEGER CHECK (maths_level BETWEEN 0 AND 2),
+    skills_recorded_on TEXT,
+    gateway_on TEXT,
+    completed_on TEXT,
+    certificate_ref TEXT NOT NULL DEFAULT '',
+    completion_grade TEXT CHECK (completion_grade IN
+        ('pass', 'merit', 'distinction')),
+    withdrawn_on TEXT,
+    withdrawal_reason TEXT NOT NULL DEFAULT '',
+    failed_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (mentor_person_id IS NULL OR mentor_person_id <> person_id),
+    CHECK (planned_start_on >= applied_on),
+    CHECK (prior_learning_months = 0
+        OR prior_learning_justification <> ''),
+    CHECK (status = 'withdrawn'
+        OR (status <> 'applied') = (actual_start_on IS NOT NULL)),
+    CHECK (actual_start_on IS NULL OR actual_start_on >= applied_on),
+    CHECK ((status IN ('gateway', 'end_point_assessment',
+        'completed', 'failed')) = (gateway_on IS NOT NULL)
+        OR status = 'withdrawn'),
+    CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+    CHECK (status <> 'completed' OR certificate_ref <> ''),
+    CHECK (status <> 'completed' OR completion_grade IS NOT NULL),
+    CHECK (status = 'completed' OR completion_grade IS NULL),
+    CHECK ((status = 'withdrawn') = (withdrawn_on IS NOT NULL)),
+    CHECK (status <> 'withdrawn' OR withdrawal_reason <> ''),
+    CHECK ((status = 'failed') = (failed_on IS NOT NULL)),
+    CHECK (skills_recorded_on IS NULL
+        OR english_level IS NOT NULL OR maths_level IS NOT NULL)
+);
+CREATE TABLE apprentices_breaks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    apprentice_id INTEGER NOT NULL
+        REFERENCES apprentices_apprentices(id),
+    started_on TEXT NOT NULL,
+    expected_return_on TEXT NOT NULL,
+    returned_on TEXT,
+    reason TEXT NOT NULL,
+    return_notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (expected_return_on > started_on),
+    CHECK (returned_on IS NULL OR returned_on > started_on)
+);
+CREATE UNIQUE INDEX idx_apprentices_breaks_open
+    ON apprentices_breaks(apprentice_id) WHERE returned_on IS NULL;
+CREATE TABLE apprentices_rotations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    apprentice_id INTEGER NOT NULL
+        REFERENCES apprentices_apprentices(id),
+    area TEXT NOT NULL CHECK (area IN
+        ('boiler_shop', 'machine_shop', 'carriage_wagon',
+         'permanent_way', 'signalling', 'electrical', 'fabrication')),
+    supervisor_person_id INTEGER NOT NULL REFERENCES people(id),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    objectives TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'signed_off', 'cancelled')),
+    signed_off_on TEXT,
+    signed_off_by TEXT NOT NULL DEFAULT '',
+    signoff_notes TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on >= starts_on),
+    CHECK ((status = 'signed_off') = (signed_off_on IS NOT NULL)),
+    CHECK (status <> 'signed_off' OR signed_off_by <> ''),
+    CHECK (signed_off_on IS NULL OR signed_off_on >= ends_on),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE apprentices_reviews (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    apprentice_id INTEGER NOT NULL
+        REFERENCES apprentices_apprentices(id),
+    reviewer_person_id INTEGER NOT NULL REFERENCES people(id),
+    reviewed_on TEXT NOT NULL,
+    progress_percent INTEGER NOT NULL
+        CHECK (progress_percent BETWEEN 0 AND 100),
+    rag TEXT NOT NULL CHECK (rag IN
+        ('on_track', 'at_risk', 'off_track')),
+    targets TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (apprentice_id, reviewed_on)
+);
+CREATE TABLE apprentices_otj (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    apprentice_id INTEGER NOT NULL
+        REFERENCES apprentices_apprentices(id),
+    period_start TEXT NOT NULL,
+    contracted_hundredths INTEGER NOT NULL
+        CHECK (contracted_hundredths BETWEEN 1 AND 40000),
+    otj_hundredths INTEGER NOT NULL
+        CHECK (otj_hundredths BETWEEN 0 AND 40000),
+    notes TEXT NOT NULL DEFAULT '',
+    amended_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (otj_hundredths <= contracted_hundredths),
+    UNIQUE (apprentice_id, period_start)
+);
+CREATE TABLE apprentices_funding (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    apprentice_id INTEGER NOT NULL
+        REFERENCES apprentices_apprentices(id),
+    kind TEXT NOT NULL CHECK (kind IN ('monthly', 'completion')),
+    period_start TEXT,
+    instalment_index INTEGER
+        CHECK (instalment_index BETWEEN 0 AND 59),
+    amount_cents INTEGER NOT NULL
+        CHECK (amount_cents BETWEEN 1 AND 1000000000),
+    employer_cents INTEGER NOT NULL
+        CHECK (employer_cents BETWEEN 0 AND 1000000000),
+    levy_cents INTEGER NOT NULL
+        CHECK (levy_cents BETWEEN 0 AND 1000000000),
+    status TEXT NOT NULL DEFAULT 'claimed' CHECK (status IN
+        ('claimed', 'paid', 'reversed')),
+    claimed_on TEXT NOT NULL,
+    paid_on TEXT,
+    payment_ref TEXT NOT NULL DEFAULT '',
+    reversed_on TEXT,
+    reversal_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (employer_cents + levy_cents = amount_cents),
+    CHECK ((kind = 'monthly') = (period_start IS NOT NULL)),
+    CHECK ((kind = 'monthly') = (instalment_index IS NOT NULL)),
+    CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+    CHECK (status <> 'paid' OR payment_ref <> ''),
+    CHECK (paid_on IS NULL OR paid_on >= claimed_on),
+    CHECK ((status = 'reversed') = (reversed_on IS NOT NULL)),
+    CHECK (status <> 'reversed' OR reversal_reason <> ''),
+    CHECK (reversed_on IS NULL OR reversed_on >= claimed_on)
+);
+CREATE UNIQUE INDEX idx_apprentices_funding_month
+    ON apprentices_funding(apprentice_id, period_start)
+    WHERE kind = 'monthly' AND status <> 'reversed';
+CREATE UNIQUE INDEX idx_apprentices_funding_completion
+    ON apprentices_funding(apprentice_id)
+    WHERE kind = 'completion' AND status <> 'reversed';
+CREATE TABLE apprentices_assessments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    apprentice_id INTEGER NOT NULL
+        REFERENCES apprentices_apprentices(id),
+    attempt_no INTEGER NOT NULL CHECK (attempt_no BETWEEN 1 AND 4),
+    assessor_name TEXT NOT NULL,
+    assessor_org TEXT NOT NULL DEFAULT '',
+    booked_on TEXT NOT NULL,
+    scheduled_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'passed', 'failed', 'cancelled')),
+    result TEXT CHECK (result IN
+        ('pass', 'merit', 'distinction', 'fail')),
+    assessed_on TEXT,
+    feedback TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (scheduled_on >= booked_on),
+    CHECK ((status IN ('passed', 'failed'))
+        = (assessed_on IS NOT NULL)),
+    CHECK ((status IN ('passed', 'failed')) = (result IS NOT NULL)),
+    CHECK (status <> 'passed' OR result IN
+        ('pass', 'merit', 'distinction')),
+    CHECK (status <> 'failed' OR result = 'fail'),
+    CHECK (assessed_on IS NULL OR assessed_on >= scheduled_on),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE INDEX idx_apprentices_programmes_status
+    ON apprentices_programmes(status, level);
+CREATE INDEX idx_apprentices_apprentices_programme
+    ON apprentices_apprentices(programme_id, status);
+CREATE INDEX idx_apprentices_apprentices_person
+    ON apprentices_apprentices(person_id, status);
+CREATE INDEX idx_apprentices_apprentices_mentor
+    ON apprentices_apprentices(mentor_person_id, status);
+CREATE INDEX idx_apprentices_breaks_apprentice
+    ON apprentices_breaks(apprentice_id, started_on);
+CREATE INDEX idx_apprentices_rotations_apprentice
+    ON apprentices_rotations(apprentice_id, starts_on);
+CREATE INDEX idx_apprentices_reviews_apprentice
+    ON apprentices_reviews(apprentice_id, reviewed_on);
+CREATE INDEX idx_apprentices_otj_apprentice
+    ON apprentices_otj(apprentice_id, period_start);
+CREATE INDEX idx_apprentices_funding_apprentice
+    ON apprentices_funding(apprentice_id, kind, status);
+CREATE INDEX idx_apprentices_assessments_apprentice
+    ON apprentices_assessments(apprentice_id, attempt_no);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6474,6 +6727,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (80, _MIGRATION_80),
     (81, _MIGRATION_81),
     (82, _MIGRATION_82),
+    (83, _MIGRATION_83),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -6757,5 +7011,13 @@ TABLES: tuple[str, ...] = (
     "asbestos_actions",
     "asbestos_reinspections",
     "asbestos_removals",
+    "apprentices_programmes",
+    "apprentices_apprentices",
+    "apprentices_breaks",
+    "apprentices_rotations",
+    "apprentices_reviews",
+    "apprentices_otj",
+    "apprentices_funding",
+    "apprentices_assessments",
     "audit_log",
 )
