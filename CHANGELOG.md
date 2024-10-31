@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.86.0 - 2026-12-25
+
+- Added heritage engineering apprenticeships: programmes with funding-band caps, prior-learning reductions, mentor capacity, breaks in learning that shift the derived planned end, and withdrawal that stops funding.
+- Added workshop rotations with supervisor sign-off, monthly off-the-job hours against the required percentage, progress reviews with derived due dates, and English/maths recording.
+- Added the apprenticeship funding ledger (monthly instalments to the cent, employer co-investment split, break pro-rating, withheld completion payment) plus the gateway gate and independent end-point assessment with resit rules.
+
 ## 0.85.0 - 2026-12-25
 
 - Added an asbestos register: management, refurbishment and demolition surveys of stations, locomotives, vehicles, structures and buildings, with materials scored by derived material and priority assessments into risk bands that set the recommended action and reinspection interval.
