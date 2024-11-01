@@ -60,13 +60,13 @@ from typing import Any
 from .crew import get_person
 from .errors import (
     ConflictError,
-    NotFoundError,
     ValidationError,
     conflict_or_validation,
 )
 from .line import get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import Store, next_code, now_iso
+from .store import get_record as _get
 from .trains import get_service
 from .values import (
     format_km,
@@ -177,15 +177,6 @@ def normalize_registration(text: str) -> str:
             f"invalid registration: {text!r} (2-12 letters, digits, spaces, hyphens)"
         )
     return value
-
-
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
 
 
 def get_route(store: Store, ref: Ref) -> dict[str, Any]:

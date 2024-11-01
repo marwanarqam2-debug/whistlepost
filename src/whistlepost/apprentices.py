@@ -72,7 +72,8 @@ from .errors import (
     conflict_or_validation,
 )
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import Store, next_code, now_iso
+from .store import get_record as _get
 from .values import format_money, require_choice, require_int_range, require_text
 
 Ref = str | int
@@ -240,15 +241,6 @@ def rules() -> dict[str, Any]:
         "resit_gap_days": RESIT_GAP_DAYS,
         "statuses": {k: list(v) for k, v in APPRENTICE_STATUSES.items()},
     }
-
-
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
 
 
 def get_programme(store: Store, ref: Ref) -> dict[str, Any]:

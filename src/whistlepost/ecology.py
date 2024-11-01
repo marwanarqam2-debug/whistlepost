@@ -49,6 +49,7 @@ from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section, get_station
 from .mutations import check_transition, require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import get_record as _get
 from .values import format_money, require_choice, require_int_range, require_text
 
 Ref = str | int
@@ -232,33 +233,24 @@ def restrictions_between(
     return sorted(found, key=lambda w: str(w["starts_on"]))
 
 
-def _get(store: Store, table: str, label: str, ref: Ref) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {label}: {ref!r}")
-    return row
-
-
 def get_site(store: Store, ref: Ref) -> dict[str, Any]:
-    return _get(store, "ecology_sites", "ecology site", ref)
+    return _get(store, "ecology_sites", ref, "ecology site")
 
 
 def get_record(store: Store, ref: Ref) -> dict[str, Any]:
-    return _get(store, "ecology_records", "species record", ref)
+    return _get(store, "ecology_records", ref, "species record")
 
 
 def get_licence(store: Store, ref: Ref) -> dict[str, Any]:
-    return _get(store, "ecology_licences", "ecological licence", ref)
+    return _get(store, "ecology_licences", ref, "ecological licence")
 
 
 def get_mitigation(store: Store, ref: Ref) -> dict[str, Any]:
-    return _get(store, "ecology_mitigations", "mitigation action", ref)
+    return _get(store, "ecology_mitigations", ref, "mitigation action")
 
 
 def get_stand(store: Store, ref: Ref) -> dict[str, Any]:
-    return _get(store, "ecology_invasive_stands", "invasive stand", ref)
+    return _get(store, "ecology_invasive_stands", ref, "invasive stand")
 
 
 def _active_site(store: Store, ref: Ref, what: str) -> dict[str, Any]:

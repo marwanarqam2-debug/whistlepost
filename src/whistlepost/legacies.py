@@ -63,7 +63,8 @@ from .budgets import COST_CENTRES, get_budget
 from .errors import ConflictError, NotFoundError, ValidationError
 from .membership import get_member
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import Store, next_code, now_iso
+from .store import get_record as _get
 from .values import format_money, require_choice, require_int_range, require_text
 
 Ref = str | int
@@ -113,15 +114,6 @@ STALE_NOTIFIED_DAYS = 90
 ACKNOWLEDGE_DUE_DAYS = 14
 UNCONFIRMED_PLEDGE_DAYS = 365
 MAX_MONEY_CENTS = 10_000_000_000
-
-
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
 
 
 def get_pledge(store: Store, ref: Ref) -> dict[str, Any]:

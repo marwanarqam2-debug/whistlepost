@@ -48,10 +48,11 @@ from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
 
-from .errors import ConflictError, NotFoundError, ValidationError
+from .errors import ConflictError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import Store, next_code, now_iso
+from .store import get_record as _get
 from .values import format_money, require_choice, require_int_range, require_text
 
 Ref = str | int
@@ -173,15 +174,6 @@ def payback_years(cost_cents: int, annual_saving_cents: int) -> float | None:
     if annual_saving_cents <= 0:
         return None
     return round(cost_cents / annual_saving_cents, 2)
-
-
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
 
 
 def get_meter(store: Store, ref: Ref) -> dict[str, Any]:

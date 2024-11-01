@@ -58,12 +58,22 @@ from datetime import date, timedelta
 from typing import Any
 
 from .billing import get_customer
-from .errors import ConflictError, NotFoundError, ValidationError
+from .errors import ConflictError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
 from .signalling import get_asset as get_signal_asset
 from .stock import get_locomotive, get_vehicle
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import (
+    Store,
+    next_code,
+    now_iso,
+)
+from .store import (
+    get_record as _get,
+)
+from .store import (
+    parse_stored_date as _parse_stored,
+)
 from .structures import get_structure
 from .values import (
     format_money,
@@ -263,15 +273,6 @@ def agreement_year_on(starts_on: date, used_on: date) -> int:
     return year + 1
 
 
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
-
-
 def get_asset(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "sponsorships_assets", ref, "sponsorable asset")
 
@@ -290,10 +291,6 @@ def get_instalment(store: Store, ref: Ref) -> dict[str, Any]:
 
 def get_plaque(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "sponsorships_plaques", ref, "plaque")
-
-
-def _parse_stored(text: Any) -> date:
-    return date.fromisoformat(str(text))
 
 
 def _derived_status(row: dict[str, Any], on: date) -> str:

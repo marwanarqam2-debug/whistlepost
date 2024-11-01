@@ -22,19 +22,21 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from . import identifiers
-from .errors import ValidationError
+from .errors import NotFoundError, ValidationError
 from .schema import MIGRATIONS, SCHEMA_VERSION, TABLES
 
 __all__ = [
     "SCHEMA_VERSION",
     "TABLES",
     "Store",
+    "get_record",
     "lookup_code_or_id",
+    "parse_stored_date",
     "next_code",
     "now_iso",
 ]
@@ -73,6 +75,27 @@ def lookup_code_or_id(
             (int(ref),),
         )
     return row
+
+
+def get_record(store: Store, table: str, ref: str | int, what: str) -> dict[str, Any]:
+    """Fetch one coded row or raise ``NotFoundError`` naming ``what``.
+
+    The single home for the lookup every domain module needs: codes
+    match case-insensitively (surrounding space ignored) and a numeric
+    reference falls back to the row id, exactly as
+    :func:`lookup_code_or_id` defines.
+    """
+    row = lookup_code_or_id(
+        store, table, "code", ref, normalize=lambda v: v.strip().upper()
+    )
+    if row is None:
+        raise NotFoundError(f"no such {what}: {ref!r}")
+    return row
+
+
+def parse_stored_date(text: Any) -> date:
+    """Parse an ISO date read back from the database."""
+    return date.fromisoformat(str(text))
 
 
 _PREFIX_RE = re.compile(r"^[A-Z][A-Z0-9-]{0,9}$")

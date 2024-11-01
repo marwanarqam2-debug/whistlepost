@@ -62,11 +62,12 @@ import calendar
 from datetime import date, timedelta
 from typing import Any
 
-from .errors import ConflictError, NotFoundError, TransitionError, ValidationError
+from .errors import ConflictError, TransitionError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import Store, next_code, now_iso
+from .store import get_record as _get
 from .structures import get_structure
 from .values import format_money, require_choice, require_int_range, require_text
 
@@ -265,15 +266,6 @@ def scoring_table() -> dict[str, Any]:
         "licensable_products": list(LICENSABLE_PRODUCTS),
         "notification_lead_days": NOTIFICATION_LEAD_DAYS,
     }
-
-
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
 
 
 def get_survey(store: Store, ref: Ref) -> dict[str, Any]:

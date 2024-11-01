@@ -68,9 +68,19 @@ from datetime import date, timedelta
 from typing import Any
 
 from .billing import get_customer
-from .errors import ConflictError, NotFoundError, ValidationError
+from .errors import ConflictError, ValidationError
 from .mutations import check_transition, require_actor
-from .store import Store, lookup_code_or_id, next_code, now_iso
+from .store import (
+    Store,
+    next_code,
+    now_iso,
+)
+from .store import (
+    get_record as _get,
+)
+from .store import (
+    parse_stored_date as _parse_stored,
+)
 from .values import (
     format_money,
     require_choice,
@@ -198,15 +208,6 @@ def split_hammer(
     }
 
 
-def _get(store: Store, table: str, ref: Ref, what: str) -> dict[str, Any]:
-    row = lookup_code_or_id(
-        store, table, "code", ref, normalize=lambda v: v.strip().upper()
-    )
-    if row is None:
-        raise NotFoundError(f"no such {what}: {ref!r}")
-    return row
-
-
 def get_sale(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "auctions_sales", ref, "auction sale")
 
@@ -217,10 +218,6 @@ def get_lot(store: Store, ref: Ref) -> dict[str, Any]:
 
 def get_bidder(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "auctions_bidders", ref, "bidder")
-
-
-def _parse_stored(text: Any) -> date:
-    return date.fromisoformat(str(text))
 
 
 def _customer_code(store: Store, customer_id: Any) -> str | None:
