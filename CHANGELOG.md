@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.87.0 - 2026-12-25
+
+- Consolidate the duplicated coded-record lookup from ten domain modules into store.get_record, with parse_stored_date alongside it; behaviour is unchanged (case-insensitive codes, numeric id fallback, named not-found errors) and the shared helpers carry their own tests.
+
 ## 0.86.0 - 2026-12-25
 
 - Added heritage engineering apprenticeships: programmes with funding-band caps, prior-learning reductions, mentor capacity, breaks in learning that shift the derived planned end, and withdrawal that stops funding.
