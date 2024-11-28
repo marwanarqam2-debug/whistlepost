@@ -6644,6 +6644,98 @@ CREATE INDEX idx_apprentices_assessments_apprentice
     ON apprentices_assessments(apprentice_id, attempt_no);
 """
 
+_MIGRATION_84 = """
+-- Lineside drainage: assets placed by section and milepost, the
+-- inspections that grade them, clearance jobs, and flood events.
+CREATE TABLE drainage_assets (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('culvert', 'ditch', 'catchpit', 'outfall', 'drain_run',
+         'siphon')),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    milepost_m INTEGER NOT NULL CHECK (milepost_m >= 0),
+    diameter_mm INTEGER CHECK (diameter_mm BETWEEN 50 AND 10000),
+    length_m INTEGER CHECK (length_m BETWEEN 1 AND 100000),
+    material TEXT NOT NULL DEFAULT 'brick' CHECK (material IN
+        ('brick', 'stone', 'concrete', 'clay', 'plastic', 'iron',
+         'earth')),
+    condition INTEGER NOT NULL DEFAULT 2
+        CHECK (condition BETWEEN 1 AND 5),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (section_id IS NOT NULL OR station_id IS NOT NULL),
+    CHECK (kind NOT IN ('culvert', 'siphon')
+        OR diameter_mm IS NOT NULL),
+    CHECK (kind NOT IN ('ditch', 'drain_run') OR length_m IS NOT NULL)
+);
+CREATE TABLE drainage_inspections (
+    id INTEGER PRIMARY KEY,
+    asset_id INTEGER NOT NULL REFERENCES drainage_assets(id),
+    inspected_on TEXT NOT NULL,
+    inspector TEXT NOT NULL,
+    silt_percent INTEGER NOT NULL
+        CHECK (silt_percent BETWEEN 0 AND 100),
+    condition INTEGER NOT NULL CHECK (condition BETWEEN 1 AND 5),
+    findings TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE drainage_jobs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    asset_id INTEGER NOT NULL REFERENCES drainage_assets(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('jetting', 'rodding', 'desilting', 'excavation', 'repair',
+         'renewal')),
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'done', 'cancelled')),
+    planned_on TEXT NOT NULL,
+    completed_on TEXT,
+    contractor TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER CHECK (cost_cents >= 0),
+    silt_removed_percent INTEGER
+        CHECK (silt_removed_percent BETWEEN 0 AND 100),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'done') = (completed_on IS NOT NULL)),
+    CHECK (completed_on IS NULL OR completed_on >= planned_on)
+);
+CREATE TABLE drainage_floods (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    asset_id INTEGER REFERENCES drainage_assets(id),
+    section_id INTEGER REFERENCES sections(id),
+    reported_on TEXT NOT NULL,
+    severity TEXT NOT NULL
+        CHECK (severity IN ('minor', 'moderate', 'major')),
+    water_depth_mm INTEGER NOT NULL
+        CHECK (water_depth_mm BETWEEN 0 AND 10000),
+    line_closed_minutes INTEGER NOT NULL DEFAULT 0
+        CHECK (line_closed_minutes >= 0),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'resolved')),
+    resolved_on TEXT,
+    cause TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (asset_id IS NOT NULL OR section_id IS NOT NULL),
+    CHECK (severity <> 'major' OR line_closed_minutes > 0),
+    CHECK ((status = 'resolved') = (resolved_on IS NOT NULL)),
+    CHECK (resolved_on IS NULL OR resolved_on >= reported_on)
+);
+CREATE INDEX idx_drainage_assets_section
+    ON drainage_assets(section_id, milepost_m);
+CREATE INDEX idx_drainage_inspections_asset
+    ON drainage_inspections(asset_id, inspected_on);
+CREATE INDEX idx_drainage_jobs_asset
+    ON drainage_jobs(asset_id, status);
+CREATE INDEX idx_drainage_floods_section
+    ON drainage_floods(section_id, reported_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6728,6 +6820,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (81, _MIGRATION_81),
     (82, _MIGRATION_82),
     (83, _MIGRATION_83),
+    (84, _MIGRATION_84),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7019,5 +7112,9 @@ TABLES: tuple[str, ...] = (
     "apprentices_otj",
     "apprentices_funding",
     "apprentices_assessments",
+    "drainage_assets",
+    "drainage_inspections",
+    "drainage_jobs",
+    "drainage_floods",
     "audit_log",
 )
