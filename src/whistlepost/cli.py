@@ -41,6 +41,7 @@ from . import (
     handlers_cycles,
     handlers_disruption,
     handlers_documents,
+    handlers_drainage,
     handlers_earthworks,
     handlers_ecology,
     handlers_education,
@@ -194,6 +195,7 @@ _REGISTRARS = (
     handlers_camping.register,
     handlers_asbestos.register,
     handlers_apprentices.register,
+    handlers_drainage.register,
 )
 
 
