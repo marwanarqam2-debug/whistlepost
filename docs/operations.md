@@ -595,3 +595,10 @@ Gateway is a gate, not a formality: minimum duration served, the planned end in 
 ## Shared record lookup
 
 The coded-record lookup and stored-date parsing live once in store.py (get_record, parse_stored_date); domain modules import them instead of carrying verbatim copies, so a fix to lookup semantics lands everywhere at once.
+
+## Lineside drainage
+
+Drainage assets sit inside the section they claim: the milepost must fall between its two stations. Culverts and siphons register by bore diameter, ditches and drain runs by length.
+An inspection's silt share and condition grade set a risk band -- urgent (condition 4-5 or half-silted) returns in 90 days, watch in a year, sound in two years -- and inspections are never backdated over a newer one.
+Jetting, rodding, desilting and excavation complete by writing a clearance inspection with the silt removed, so the asset's risk reflects work done, not work intended. Retiring an asset with planned work is refused.
+A flood is reported against the asset that failed or its section, with water depth and closed minutes; major means the line closed, and a flood resolves only with a recorded cause.
