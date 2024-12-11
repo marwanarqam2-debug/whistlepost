@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.88.0 - 2026-12-25
+
+- Lineside drainage: culverts, ditches, catchpits, outfalls and drain runs placed by section and milepost, refused outside their section.
+- Inspections grade silt and condition; the worse signal sets the next due date (90 days urgent, a year watch, two years sound) and recommends clearance.
+- Clearance jobs are planned once per asset and kind, and completing one records the silt actually removed so risk lists drop at once.
+- Flood events carry depth and line-closed minutes; a major flood must record its closure, and resolution needs a cause.
+
 ## 0.87.0 - 2026-12-25
 
 - Consolidate the duplicated coded-record lookup from ten domain modules into store.get_record, with parse_stored_date alongside it; behaviour is unchanged (case-insensitive codes, numeric id fallback, named not-found errors) and the shared helpers carry their own tests.
