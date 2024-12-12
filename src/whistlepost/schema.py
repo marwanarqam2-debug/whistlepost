@@ -6736,6 +6736,97 @@ CREATE INDEX idx_drainage_floods_section
     ON drainage_floods(section_id, reported_on);
 """
 
+_MIGRATION_85 = """
+-- Safeguarding: disclosure checks (one live per person), training,
+-- cleared role assignments, and the concern log.
+CREATE TABLE safeguarding_checks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('basic', 'standard', 'enhanced', 'enhanced_barred')),
+    barred_lists TEXT NOT NULL DEFAULT 'none' CHECK (barred_lists IN
+        ('none', 'children', 'adults', 'both')),
+    certificate_no TEXT NOT NULL UNIQUE,
+    issued_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'superseded', 'revoked')),
+    update_service INTEGER NOT NULL DEFAULT 0
+        CHECK (update_service IN (0, 1)),
+    revoked_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (expires_on > issued_on),
+    CHECK (kind <> 'enhanced_barred' OR barred_lists <> 'none'),
+    CHECK (kind NOT IN ('basic', 'standard')
+        OR barred_lists = 'none'),
+    CHECK (status <> 'revoked' OR revoked_reason <> '')
+);
+CREATE TABLE safeguarding_training (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 3),
+    completed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    provider TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (expires_on > completed_on)
+);
+CREATE TABLE safeguarding_assignments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN
+        ('santa', 'education_lead', 'youth_supervisor',
+         'vulnerable_adults_host', 'designated_lead', 'station_host',
+         'trustee', 'shop_assistant')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT,
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'ended')),
+    end_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on IS NULL OR ends_on >= starts_on)
+);
+CREATE TABLE safeguarding_concerns (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    subject_person_id INTEGER REFERENCES people(id),
+    category TEXT NOT NULL CHECK (category IN
+        ('conduct', 'disclosure', 'boundary', 'neglect', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN
+        ('low', 'medium', 'high', 'critical')),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'referred', 'closed')),
+    reported_on TEXT NOT NULL,
+    reporter TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    referred_to TEXT NOT NULL DEFAULT '' CHECK (referred_to IN
+        ('', 'local_authority', 'police', 'charity_commission',
+         'other')),
+    referred_on TEXT,
+    closed_on TEXT,
+    outcome TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'referred') = (referred_on IS NOT NULL)
+        OR status = 'closed'),
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
+    CHECK (status <> 'closed' OR outcome <> ''),
+    CHECK (referred_on IS NULL OR referred_on >= reported_on),
+    CHECK (closed_on IS NULL OR closed_on >= reported_on)
+);
+CREATE INDEX idx_safeguarding_checks_person
+    ON safeguarding_checks(person_id, status);
+CREATE INDEX idx_safeguarding_training_person
+    ON safeguarding_training(person_id, level);
+CREATE INDEX idx_safeguarding_assignments_person
+    ON safeguarding_assignments(person_id, status);
+CREATE INDEX idx_safeguarding_concerns_status
+    ON safeguarding_concerns(status, severity);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6821,6 +6912,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (82, _MIGRATION_82),
     (83, _MIGRATION_83),
     (84, _MIGRATION_84),
+    (85, _MIGRATION_85),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7116,5 +7208,9 @@ TABLES: tuple[str, ...] = (
     "drainage_inspections",
     "drainage_jobs",
     "drainage_floods",
+    "safeguarding_checks",
+    "safeguarding_training",
+    "safeguarding_assignments",
+    "safeguarding_concerns",
     "audit_log",
 )
