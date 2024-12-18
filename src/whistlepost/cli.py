@@ -84,6 +84,7 @@ from . import (
     handlers_readiness,
     handlers_reconciliation,
     handlers_retail,
+    handlers_safeguarding,
     handlers_seats,
     handlers_shifts,
     handlers_signalling,
@@ -196,6 +197,7 @@ _REGISTRARS = (
     handlers_asbestos.register,
     handlers_apprentices.register,
     handlers_drainage.register,
+    handlers_safeguarding.register,
 )
 
 
