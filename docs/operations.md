@@ -602,3 +602,10 @@ Drainage assets sit inside the section they claim: the milepost must fall betwee
 An inspection's silt share and condition grade set a risk band -- urgent (condition 4-5 or half-silted) returns in 90 days, watch in a year, sound in two years -- and inspections are never backdated over a newer one.
 Jetting, rodding, desilting and excavation complete by writing a clearance inspection with the silt removed, so the asset's risk reflects work done, not work intended. Retiring an asset with planned work is refused.
 A flood is reported against the asset that failed or its section, with water depth and closed minutes; major means the line closed, and a flood resolves only with a recorded cause.
+
+## Safeguarding
+
+A disclosure check records level, barred lists searched, certificate number and expiry (three years by default); a basic or standard check searches no barred list, and an enhanced barred check must say which list. One live check per person: recording a newer one supersedes the old.
+Each safeguarded role declares its minimum check level, required barred list and training level. Clearance lists every reason a person is not cleared on a given day -- wrong level, wrong list, expired check or training -- and assignment to a role is refused until the list is empty.
+Revoking the live check (for example when the update service flags new information) reports the assignments it uncovers; safeguarding due keeps listing uncovered assignments, expiring checks and open concerns by age.
+A concern can be raised against a person or a situation. High and critical concerns are referred externally before they can close -- never closed in-house -- and every closure records its outcome.
