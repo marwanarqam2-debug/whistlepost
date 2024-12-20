@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.89.0 - 2026-12-25
+
+- Safeguarding: disclosure checks by level and barred list, one live check per person, newer checks superseding older ones.
+- Roles declare their requirements -- Santa and education need enhanced barred-list checks for children, the designated lead both lists and level 3 training -- and assignment is refused with every unmet reason listed.
+- Revoking a check names the live assignments it leaves uncovered, and the due list keeps naming them until they are covered or ended.
+- Concerns: high and critical cases must be referred to the statutory body before closure; closure always records the outcome.
+
 ## 0.88.0 - 2026-12-25
 
 - Lineside drainage: culverts, ditches, catchpits, outfalls and drain runs placed by section and milepost, refused outside their section.
