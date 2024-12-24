@@ -6827,6 +6827,75 @@ CREATE INDEX idx_safeguarding_concerns_status
     ON safeguarding_concerns(status, severity);
 """
 
+_MIGRATION_86 = """
+-- First aid: AEDs and kits with check intervals, uses that take
+-- an AED out of service until its pads are replaced, and the
+-- qualified first aiders.
+CREATE TABLE firstaid_units (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('aed', 'first_aid_kit', 'burns_kit', 'eyewash')),
+    station_id INTEGER REFERENCES stations(id),
+    location TEXT NOT NULL,
+    serial_no TEXT NOT NULL DEFAULT '',
+    pads_expires_on TEXT,
+    battery_expires_on TEXT,
+    contents_complete_on TEXT,
+    status TEXT NOT NULL DEFAULT 'in_service' CHECK (status IN
+        ('in_service', 'fault', 'awaiting_pads', 'retired')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'aed' OR (serial_no <> ''
+        AND pads_expires_on IS NOT NULL
+        AND battery_expires_on IS NOT NULL)),
+    CHECK (kind = 'aed' OR (pads_expires_on IS NULL
+        AND battery_expires_on IS NULL)),
+    CHECK (status <> 'awaiting_pads' OR kind = 'aed')
+);
+CREATE UNIQUE INDEX idx_firstaid_units_serial
+    ON firstaid_units(serial_no) WHERE serial_no <> '';
+CREATE TABLE firstaid_checks (
+    id INTEGER PRIMARY KEY,
+    unit_id INTEGER NOT NULL REFERENCES firstaid_units(id),
+    checked_on TEXT NOT NULL,
+    checker TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('ok', 'fault')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result <> 'fault' OR notes <> '')
+);
+CREATE TABLE firstaid_uses (
+    id INTEGER PRIMARY KEY,
+    unit_id INTEGER NOT NULL REFERENCES firstaid_units(id),
+    used_on TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    shocks_delivered INTEGER
+        CHECK (shocks_delivered BETWEEN 0 AND 100),
+    items_taken TEXT NOT NULL DEFAULT '',
+    restocked_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (restocked_on IS NULL OR restocked_on >= used_on)
+);
+CREATE TABLE firstaid_qualifications (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    qualification TEXT NOT NULL CHECK (qualification IN
+        ('emergency_first_aid', 'first_aid_at_work', 'paediatric',
+         'mental_health')),
+    completed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (expires_on > completed_on)
+);
+CREATE INDEX idx_firstaid_checks_unit
+    ON firstaid_checks(unit_id, checked_on);
+CREATE INDEX idx_firstaid_uses_unit
+    ON firstaid_uses(unit_id, used_on);
+CREATE INDEX idx_firstaid_qualifications_person
+    ON firstaid_qualifications(person_id, expires_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6913,6 +6982,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (83, _MIGRATION_83),
     (84, _MIGRATION_84),
     (85, _MIGRATION_85),
+    (86, _MIGRATION_86),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7212,5 +7282,9 @@ TABLES: tuple[str, ...] = (
     "safeguarding_training",
     "safeguarding_assignments",
     "safeguarding_concerns",
+    "firstaid_units",
+    "firstaid_checks",
+    "firstaid_uses",
+    "firstaid_qualifications",
     "audit_log",
 )
