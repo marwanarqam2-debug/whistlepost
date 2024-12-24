@@ -53,6 +53,7 @@ from . import (
     handlers_fencing,
     handlers_filming,
     handlers_fire,
+    handlers_firstaid,
     handlers_ftr,
     handlers_fuel,
     handlers_giftaid,
@@ -198,6 +199,7 @@ _REGISTRARS = (
     handlers_apprentices.register,
     handlers_drainage.register,
     handlers_safeguarding.register,
+    handlers_firstaid.register,
 )
 
 
