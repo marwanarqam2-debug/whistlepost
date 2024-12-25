@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.90.0 - 2026-12-25
+
+- First-aid book: AEDs, kits, burns kits and eyewash units with pad/battery/contents expiry tracking
+- Unit checks on interval with overdue reporting; using an AED takes it out of service until pads are replaced
+- Qualified first aiders with certificate expiry and cover reporting
+
 ## 0.89.0 - 2026-12-25
 
 - Safeguarding: disclosure checks by level and barred list, one live check per person, newer checks superseding older ones.

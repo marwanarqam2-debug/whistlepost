@@ -609,3 +609,10 @@ A disclosure check records level, barred lists searched, certificate number and 
 Each safeguarded role declares its minimum check level, required barred list and training level. Clearance lists every reason a person is not cleared on a given day -- wrong level, wrong list, expired check or training -- and assignment to a role is refused until the list is empty.
 Revoking the live check (for example when the update service flags new information) reports the assignments it uncovers; safeguarding due keeps listing uncovered assignments, expiring checks and open concerns by age.
 A concern can be raised against a person or a situation. High and critical concerns are referred externally before they can close -- never closed in-house -- and every closure records its outcome.
+
+## First aid
+
+Register AEDs and kits with `firstaid unit-add`; AEDs need a serial number and pad/battery expiry dates.
+Record interval checks with `firstaid check`; `firstaid overdue` lists units past their check interval or expiry.
+Log a use with `firstaid use`; an AED then waits for new pads before returning to service.
+Track qualified first aiders and certificate expiry with `firstaid qualify` and `firstaid cover`.
