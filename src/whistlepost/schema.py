@@ -6896,6 +6896,138 @@ CREATE INDEX idx_firstaid_qualifications_person
     ON firstaid_qualifications(person_id, expires_on);
 """
 
+_MIGRATION_87 = """
+-- Paintshop: recorded liveries, paint batches with shelf lives,
+-- booths that hold one vehicle at a time, and repaint jobs whose
+-- stages run in sequence to a signed-off QC.
+CREATE TABLE paint_liveries (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    era TEXT NOT NULL DEFAULT '',
+    body_colour TEXT NOT NULL,
+    lining_colour TEXT NOT NULL DEFAULT '',
+    roof_colour TEXT NOT NULL DEFAULT '',
+    underframe_colour TEXT NOT NULL DEFAULT '',
+    signwriting_text TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN
+        ('active', 'retired')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE paint_batches (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    colour_name TEXT NOT NULL,
+    paint_type TEXT NOT NULL CHECK (paint_type IN
+        ('primer', 'undercoat', 'topcoat', 'lining', 'varnish')),
+    supplier TEXT NOT NULL DEFAULT '',
+    received_on TEXT NOT NULL,
+    shelf_life_months INTEGER NOT NULL
+        CHECK (shelf_life_months BETWEEN 1 AND 120),
+    expires_on TEXT NOT NULL,
+    volume_ml INTEGER NOT NULL CHECK (volume_ml > 0),
+    remaining_ml INTEGER NOT NULL CHECK (remaining_ml >= 0),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'in_stock' CHECK (status IN
+        ('in_stock', 'quarantined', 'empty', 'disposed')),
+    created_at TEXT NOT NULL,
+    CHECK (expires_on > received_on),
+    CHECK (remaining_ml <= volume_ml),
+    CHECK (status <> 'empty' OR remaining_ml = 0)
+);
+CREATE TABLE paint_booths (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    length_m INTEGER NOT NULL CHECK (length_m > 0),
+    status TEXT NOT NULL DEFAULT 'in_service' CHECK (status IN
+        ('in_service', 'out_of_service')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE paint_jobs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    livery_id INTEGER NOT NULL REFERENCES paint_liveries(id),
+    job_type TEXT NOT NULL CHECK (job_type IN
+        ('full_repaint', 'touch_up', 'lining_only', 'signwriting_only')),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'in_progress', 'on_hold', 'completed', 'cancelled')),
+    planned_start_on TEXT,
+    planned_finish_on TEXT,
+    started_on TEXT,
+    completed_on TEXT,
+    signed_off_by TEXT NOT NULL DEFAULT '',
+    estimated_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (estimated_cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((vehicle_id IS NULL) <> (locomotive_id IS NULL)),
+    CHECK (planned_start_on IS NULL OR planned_finish_on IS NULL
+        OR planned_finish_on >= planned_start_on),
+    CHECK (status <> 'completed'
+        OR (completed_on IS NOT NULL AND signed_off_by <> ''))
+);
+CREATE TABLE paint_job_stages (
+    id INTEGER PRIMARY KEY,
+    job_id INTEGER NOT NULL REFERENCES paint_jobs(id),
+    stage TEXT NOT NULL CHECK (stage IN
+        ('strip', 'prep', 'primer', 'undercoat', 'topcoat', 'lining',
+         'signwriting', 'varnish', 'qc')),
+    position INTEGER NOT NULL CHECK (position > 0),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN
+        ('pending', 'in_progress', 'done', 'skipped')),
+    started_on TEXT,
+    finished_on TEXT,
+    done_by TEXT NOT NULL DEFAULT '',
+    skip_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (job_id, stage),
+    UNIQUE (job_id, position),
+    CHECK (status <> 'skipped'
+        OR (stage IN ('lining', 'signwriting') AND skip_reason <> '')),
+    CHECK (status <> 'done' OR finished_on IS NOT NULL),
+    CHECK (started_on IS NULL OR finished_on IS NULL
+        OR finished_on >= started_on)
+);
+CREATE TABLE paint_booth_bookings (
+    id INTEGER PRIMARY KEY,
+    booth_id INTEGER NOT NULL REFERENCES paint_booths(id),
+    job_id INTEGER NOT NULL REFERENCES paint_jobs(id),
+    from_date TEXT NOT NULL,
+    to_date TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'cancelled', 'completed')),
+    created_at TEXT NOT NULL,
+    CHECK (to_date >= from_date)
+);
+CREATE TABLE paint_batch_uses (
+    id INTEGER PRIMARY KEY,
+    job_id INTEGER NOT NULL REFERENCES paint_jobs(id),
+    batch_id INTEGER NOT NULL REFERENCES paint_batches(id),
+    stage TEXT NOT NULL CHECK (stage IN
+        ('strip', 'prep', 'primer', 'undercoat', 'topcoat', 'lining',
+         'signwriting', 'varnish', 'qc')),
+    used_on TEXT NOT NULL,
+    volume_ml INTEGER NOT NULL CHECK (volume_ml > 0),
+    used_by TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_paint_batches_expiry
+    ON paint_batches(status, expires_on);
+CREATE INDEX idx_paint_jobs_vehicle
+    ON paint_jobs(vehicle_id, status);
+CREATE INDEX idx_paint_jobs_locomotive
+    ON paint_jobs(locomotive_id, status);
+CREATE INDEX idx_paint_job_stages_job
+    ON paint_job_stages(job_id, position);
+CREATE INDEX idx_paint_booth_bookings_booth
+    ON paint_booth_bookings(booth_id, status, from_date, to_date);
+CREATE INDEX idx_paint_batch_uses_job
+    ON paint_batch_uses(job_id, used_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -6983,6 +7115,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (84, _MIGRATION_84),
     (85, _MIGRATION_85),
     (86, _MIGRATION_86),
+    (87, _MIGRATION_87),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7286,5 +7419,12 @@ TABLES: tuple[str, ...] = (
     "firstaid_checks",
     "firstaid_uses",
     "firstaid_qualifications",
+    "paint_liveries",
+    "paint_batches",
+    "paint_booths",
+    "paint_jobs",
+    "paint_job_stages",
+    "paint_booth_bookings",
+    "paint_batch_uses",
     "audit_log",
 )
