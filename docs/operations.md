@@ -616,3 +616,10 @@ Register AEDs and kits with `firstaid unit-add`; AEDs need a serial number and p
 Record interval checks with `firstaid check`; `firstaid overdue` lists units past their check interval or expiry.
 Log a use with `firstaid use`; an AED then waits for new pads before returning to service.
 Track qualified first aiders and certificate expiry with `firstaid qualify` and `firstaid cover`.
+
+## Paint shop
+
+Define liveries and register paint batches with `paintshop livery-add` and `paintshop batch-add`; expiry is received date plus shelf life.
+Book spray booths with `paintshop booth-book`; overlaps, short booths and out-of-service booths are refused.
+Run repaint jobs stage by stage with `paintshop stage-start`/`stage-done`; only lining and signwriting may be skipped, with a reason.
+Complete with `paintshop complete` once QC is done and a sign-off name is given.

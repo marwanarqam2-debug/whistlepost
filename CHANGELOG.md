@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.91.0 - 2026-12-25
+
+- Paint shop: liveries, paint batches with shelf-life expiry and quarantine, spray booths with clash-checked bookings
+- Staged repaint jobs per vehicle/locomotive with ordered stages, skippable lining/signwriting and mandatory QC sign-off
+- Batch use decrements stock and refuses expired, quarantined or paint-type-mismatched paint
+
 ## 0.90.0 - 2026-12-25
 
 - First-aid book: AEDs, kits, burns kits and eyewash units with pad/battery/contents expiry tracking
