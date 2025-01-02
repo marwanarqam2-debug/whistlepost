@@ -7028,6 +7028,100 @@ CREATE INDEX idx_paint_batch_uses_job
     ON paint_batch_uses(job_id, used_on);
 """
 
+_MIGRATION_88 = """
+-- Bothy: volunteer overnight accommodation.  Rooms carry a fire
+-- limit that may sit under their bed count and the key deposit a
+-- booking copies; a booking holds a bed for [check_in, check_out),
+-- optionally tied to the duty shift it serves, and walks booked ->
+-- checked_in -> checked_out (or cancelled / no_show).  Cleanings
+-- are recorded against the room; dirtiness is derived from the
+-- latest checkout against the latest cleaning, never stored.
+CREATE TABLE bothy_rooms (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER REFERENCES stations(id),
+    max_occupants INTEGER NOT NULL
+        CHECK (max_occupants BETWEEN 1 AND 50),
+    deposit_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (deposit_cents BETWEEN 0 AND 100000),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN
+        ('open', 'closed')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE bothy_beds (
+    id INTEGER PRIMARY KEY,
+    room_id INTEGER NOT NULL REFERENCES bothy_rooms(id),
+    label TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('bunk_lower', 'bunk_upper', 'single', 'double', 'sofa_bed')),
+    status TEXT NOT NULL DEFAULT 'in_service' CHECK (status IN
+        ('in_service', 'out_of_service')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (room_id, label)
+);
+CREATE TABLE bothy_bookings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    bed_id INTEGER NOT NULL REFERENCES bothy_beds(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    shift_id INTEGER REFERENCES duty_shifts(id),
+    check_in_on TEXT NOT NULL,
+    check_out_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'checked_in', 'checked_out', 'cancelled',
+         'no_show')),
+    deposit_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (deposit_cents BETWEEN 0 AND 100000),
+    deposit_paid_on TEXT,
+    deposit_refunded_on TEXT,
+    deduction_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (deduction_cents BETWEEN 0 AND deposit_cents),
+    deduction_reason TEXT NOT NULL DEFAULT '',
+    key_issued_on TEXT,
+    key_returned_on TEXT,
+    checked_in_on TEXT,
+    checked_out_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (check_out_on > check_in_on),
+    CHECK (deduction_cents = 0 OR deduction_reason <> ''),
+    CHECK (deposit_refunded_on IS NULL
+        OR deposit_paid_on IS NOT NULL),
+    CHECK (status <> 'checked_in' OR (checked_in_on IS NOT NULL
+        AND key_issued_on IS NOT NULL
+        AND (deposit_cents = 0 OR deposit_paid_on IS NOT NULL))),
+    CHECK (status <> 'checked_out' OR (checked_out_on IS NOT NULL
+        AND key_returned_on IS NOT NULL
+        AND checked_in_on IS NOT NULL)),
+    CHECK (key_returned_on IS NULL OR key_issued_on IS NOT NULL),
+    CHECK (checked_out_on IS NULL OR checked_in_on IS NULL
+        OR checked_out_on >= checked_in_on)
+);
+CREATE TABLE bothy_cleanings (
+    id INTEGER PRIMARY KEY,
+    room_id INTEGER NOT NULL REFERENCES bothy_rooms(id),
+    cleaned_on TEXT NOT NULL,
+    cleaner TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'turnaround' CHECK (kind IN
+        ('turnaround', 'deep')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_bothy_beds_room
+    ON bothy_beds(room_id, label);
+CREATE INDEX idx_bothy_bookings_bed
+    ON bothy_bookings(bed_id, check_in_on, check_out_on);
+CREATE INDEX idx_bothy_bookings_person
+    ON bothy_bookings(person_id, check_in_on, check_out_on);
+CREATE INDEX idx_bothy_bookings_status
+    ON bothy_bookings(status, check_in_on);
+CREATE INDEX idx_bothy_cleanings_room
+    ON bothy_cleanings(room_id, cleaned_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7116,6 +7210,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (85, _MIGRATION_85),
     (86, _MIGRATION_86),
     (87, _MIGRATION_87),
+    (88, _MIGRATION_88),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7426,5 +7521,9 @@ TABLES: tuple[str, ...] = (
     "paint_job_stages",
     "paint_booth_bookings",
     "paint_batch_uses",
+    "bothy_rooms",
+    "bothy_beds",
+    "bothy_bookings",
+    "bothy_cleanings",
     "audit_log",
 )
