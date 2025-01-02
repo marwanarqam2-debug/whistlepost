@@ -28,6 +28,7 @@ from . import (
     handlers_audits,
     handlers_billing,
     handlers_block,
+    handlers_bothy,
     handlers_budgets,
     handlers_camping,
     handlers_catering,
@@ -202,6 +203,7 @@ _REGISTRARS = (
     handlers_safeguarding.register,
     handlers_firstaid.register,
     handlers_paintshop.register,
+    handlers_bothy.register,
 )
 
 
