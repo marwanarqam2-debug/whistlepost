@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.0 - 2026-12-25
+
+- Volunteer bothy: rooms with fire-limit occupancy, beds and bookings tied optionally to volunteer shifts
+- Key deposits paid before check-in, deductions with reasons and refunds on check-out or cancel
+- Cleaning turnarounds derived from checkout versus cleaning times; dirty rooms refuse check-in
+
 ## 0.91.0 - 2026-12-25
 
 - Paint shop: liveries, paint batches with shelf-life expiry and quarantine, spray booths with clash-checked bookings

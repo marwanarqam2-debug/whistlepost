@@ -623,3 +623,10 @@ Define liveries and register paint batches with `paintshop livery-add` and `pain
 Book spray booths with `paintshop booth-book`; overlaps, short booths and out-of-service booths are refused.
 Run repaint jobs stage by stage with `paintshop stage-start`/`stage-done`; only lining and signwriting may be skipped, with a reason.
 Complete with `paintshop complete` once QC is done and a sign-off name is given.
+
+## Volunteer bothy
+
+Add rooms and beds with `bothy room-add` and `bothy bed-add`; occupancy is capped at the room fire limit.
+Book with `bothy book`; a bed or person cannot hold overlapping bookings.
+Pay the key deposit with `bothy deposit` before `bothy check-in` issues the key.
+Check out with the key returned, then record cleaning with `bothy clean` before the next arrival.
