@@ -55,6 +55,7 @@ from . import (
     handlers_filming,
     handlers_fire,
     handlers_firstaid,
+    handlers_footplate,
     handlers_ftr,
     handlers_fuel,
     handlers_giftaid,
@@ -204,6 +205,7 @@ _REGISTRARS = (
     handlers_firstaid.register,
     handlers_paintshop.register,
     handlers_bothy.register,
+    handlers_footplate.register,
 )
 
 
