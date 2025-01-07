@@ -7122,6 +7122,67 @@ CREATE INDEX idx_bothy_cleanings_room
     ON bothy_cleanings(room_id, cleaned_on);
 """
 
+_MIGRATION_89 = """
+-- Footplate experiences: one participant beside a named instructor
+-- on a named locomotive, deposit-then-balance money, refunds by
+-- notice.  Payments are their own rows so the money trail survives
+-- the session row's running total.
+CREATE TABLE footplate_sessions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('steam_driver', 'steam_fireman', 'diesel_cab')),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    instructor_id INTEGER NOT NULL REFERENCES people(id),
+    station_id INTEGER REFERENCES stations(id),
+    participant_name TEXT NOT NULL,
+    participant_age INTEGER NOT NULL
+        CHECK (participant_age BETWEEN 1 AND 120),
+    session_on TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 1 AND 1440),
+    price_cents INTEGER NOT NULL CHECK (price_cents > 0),
+    paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+    refund_cents INTEGER CHECK (refund_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'confirmed', 'completed', 'cancelled', 'no_show')),
+    briefing_signed INTEGER NOT NULL DEFAULT 0
+        CHECK (briefing_signed IN (0, 1)),
+    trips INTEGER CHECK (trips BETWEEN 1 AND 50),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min),
+    CHECK (end_min - start_min <= 480),
+    CHECK (paid_cents <= price_cents),
+    CHECK (refund_cents IS NULL OR refund_cents <= paid_cents),
+    CHECK (kind <> 'steam_driver' OR participant_age >= 18),
+    CHECK (kind <> 'steam_fireman' OR participant_age >= 16),
+    CHECK (kind <> 'diesel_cab' OR participant_age >= 12),
+    CHECK (status <> 'completed' OR (briefing_signed = 1
+        AND trips IS NOT NULL AND paid_cents = price_cents)),
+    CHECK (status <> 'cancelled' OR (refund_cents IS NOT NULL
+        AND cancel_reason <> '')),
+    CHECK (status <> 'no_show' OR refund_cents = 0)
+);
+CREATE TABLE footplate_payments (
+    id INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES footplate_sessions(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    method TEXT NOT NULL CHECK (method IN
+        ('cash', 'card', 'transfer', 'voucher')),
+    paid_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_footplate_sessions_day
+    ON footplate_sessions(session_on, start_min);
+CREATE INDEX idx_footplate_sessions_locomotive
+    ON footplate_sessions(locomotive_id, session_on);
+CREATE INDEX idx_footplate_sessions_instructor
+    ON footplate_sessions(instructor_id, session_on);
+CREATE INDEX idx_footplate_payments_session
+    ON footplate_payments(session_id, paid_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7211,6 +7272,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (86, _MIGRATION_86),
     (87, _MIGRATION_87),
     (88, _MIGRATION_88),
+    (89, _MIGRATION_89),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7525,5 +7587,7 @@ TABLES: tuple[str, ...] = (
     "bothy_beds",
     "bothy_bookings",
     "bothy_cleanings",
+    "footplate_sessions",
+    "footplate_payments",
     "audit_log",
 )
