@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.93.0 - 2026-12-25
+
+- Footplate experiences: steam driving/firing and diesel cab rides beside a named instructor on a named locomotive, with fitness and competency checked at booking, reschedule and completion
+- Staged money: quarter-price deposit to confirm, full payment to complete, refunds by notice period; overlap and minimum-age rules enforced
+
 ## 0.92.0 - 2026-12-25
 
 - Volunteer bothy: rooms with fire-limit occupancy, beds and bookings tied optionally to volunteer shifts

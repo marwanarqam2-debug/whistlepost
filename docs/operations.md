@@ -630,3 +630,9 @@ Add rooms and beds with `bothy room-add` and `bothy bed-add`; occupancy is cappe
 Book with `bothy book`; a bed or person cannot hold overlapping bookings.
 Pay the key deposit with `bothy deposit` before `bothy check-in` issues the key.
 Check out with the key returned, then record cleaning with `bothy clean` before the next arrival.
+
+## Footplate experiences
+
+Book with `footplate book`, take staged payments with `footplate pay`, then `confirm`, `reschedule`, `cancel` (refund by notice), `complete` or `no-show`.
+The locomotive must be fit and the instructor competent in date on the session day; overlapping sessions for either are refused.
+Use `footplate due` for sessions awaiting deposit or balance and `footplate report` for the money summary.
