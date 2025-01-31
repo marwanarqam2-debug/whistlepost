@@ -7183,6 +7183,83 @@ CREATE INDEX idx_footplate_payments_session
     ON footplate_payments(session_id, paid_on);
 """
 
+_MIGRATION_90 = """
+-- Lineside telegraph/telephone circuits: block bells, telephones and
+-- telegraph pairs between two stations, measured tests with a
+-- derived verdict, and faults that block reliance until restored
+-- by a signalling technician.
+CREATE TABLE wire_circuits (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('block_bell', 'telephone', 'telegraph', 'omnibus', 'data')),
+    station_a_id INTEGER NOT NULL REFERENCES stations(id),
+    station_b_id INTEGER NOT NULL REFERENCES stations(id),
+    pairs INTEGER NOT NULL DEFAULT 1 CHECK (pairs BETWEEN 1 AND 200),
+    spare_pairs INTEGER NOT NULL DEFAULT 0
+        CHECK (spare_pairs BETWEEN 0 AND 200),
+    status TEXT NOT NULL DEFAULT 'in_use' CHECK (status IN
+        ('in_use', 'out_of_use', 'decommissioned')),
+    commissioned_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (station_a_id <> station_b_id),
+    CHECK (spare_pairs <= pairs)
+);
+CREATE TABLE wire_tests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    circuit_id INTEGER NOT NULL REFERENCES wire_circuits(id),
+    tester_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    insulation_mohm INTEGER NOT NULL CHECK (insulation_mohm >= 0),
+    loop_ohms INTEGER NOT NULL CHECK (loop_ohms >= 0),
+    battery_tenths INTEGER NOT NULL DEFAULT 0
+        CHECK (battery_tenths >= 0),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'advisory', 'fail')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (verdict <> 'fail' OR note <> '')
+);
+CREATE TABLE wire_faults (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    circuit_id INTEGER NOT NULL REFERENCES wire_circuits(id),
+    incident_id INTEGER REFERENCES incidents(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('open_circuit', 'earth_fault', 'crossed_pair',
+         'battery_failure', 'instrument_failure', 'storm_damage',
+         'other')),
+    severity TEXT NOT NULL
+        CHECK (severity IN ('minor', 'major', 'safety')),
+    description TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'restored')),
+    restored_on TEXT,
+    restored_by_id INTEGER REFERENCES people(id),
+    restoration_note TEXT NOT NULL DEFAULT '',
+    restoration_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (restoration_cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (due_on >= reported_on),
+    CHECK (status <> 'restored' OR (restored_on IS NOT NULL
+        AND restored_on >= reported_on
+        AND restored_by_id IS NOT NULL
+        AND restoration_note <> '')),
+    CHECK (status <> 'open' OR (restored_on IS NULL
+        AND restored_by_id IS NULL))
+);
+CREATE INDEX idx_wire_circuits_stations
+    ON wire_circuits(station_a_id, station_b_id);
+CREATE INDEX idx_wire_tests_circuit
+    ON wire_tests(circuit_id, on_date);
+CREATE INDEX idx_wire_faults_circuit
+    ON wire_faults(circuit_id, status, due_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7273,6 +7350,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (87, _MIGRATION_87),
     (88, _MIGRATION_88),
     (89, _MIGRATION_89),
+    (90, _MIGRATION_90),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7589,5 +7667,8 @@ TABLES: tuple[str, ...] = (
     "bothy_cleanings",
     "footplate_sessions",
     "footplate_payments",
+    "wire_circuits",
+    "wire_tests",
+    "wire_faults",
     "audit_log",
 )
