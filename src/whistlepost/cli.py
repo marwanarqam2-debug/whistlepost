@@ -96,6 +96,7 @@ from . import (
     handlers_steamings,
     handlers_stock,
     handlers_structures,
+    handlers_telegraph,
     handlers_tenancies,
     handlers_tickets,
     handlers_timetable,
@@ -206,6 +207,7 @@ _REGISTRARS = (
     handlers_paintshop.register,
     handlers_bothy.register,
     handlers_footplate.register,
+    handlers_telegraph.register,
 )
 
 
