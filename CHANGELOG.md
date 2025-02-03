@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.94.0 - 2026-12-25
+
+- Lineside wire circuits: block bells, telephones and telegraph pairs between stations, with measured insulation/loop/battery tests and per-kind derived verdicts
+- A failed test raises a fault with severity-derived due date; reliance is derived from last passing test and open faults, and pair reliance answers whether a working bell or phone links two boxes
+
 ## 0.93.0 - 2026-12-25
 
 - Footplate experiences: steam driving/firing and diesel cab rides beside a named instructor on a named locomotive, with fitness and competency checked at booking, reschedule and completion

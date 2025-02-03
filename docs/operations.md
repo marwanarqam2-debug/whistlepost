@@ -636,3 +636,9 @@ Check out with the key returned, then record cleaning with `bothy clean` before 
 Book with `footplate book`, take staged payments with `footplate pay`, then `confirm`, `reschedule`, `cancel` (refund by notice), `complete` or `no-show`.
 The locomotive must be fit and the instructor competent in date on the session day; overlapping sessions for either are refused.
 Use `footplate due` for sessions awaiting deposit or balance and `footplate report` for the money summary.
+
+## Lineside telegraph and telephone circuits
+
+Register circuits with `telegraph add`, record measured tests with `telegraph test`, report and restore faults with `telegraph fault`/`restore` (signalling technician only).
+Reliance is derived, never flagged: `telegraph reliance` says whether a working circuit of a kind links two stations today.
+Use `telegraph due` for overdue tests and open faults; a circuit with open faults cannot be decommissioned.
