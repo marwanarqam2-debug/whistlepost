@@ -7260,6 +7260,102 @@ CREATE INDEX idx_wire_faults_circuit
     ON wire_faults(circuit_id, status, due_on);
 """
 
+_MIGRATION_91 = """
+-- Drone flights: registered pilots (the drone_pilot competency
+-- joins competencies by the usual rebuild) and requested flights
+-- at a station or on a section, approved only by a station master
+-- who is not the pilot, never against a timetabled train.
+CREATE TABLE competencies_new (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN ('driver', 'fireman', 'guard',
+        'signalman', 'shunter', 'ticket_inspector', 'station_master',
+        'fitter', 'structures_examiner', 'signalling_technician',
+        'drone_pilot')),
+    assessed_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    UNIQUE (person_id, role),
+    CHECK (expires_on > assessed_on)
+);
+INSERT INTO competencies_new SELECT * FROM competencies;
+DROP TABLE competencies;
+ALTER TABLE competencies_new RENAME TO competencies;
+CREATE INDEX idx_competencies_expiry ON competencies(expires_on);
+CREATE TABLE drone_pilots (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL UNIQUE REFERENCES people(id),
+    operator_ref TEXT NOT NULL,
+    commercial INTEGER NOT NULL DEFAULT 0 CHECK (commercial IN (0, 1)),
+    insurance_ref TEXT NOT NULL DEFAULT '',
+    insurance_expires_on TEXT,
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'suspended', 'retired')),
+    registered_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (commercial = 0 OR (insurance_ref <> ''
+        AND insurance_expires_on IS NOT NULL)),
+    CHECK (insurance_expires_on IS NULL
+        OR insurance_expires_on >= registered_on)
+);
+CREATE TABLE drone_flights (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    pilot_id INTEGER NOT NULL REFERENCES drone_pilots(id),
+    purpose TEXT NOT NULL
+        CHECK (purpose IN ('filming', 'inspection', 'survey')),
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    flight_date TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 0 AND 1439),
+    max_altitude_m INTEGER NOT NULL
+        CHECK (max_altitude_m BETWEEN 1 AND 120),
+    min_distance_m INTEGER NOT NULL
+        CHECK (min_distance_m BETWEEN 0 AND 1000),
+    over_neighbouring_land INTEGER NOT NULL DEFAULT 0
+        CHECK (over_neighbouring_land IN (0, 1)),
+    landowner_consent INTEGER NOT NULL DEFAULT 0
+        CHECK (landowner_consent IN (0, 1)),
+    consent_ref TEXT NOT NULL DEFAULT '',
+    fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (fee_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'requested' CHECK (status IN
+        ('requested', 'approved', 'rejected', 'flown', 'cancelled')),
+    approver_id INTEGER REFERENCES people(id),
+    decided_on TEXT,
+    decision_note TEXT NOT NULL DEFAULT '',
+    flown_on TEXT,
+    outcome_note TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    incident_id INTEGER REFERENCES incidents(id),
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NULL) <> (section_id IS NULL)),
+    CHECK (end_min > start_min),
+    CHECK (start_min >= 360 AND end_min <= 1260),
+    CHECK (over_neighbouring_land = 0
+        OR (landowner_consent = 1 AND consent_ref <> '')),
+    CHECK (purpose <> 'inspection' OR max_altitude_m <= 60),
+    CHECK (purpose <> 'filming' OR min_distance_m >= 30),
+    CHECK (purpose <> 'survey' OR min_distance_m >= 15),
+    CHECK (purpose <> 'inspection' OR min_distance_m >= 5),
+    CHECK (status NOT IN ('approved', 'rejected', 'flown')
+        OR (approver_id IS NOT NULL AND decided_on IS NOT NULL)),
+    CHECK (status <> 'rejected' OR decision_note <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK ((status = 'flown') = (flown_on IS NOT NULL)),
+    CHECK (status <> 'flown' OR outcome_note <> ''),
+    CHECK (flown_on IS NULL OR flown_on >= flight_date)
+);
+CREATE INDEX idx_drone_pilots_status
+    ON drone_pilots(status, insurance_expires_on);
+CREATE INDEX idx_drone_flights_pilot
+    ON drone_flights(pilot_id, flight_date, start_min);
+CREATE INDEX idx_drone_flights_date
+    ON drone_flights(flight_date, status);
+CREATE INDEX idx_drone_flights_place
+    ON drone_flights(station_id, section_id, flight_date);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7351,6 +7447,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (88, _MIGRATION_88),
     (89, _MIGRATION_89),
     (90, _MIGRATION_90),
+    (91, _MIGRATION_91),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7670,5 +7767,7 @@ TABLES: tuple[str, ...] = (
     "wire_circuits",
     "wire_tests",
     "wire_faults",
+    "drone_pilots",
+    "drone_flights",
     "audit_log",
 )
