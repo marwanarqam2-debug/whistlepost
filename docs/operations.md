@@ -642,3 +642,9 @@ Use `footplate due` for sessions awaiting deposit or balance and `footplate repo
 Register circuits with `telegraph add`, record measured tests with `telegraph test`, report and restore faults with `telegraph fault`/`restore` (signalling technician only).
 Reliance is derived, never flagged: `telegraph reliance` says whether a working circuit of a kind links two stations today.
 Use `telegraph due` for overdue tests and open faults; a circuit with open faults cannot be decommissioned.
+
+## Drone flights
+
+Register pilots with `drones pilot-add`, renew cover with `drones insurance`, then `request`, `approve`/`reject`, `cancel`, `complete` and `link-incident` for flights that went wrong.
+A flight overlapping a live service over the same station or section is refused, as are overlapping flights for one pilot or at one location.
+Use `drones due` for expiring insurance/competency and stale requests, and `drones report` for totals by status and purpose.

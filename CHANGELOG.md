@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.95.0 - 2026-12-25
+
+- Drone flights: registered pilots holding in-date drone_pilot competency, commercial insurance covering the flight date, and purpose envelopes for filming/inspection/survey altitude, distance and duration
+- Flights are refused over live timetabled services (with buffer) at request and again at approval; neighbouring land needs recorded consent; approval only by a station master who is not the pilot
+
 ## 0.94.0 - 2026-12-25
 
 - Lineside wire circuits: block bells, telephones and telegraph pairs between stations, with measured insulation/loop/battery tests and per-kind derived verdicts
