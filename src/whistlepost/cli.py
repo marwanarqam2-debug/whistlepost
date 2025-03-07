@@ -43,6 +43,7 @@ from . import (
     handlers_disruption,
     handlers_documents,
     handlers_drainage,
+    handlers_drones,
     handlers_earthworks,
     handlers_ecology,
     handlers_education,
@@ -208,6 +209,7 @@ _REGISTRARS = (
     handlers_bothy.register,
     handlers_footplate.register,
     handlers_telegraph.register,
+    handlers_drones.register,
 )
 
 
