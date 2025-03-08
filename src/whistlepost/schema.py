@@ -7356,6 +7356,85 @@ CREATE INDEX idx_drone_flights_place
     ON drone_flights(station_id, section_id, flight_date);
 """
 
+_MIGRATION_92 = """
+-- Guided tours: one scheduled departure led by a named guide from a
+-- meeting station, sold by the head to party bookings.  Bookings
+-- carry the staged money (quarter deposit, balance before the tour,
+-- refunds by notice; full refunds when the railway cancels) and
+-- payments are their own rows so the money trail survives each
+-- booking row's running total.
+CREATE TABLE guided_tours (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('shed_tour', 'signal_box', 'yard_walk')),
+    guide_id INTEGER NOT NULL REFERENCES people(id),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    tour_on TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 1 AND 1440),
+    capacity INTEGER NOT NULL CHECK (capacity BETWEEN 1 AND 15),
+    price_per_head_cents INTEGER NOT NULL
+        CHECK (price_per_head_cents > 0),
+    attended_heads INTEGER CHECK (attended_heads >= 0),
+    status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN
+        ('scheduled', 'confirmed', 'completed', 'cancelled')),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min),
+    CHECK (end_min - start_min <= 240),
+    CHECK (kind <> 'shed_tour' OR capacity <= 12),
+    CHECK (kind <> 'signal_box' OR capacity <= 6),
+    CHECK (kind <> 'yard_walk' OR (capacity <= 15
+        AND section_id IS NOT NULL)),
+    CHECK (attended_heads IS NULL OR attended_heads <= capacity),
+    CHECK (status <> 'completed' OR attended_heads IS NOT NULL),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE tour_bookings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    tour_id INTEGER NOT NULL REFERENCES guided_tours(id),
+    lead_name TEXT NOT NULL,
+    party_size INTEGER NOT NULL CHECK (party_size BETWEEN 1 AND 100),
+    youngest_age INTEGER NOT NULL
+        CHECK (youngest_age BETWEEN 1 AND 120),
+    price_cents INTEGER NOT NULL CHECK (price_cents > 0),
+    paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+    refund_cents INTEGER CHECK (refund_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'confirmed', 'attended', 'cancelled', 'no_show')),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (paid_cents <= price_cents),
+    CHECK (refund_cents IS NULL OR refund_cents <= paid_cents),
+    CHECK (status <> 'attended' OR paid_cents = price_cents),
+    CHECK (status <> 'cancelled' OR (refund_cents IS NOT NULL
+        AND cancel_reason <> '')),
+    CHECK (status <> 'no_show' OR refund_cents = 0)
+);
+CREATE TABLE tour_payments (
+    id INTEGER PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES tour_bookings(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    method TEXT NOT NULL CHECK (method IN
+        ('cash', 'card', 'transfer', 'voucher')),
+    paid_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_guided_tours_day
+    ON guided_tours(tour_on, start_min);
+CREATE INDEX idx_guided_tours_guide
+    ON guided_tours(guide_id, tour_on);
+CREATE INDEX idx_guided_tours_station
+    ON guided_tours(station_id, tour_on);
+CREATE INDEX idx_tour_bookings_tour
+    ON tour_bookings(tour_id, status);
+CREATE INDEX idx_tour_payments_booking
+    ON tour_payments(booking_id, paid_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7448,6 +7527,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (89, _MIGRATION_89),
     (90, _MIGRATION_90),
     (91, _MIGRATION_91),
+    (92, _MIGRATION_92),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7769,5 +7849,8 @@ TABLES: tuple[str, ...] = (
     "wire_faults",
     "drone_pilots",
     "drone_flights",
+    "guided_tours",
+    "tour_bookings",
+    "tour_payments",
     "audit_log",
 )
