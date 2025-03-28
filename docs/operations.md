@@ -648,3 +648,9 @@ Use `telegraph due` for overdue tests and open faults; a circuit with open fault
 Register pilots with `drones pilot-add`, renew cover with `drones insurance`, then `request`, `approve`/`reject`, `cancel`, `complete` and `link-incident` for flights that went wrong.
 A flight overlapping a live service over the same station or section is refused, as are overlapping flights for one pilot or at one location.
 Use `drones due` for expiring insurance/competency and stale requests, and `drones report` for totals by status and purpose.
+
+## Guided tours
+
+Schedule with `tour add`, take party bookings with `tour book` and staged payments with `tour pay`, then `confirm`, `cancel` or `no-show` per booking.
+Confirm the departure with `tour confirm-tour` once the minimum group is confirmed; `tour complete` records attended heads.
+Use `tour due` for outstanding deposits, balances and tours below minimum group, and `tour report` for heads and money totals.

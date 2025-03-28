@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.96.0 - 2026-12-25
+
+- Guided tours: shed tours, signal-box visits and yard walks led by a guide holding the kind's competency in date, with capacity caps, minimum ages and minimum group sizes
+- Party bookings at per-head prices with quarter-price deposits, refund by notice, possession checks on yard sections, and completion only when confirmed bookings are paid in full
+
 ## 0.95.0 - 2026-12-25
 
 - Drone flights: registered pilots holding in-date drone_pilot competency, commercial insurance covering the flight date, and purpose envelopes for filming/inspection/survey altitude, distance and duration
