@@ -7435,6 +7435,118 @@ CREATE INDEX idx_tour_payments_booking
     ON tour_payments(booking_id, paid_on);
 """
 
+_MIGRATION_93 = """
+-- Period uniform: one catalogue row per kind and size with its
+-- replacement cost, deposit and laundry terms; issues to named
+-- people against that deposit; payments as their own rows so the
+-- money trail survives each issue's running totals; and laundry
+-- bundles, because a returned garment is not reissued off the
+-- counter.  Shelf availability is derived (stock less issued,
+-- in laundry and written off), never stored.
+CREATE TABLE uniform_garments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('jacket', 'trousers', 'skirt', 'waistcoat', 'cap', 'tie',
+         'blouse', 'overcoat', 'footplate_coat', 'signal_box_coat')),
+    size TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    grade TEXT NOT NULL DEFAULT 'good'
+        CHECK (grade IN ('new', 'good', 'worn')),
+    replacement_cost_cents INTEGER NOT NULL
+        CHECK (replacement_cost_cents > 0),
+    deposit_cents INTEGER NOT NULL CHECK (deposit_cents >= 0),
+    cleaning_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cleaning_cost_cents >= 0),
+    cleaning_days INTEGER NOT NULL DEFAULT 3
+        CHECK (cleaning_days BETWEEN 0 AND 60),
+    stock_qty INTEGER NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
+    written_off_qty INTEGER NOT NULL DEFAULT 0
+        CHECK (written_off_qty >= 0),
+    reorder_level INTEGER NOT NULL DEFAULT 1 CHECK (reorder_level >= 0),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK (deposit_cents <= replacement_cost_cents),
+    CHECK (written_off_qty <= stock_qty)
+);
+CREATE UNIQUE INDEX idx_uniform_garments_kind_size
+    ON uniform_garments(kind, size) WHERE status = 'active';
+CREATE TABLE uniform_issues (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    garment_id INTEGER NOT NULL REFERENCES uniform_garments(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    issued_on TEXT NOT NULL,
+    due_back_on TEXT NOT NULL,
+    returned_on TEXT,
+    condition_out TEXT NOT NULL
+        CHECK (condition_out IN ('new', 'good', 'worn')),
+    condition_in TEXT
+        CHECK (condition_in IN ('good', 'worn', 'damaged', 'lost')),
+    deposit_due_cents INTEGER NOT NULL CHECK (deposit_due_cents >= 0),
+    deposit_paid_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (deposit_paid_cents >= 0),
+    charge_cents INTEGER NOT NULL DEFAULT 0 CHECK (charge_cents >= 0),
+    charge_paid_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (charge_paid_cents >= 0),
+    refund_cents INTEGER CHECK (refund_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'issued' CHECK (status IN
+        ('issued', 'returned', 'exchanged', 'lost')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (due_back_on > issued_on),
+    CHECK (deposit_paid_cents <= deposit_due_cents),
+    CHECK (returned_on IS NULL OR returned_on >= issued_on),
+    CHECK ((status = 'issued' AND returned_on IS NULL
+            AND condition_in IS NULL AND refund_cents IS NULL)
+        OR (status <> 'issued' AND returned_on IS NOT NULL
+            AND condition_in IS NOT NULL AND refund_cents IS NOT NULL)),
+    CHECK (status <> 'lost' OR condition_in = 'lost'),
+    CHECK (status = 'lost' OR condition_in IS NULL
+        OR condition_in <> 'lost'),
+    CHECK (condition_in IS NULL OR condition_in NOT IN ('good', 'worn')
+        OR charge_cents = 0)
+);
+CREATE TABLE uniform_payments (
+    id INTEGER PRIMARY KEY,
+    issue_id INTEGER NOT NULL REFERENCES uniform_issues(id),
+    kind TEXT NOT NULL CHECK (kind IN ('deposit', 'charge')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    method TEXT NOT NULL CHECK (method IN
+        ('cash', 'card', 'transfer', 'voucher')),
+    paid_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE uniform_laundry (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    garment_id INTEGER NOT NULL REFERENCES uniform_garments(id),
+    issue_id INTEGER REFERENCES uniform_issues(id),
+    sent_on TEXT NOT NULL,
+    ready_on TEXT NOT NULL,
+    collected_on TEXT,
+    cost_cents INTEGER NOT NULL CHECK (cost_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'in_laundry'
+        CHECK (status IN ('in_laundry', 'collected')),
+    created_at TEXT NOT NULL,
+    CHECK (ready_on >= sent_on),
+    CHECK ((status = 'in_laundry' AND collected_on IS NULL)
+        OR (status = 'collected' AND collected_on IS NOT NULL
+            AND collected_on >= ready_on))
+);
+CREATE INDEX idx_uniform_issues_garment
+    ON uniform_issues(garment_id, status);
+CREATE INDEX idx_uniform_issues_person
+    ON uniform_issues(person_id, status);
+CREATE INDEX idx_uniform_payments_issue
+    ON uniform_payments(issue_id, paid_on);
+CREATE INDEX idx_uniform_laundry_garment
+    ON uniform_laundry(garment_id, status);
+CREATE INDEX idx_uniform_laundry_ready
+    ON uniform_laundry(status, ready_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7528,6 +7640,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (90, _MIGRATION_90),
     (91, _MIGRATION_91),
     (92, _MIGRATION_92),
+    (93, _MIGRATION_93),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7852,5 +7965,9 @@ TABLES: tuple[str, ...] = (
     "guided_tours",
     "tour_bookings",
     "tour_payments",
+    "uniform_garments",
+    "uniform_issues",
+    "uniform_payments",
+    "uniform_laundry",
     "audit_log",
 )
