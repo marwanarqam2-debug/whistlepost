@@ -654,3 +654,10 @@ Use `drones due` for expiring insurance/competency and stale requests, and `dron
 Schedule with `tour add`, take party bookings with `tour book` and staged payments with `tour pay`, then `confirm`, `cancel` or `no-show` per booking.
 Confirm the departure with `tour confirm-tour` once the minimum group is confirmed; `tour complete` records attended heads.
 Use `tour due` for outstanding deposits, balances and tours below minimum group, and `tour report` for heads and money totals.
+
+## Uniforms
+
+Uniform garments are catalogued by kind and size with stock, replacement cost, deposit and cleaning turnaround; available stock is derived from issued, laundry and written-off counts.
+An issue needs an active person holding an in-date competency for the garment's roles, one open garment per kind, and no unpaid charge outstanding. Deposits default to half the replacement cost and may be paid in instalments.
+Returns in good or worn condition carry no charge; damaged defaults to half replacement and lost to full replacement, explicit charges capped at replacement cost. The deposit refund is net of charges and any excess stays owing.
+Returned garments go through laundry and cannot be collected before their ready date; a size exchange carries the deposit across. Write-offs need a reason and cannot exceed shelf stock; a garment cannot retire while pieces are out or in laundry.
