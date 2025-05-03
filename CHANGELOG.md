@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.97.0 - 2026-12-25
+
+- Period uniforms: garment catalogue by kind and size with stock, replacement and cleaning costs
+- Issues checked against in-date role competencies, one open garment per kind, deposits paid in instalments
+- Returns with damage/loss charges capped at replacement cost, deposit refunds net of charges, laundry cycle before reissue
+- Size exchange carrying the deposit, write-offs, retire guards, due list and deposits/charges report
+
 ## 0.96.0 - 2026-12-25
 
 - Guided tours: shed tours, signal-box visits and yard walks led by a guide holding the kind's competency in date, with capacity caps, minimum ages and minimum group sizes
