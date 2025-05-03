@@ -7547,6 +7547,113 @@ CREATE INDEX idx_uniform_laundry_ready
     ON uniform_laundry(status, ready_on);
 """
 
+_MIGRATION_94 = """
+-- Lineside patrols: a route is a stretch of one section between
+-- two chainages on a stated side, walked at a stated frequency
+-- from an anchor date that generates the due dates.  A patrol is
+-- one scheduled walk by a named person; completion records the
+-- chainage actually covered, so a partial walk is honest in the
+-- book and never meets the due date.  Findings sit at a covered
+-- chainage and raise a follow-up action whose due date the
+-- severity sets; the action closes only with an evidence note.
+CREATE TABLE patrol_routes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    from_chainage_m INTEGER NOT NULL CHECK (from_chainage_m >= 0),
+    to_chainage_m INTEGER NOT NULL CHECK (to_chainage_m >= 0),
+    side TEXT NOT NULL DEFAULT 'both'
+        CHECK (side IN ('up', 'down', 'both')),
+    frequency TEXT NOT NULL CHECK (frequency IN
+        ('daily', 'weekly', 'fortnightly', 'monthly')),
+    anchor_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN
+        ('active', 'suspended', 'retired')),
+    created_at TEXT NOT NULL,
+    CHECK (to_chainage_m - from_chainage_m >= 100)
+);
+CREATE TABLE patrols (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    route_id INTEGER NOT NULL REFERENCES patrol_routes(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    patrol_on TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 1 AND 1440),
+    actual_start_min INTEGER
+        CHECK (actual_start_min BETWEEN 0 AND 1439),
+    actual_end_min INTEGER CHECK (actual_end_min BETWEEN 1 AND 1440),
+    covered_from_m INTEGER CHECK (covered_from_m >= 0),
+    covered_to_m INTEGER CHECK (covered_to_m >= 0),
+    weather TEXT CHECK (weather IN
+        ('clear', 'rain', 'fog', 'wind', 'snow', 'storm')),
+    status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN
+        ('scheduled', 'completed', 'partial', 'missed', 'cancelled')),
+    reschedules INTEGER NOT NULL DEFAULT 0
+        CHECK (reschedules BETWEEN 0 AND 3),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min),
+    CHECK (end_min - start_min <= 480),
+    CHECK (actual_start_min IS NULL OR actual_end_min IS NOT NULL),
+    CHECK (actual_end_min IS NULL OR actual_end_min > actual_start_min),
+    CHECK (covered_from_m IS NULL OR covered_to_m > covered_from_m),
+    CHECK (status NOT IN ('completed', 'partial')
+        OR (actual_start_min IS NOT NULL AND covered_from_m IS NOT NULL
+            AND weather IS NOT NULL AND weather <> 'storm')),
+    CHECK (status <> 'partial' OR notes <> ''),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE patrol_findings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    patrol_id INTEGER NOT NULL REFERENCES patrols(id),
+    station_id INTEGER REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('fence_breach', 'trespass', 'vegetation', 'litter',
+         'structure_damage', 'drainage_blocked', 'sign_damage',
+         'none')),
+    severity TEXT CHECK (severity IN ('minor', 'major', 'critical')),
+    chainage_m INTEGER NOT NULL CHECK (chainage_m >= 0),
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'none') = (severity IS NULL)),
+    CHECK (kind NOT IN ('fence_breach', 'structure_damage')
+        OR severity IN ('major', 'critical')),
+    CHECK (kind = 'none' OR description <> ''),
+    UNIQUE (patrol_id, kind, chainage_m)
+);
+CREATE TABLE patrol_actions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    finding_id INTEGER NOT NULL UNIQUE REFERENCES patrol_findings(id),
+    owner_id INTEGER REFERENCES people(id),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'closed')),
+    closed_on TEXT,
+    evidence TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'closed'
+        OR (closed_on IS NOT NULL AND evidence <> '')),
+    CHECK (status <> 'open' OR closed_on IS NULL)
+);
+CREATE INDEX idx_patrol_routes_section
+    ON patrol_routes(section_id, status);
+CREATE INDEX idx_patrols_route_day
+    ON patrols(route_id, patrol_on);
+CREATE INDEX idx_patrols_person_day
+    ON patrols(person_id, patrol_on);
+CREATE INDEX idx_patrols_day_status
+    ON patrols(patrol_on, status);
+CREATE INDEX idx_patrol_findings_patrol
+    ON patrol_findings(patrol_id, chainage_m);
+CREATE INDEX idx_patrol_actions_due
+    ON patrol_actions(status, due_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7641,6 +7748,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (91, _MIGRATION_91),
     (92, _MIGRATION_92),
     (93, _MIGRATION_93),
+    (94, _MIGRATION_94),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -7969,5 +8077,9 @@ TABLES: tuple[str, ...] = (
     "uniform_issues",
     "uniform_payments",
     "uniform_laundry",
+    "patrol_routes",
+    "patrols",
+    "patrol_findings",
+    "patrol_actions",
     "audit_log",
 )
