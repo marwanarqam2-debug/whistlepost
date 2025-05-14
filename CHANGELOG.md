@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.98.0 - 2026-12-25
+
+- Lineside patrols: routes over section chainage with daily to monthly due-date series and grace
+- Walkers need an in-date competency, no person or possession clashes, plan schedules a range all-or-nothing
+- Completion by covered distance and pace, partial and missed rules, severe-weather cancellation
+- Findings raise severity-timed follow-up actions with evidence closure, due list and compliance report
+
 ## 0.97.0 - 2026-12-25
 
 - Period uniforms: garment catalogue by kind and size with stock, replacement and cleaning costs
