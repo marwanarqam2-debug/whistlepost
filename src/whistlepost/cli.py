@@ -109,6 +109,7 @@ from . import (
     handlers_turntables,
     handlers_uniforms,
     handlers_vegetation,
+    handlers_visitors,
     handlers_vouchers,
     handlers_waste,
     handlers_water,
@@ -216,6 +217,7 @@ _REGISTRARS = (
     handlers_tours.register,
     handlers_uniforms.register,
     handlers_patrols.register,
+    handlers_visitors.register,
 )
 
 
