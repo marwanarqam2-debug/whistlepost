@@ -661,3 +661,10 @@ Uniform garments are catalogued by kind and size with stock, replacement cost, d
 An issue needs an active person holding an in-date competency for the garment's roles, one open garment per kind, and no unpaid charge outstanding. Deposits default to half the replacement cost and may be paid in instalments.
 Returns in good or worn condition carry no charge; damaged defaults to half replacement and lost to full replacement, explicit charges capped at replacement cost. The deposit refund is net of charges and any excess stays owing.
 Returned garments go through laundry and cannot be collected before their ready date; a size exchange carries the deposit across. Write-offs need a reason and cannot exceed shelf stock; a garment cannot retire while pieces are out or in laundry.
+
+## Lineside patrols
+
+A patrol route covers a chainage stretch of one section on one side; live routes may not overlap the same ground. Frequency and anchor generate due dates with a grace window by frequency.
+The walker must hold an in-date patrol competency on the day, rechecked on assignment, rescheduling and completion; patrols clash with neither the walker's other patrols nor engineering possessions of the section.
+Completion needs at least 95 percent of the route covered at an inspecting pace; a partial walk of half or more is recorded with notes and the route stays due, and a missed patrol may be rescheduled within limits.
+Findings must lie within the covered stretch and each raises a follow-up action due by severity; closure needs an evidence note. The compliance report compares generated due dates with completed and partial walks per route and section.
