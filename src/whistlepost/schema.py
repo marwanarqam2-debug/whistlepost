@@ -7654,6 +7654,198 @@ CREATE INDEX idx_patrol_actions_due
     ON patrol_actions(status, due_on);
 """
 
+_MIGRATION_95 = """
+-- Visiting locomotives: engines hired in from other railways and
+-- owners for galas and events.  A visitor is not home stock, so its
+-- identity, papers and insurance live on the agreement itself; the
+-- movement bookings, per-section route clearances, running days,
+-- damage reports and deposit instalments hang off it as their own
+-- rows so the money and safety trail survives the agreement row.
+CREATE TABLE visiting_locomotives (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    owner_name TEXT NOT NULL,
+    owner_contact TEXT NOT NULL DEFAULT '',
+    home_railway TEXT NOT NULL DEFAULT '',
+    loco_number TEXT NOT NULL,
+    loco_name TEXT,
+    loco_class TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL CHECK (kind IN ('steam', 'diesel')),
+    wheel_arrangement TEXT NOT NULL DEFAULT '',
+    weight_kg INTEGER NOT NULL CHECK (weight_kg BETWEEN 1000 AND 300000),
+    axle_count INTEGER NOT NULL CHECK (axle_count BETWEEN 2 AND 12),
+    length_m INTEGER NOT NULL CHECK (length_m BETWEEN 3 AND 40),
+    max_speed_kmh INTEGER NOT NULL CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    boiler_cert_expires TEXT,
+    exam_due TEXT NOT NULL,
+    arrival_on TEXT NOT NULL,
+    departure_on TEXT NOT NULL,
+    arrived_on TEXT,
+    departed_on TEXT,
+    transport_mode TEXT NOT NULL CHECK (transport_mode IN
+        ('own_power', 'low_loader', 'rail_freight')),
+    daily_hire_fee_cents INTEGER NOT NULL
+        CHECK (daily_hire_fee_cents > 0),
+    planned_running_days INTEGER NOT NULL
+        CHECK (planned_running_days >= 1),
+    min_running_days INTEGER NOT NULL CHECK (min_running_days >= 0),
+    coal_rate_cents_per_kg INTEGER NOT NULL
+        CHECK (coal_rate_cents_per_kg >= 0),
+    water_rate_cents_per_kl INTEGER NOT NULL
+        CHECK (water_rate_cents_per_kl >= 0),
+    deposit_cents INTEGER NOT NULL CHECK (deposit_cents >= 0),
+    paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+    insurer TEXT NOT NULL DEFAULT '',
+    policy_ref TEXT NOT NULL DEFAULT '',
+    cover_value_cents INTEGER CHECK (cover_value_cents > 0),
+    insurance_starts_on TEXT,
+    insurance_expires_on TEXT,
+    gauged_on TEXT,
+    gauging_result TEXT CHECK (gauging_result IN ('passed', 'failed')),
+    gauged_by_id INTEGER REFERENCES people(id),
+    pilot_id INTEGER REFERENCES people(id),
+    pilot_role TEXT CHECK (pilot_role IN ('driver', 'fireman')),
+    status TEXT NOT NULL DEFAULT 'agreed' CHECK (status IN
+        ('agreed', 'on_site', 'departed', 'settled', 'cancelled')),
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    cancellation_fee_cents INTEGER CHECK (cancellation_fee_cents >= 0),
+    refund_due_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_due_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK (departure_on >= arrival_on),
+    CHECK (planned_running_days
+        <= julianday(departure_on) - julianday(arrival_on) + 1),
+    CHECK (min_running_days <= planned_running_days),
+    CHECK (kind <> 'steam' OR boiler_cert_expires IS NOT NULL),
+    CHECK (kind <> 'diesel' OR boiler_cert_expires IS NULL),
+    CHECK (arrived_on IS NULL OR arrived_on <= departure_on),
+    CHECK (departed_on IS NULL
+        OR (arrived_on IS NOT NULL AND departed_on >= arrived_on)),
+    CHECK (status <> 'on_site' OR arrived_on IS NOT NULL),
+    CHECK (status NOT IN ('departed', 'settled')
+        OR departed_on IS NOT NULL),
+    CHECK (status <> 'cancelled' OR (cancelled_on IS NOT NULL
+        AND cancel_reason <> ''
+        AND cancellation_fee_cents IS NOT NULL)),
+    CHECK ((insurer = '' AND policy_ref = ''
+            AND cover_value_cents IS NULL
+            AND insurance_starts_on IS NULL
+            AND insurance_expires_on IS NULL)
+        OR (insurer <> '' AND policy_ref <> ''
+            AND cover_value_cents IS NOT NULL
+            AND insurance_starts_on IS NOT NULL
+            AND insurance_expires_on IS NOT NULL
+            AND insurance_expires_on >= insurance_starts_on)),
+    CHECK ((gauged_on IS NULL AND gauging_result IS NULL
+            AND gauged_by_id IS NULL)
+        OR (gauged_on IS NOT NULL AND gauging_result IS NOT NULL
+            AND gauged_by_id IS NOT NULL)),
+    CHECK ((pilot_id IS NULL AND pilot_role IS NULL)
+        OR (pilot_id IS NOT NULL AND pilot_role IS NOT NULL))
+);
+CREATE TABLE visiting_movements (
+    id INTEGER PRIMARY KEY,
+    visit_id INTEGER NOT NULL REFERENCES visiting_locomotives(id),
+    direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
+    mode TEXT NOT NULL CHECK (mode IN
+        ('own_power', 'low_loader', 'rail_freight')),
+    movement_on TEXT NOT NULL,
+    carrier TEXT NOT NULL DEFAULT '',
+    reference TEXT NOT NULL DEFAULT '',
+    capacity_kg INTEGER CHECK (capacity_kg > 0),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'completed', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (mode <> 'low_loader'
+        OR (carrier <> '' AND capacity_kg IS NOT NULL)),
+    CHECK (mode <> 'rail_freight' OR reference <> '')
+);
+CREATE TABLE visiting_clearances (
+    id INTEGER PRIMARY KEY,
+    visit_id INTEGER NOT NULL REFERENCES visiting_locomotives(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    section_axle_limit_kg INTEGER NOT NULL
+        CHECK (section_axle_limit_kg > 0),
+    gauging TEXT NOT NULL CHECK (gauging IN
+        ('passed', 'restricted', 'failed')),
+    speed_cap_kmh INTEGER CHECK (speed_cap_kmh BETWEEN 5 AND 160),
+    assessed_by_id INTEGER NOT NULL REFERENCES people(id),
+    assessed_on TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (gauging <> 'restricted' OR speed_cap_kmh IS NOT NULL),
+    UNIQUE (visit_id, section_id)
+);
+CREATE TABLE visiting_running_days (
+    id INTEGER PRIMARY KEY,
+    visit_id INTEGER NOT NULL REFERENCES visiting_locomotives(id),
+    run_on TEXT NOT NULL,
+    pilot_id INTEGER REFERENCES people(id),
+    coal_kg INTEGER NOT NULL DEFAULT 0 CHECK (coal_kg >= 0),
+    water_litres INTEGER NOT NULL DEFAULT 0 CHECK (water_litres >= 0),
+    hire_fee_cents INTEGER NOT NULL CHECK (hire_fee_cents > 0),
+    coal_cents INTEGER NOT NULL DEFAULT 0 CHECK (coal_cents >= 0),
+    water_cents INTEGER NOT NULL DEFAULT 0 CHECK (water_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (visit_id, run_on)
+);
+CREATE TABLE visiting_damage (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    visit_id INTEGER NOT NULL REFERENCES visiting_locomotives(id),
+    occurred_on TEXT NOT NULL,
+    description TEXT NOT NULL,
+    liability TEXT NOT NULL CHECK (liability IN
+        ('railway', 'owner', 'shared')),
+    railway_share_percent INTEGER NOT NULL
+        CHECK (railway_share_percent BETWEEN 0 AND 100),
+    estimated_cost_cents INTEGER NOT NULL
+        CHECK (estimated_cost_cents > 0),
+    actual_cost_cents INTEGER CHECK (actual_cost_cents >= 0),
+    owner_notified_on TEXT,
+    resolved_on TEXT,
+    status TEXT NOT NULL DEFAULT 'reported' CHECK (status IN
+        ('reported', 'notified', 'resolved')),
+    created_at TEXT NOT NULL,
+    CHECK (liability <> 'railway' OR railway_share_percent = 100),
+    CHECK (liability <> 'owner' OR railway_share_percent = 0),
+    CHECK (liability <> 'shared'
+        OR railway_share_percent BETWEEN 1 AND 99),
+    CHECK (status = 'reported' OR owner_notified_on IS NOT NULL),
+    CHECK (status <> 'resolved' OR (resolved_on IS NOT NULL
+        AND actual_cost_cents IS NOT NULL))
+);
+CREATE TABLE visiting_payments (
+    id INTEGER PRIMARY KEY,
+    visit_id INTEGER NOT NULL REFERENCES visiting_locomotives(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    method TEXT NOT NULL CHECK (method IN
+        ('cash', 'card', 'transfer', 'cheque')),
+    paid_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX idx_visiting_movements_live
+    ON visiting_movements(visit_id, direction)
+    WHERE status <> 'cancelled';
+CREATE INDEX idx_visiting_locomotives_dates
+    ON visiting_locomotives(arrival_on, departure_on, status);
+CREATE INDEX idx_visiting_locomotives_engine
+    ON visiting_locomotives(owner_name, loco_number, status);
+CREATE INDEX idx_visiting_movements_visit
+    ON visiting_movements(visit_id, direction, status);
+CREATE INDEX idx_visiting_clearances_visit
+    ON visiting_clearances(visit_id, section_id);
+CREATE INDEX idx_visiting_running_days_visit
+    ON visiting_running_days(visit_id, run_on);
+CREATE INDEX idx_visiting_damage_visit
+    ON visiting_damage(visit_id, status);
+CREATE INDEX idx_visiting_payments_visit
+    ON visiting_payments(visit_id, paid_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7749,6 +7941,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (92, _MIGRATION_92),
     (93, _MIGRATION_93),
     (94, _MIGRATION_94),
+    (95, _MIGRATION_95),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -8081,5 +8274,11 @@ TABLES: tuple[str, ...] = (
     "patrols",
     "patrol_findings",
     "patrol_actions",
+    "visiting_locomotives",
+    "visiting_movements",
+    "visiting_clearances",
+    "visiting_running_days",
+    "visiting_damage",
+    "visiting_payments",
     "audit_log",
 )
