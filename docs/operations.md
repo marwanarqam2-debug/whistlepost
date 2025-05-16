@@ -668,3 +668,10 @@ A patrol route covers a chainage stretch of one section on one side; live routes
 The walker must hold an in-date patrol competency on the day, rechecked on assignment, rescheduling and completion; patrols clash with neither the walker's other patrols nor engineering possessions of the section.
 Completion needs at least 95 percent of the route covered at an inspecting pace; a partial walk of half or more is recorded with notes and the route stays due, and a missed patrol may be rescheduled within limits.
 Findings must lie within the covered stretch and each raises a follow-up action due by severity; closure needs an evidence note. The compliance report compares generated due dates with completed and partial walks per route and section.
+
+## Visiting locomotives
+
+A visiting locomotive never joins home stock: the agreement records owner, identity, weight, certificates, transport mode, daily fee and planned running days.
+Insurance must span arrival to departure with minimum cover, and the deposit (default a quarter of planned hire) must be paid before arrival; inbound movement must have landed.
+An assessor records each section's axle limit and gauging verdict; permitted sections and speeds derive from axle load, gauging, section limits and steep gradients. First steaming needs overall gauging passed and a home pilot whose competency runs to departure.
+Running days charge the daily fee plus coal and water at agreed rates; damage liability is split by percentage and unnotified damage blocks departure. Cancellation fees tier by notice, extensions recheck insurance and pilot, and settlement needs damage resolved and the balance paid.
