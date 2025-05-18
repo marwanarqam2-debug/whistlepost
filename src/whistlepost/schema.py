@@ -7846,6 +7846,184 @@ CREATE INDEX idx_visiting_payments_visit
     ON visiting_payments(visit_id, paid_on);
 """
 
+_MIGRATION_96 = """
+-- Gala weekends: the railway's big set-piece events.  A gala is not
+-- a timetable service or a visiting-engine agreement; it is the
+-- event that ties them together -- rostered engines (home stock or
+-- a visiting locomotive), an intensive gala timetable of section
+-- slots, rover ticket products sold against a daily capacity, and
+-- the volunteer shifts that staff it.  Each of those hangs off the
+-- gala as its own rows so the readiness, capacity and settlement
+-- trail survives the gala row itself.
+CREATE TABLE galas (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    theme TEXT NOT NULL DEFAULT '',
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN
+        ('draft', 'published', 'running', 'closed', 'cancelled')),
+    published_on TEXT,
+    closed_on TEXT,
+    cancelled_on TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on >= starts_on),
+    CHECK (julianday(ends_on) - julianday(starts_on) <= 13),
+    CHECK (status = 'draft' OR published_on IS NOT NULL
+        OR status = 'cancelled'),
+    CHECK (status <> 'closed' OR closed_on IS NOT NULL),
+    CHECK (status <> 'cancelled' OR (cancelled_on IS NOT NULL
+        AND cancel_reason <> ''))
+);
+CREATE TABLE gala_locomotives (
+    id INTEGER PRIMARY KEY,
+    gala_id INTEGER NOT NULL REFERENCES galas(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    visiting_id INTEGER REFERENCES visiting_locomotives(id),
+    steaming_from TEXT NOT NULL,
+    steaming_to TEXT NOT NULL,
+    hire_fee_cents INTEGER NOT NULL CHECK (hire_fee_cents >= 0),
+    fee_paid_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (fee_paid_cents >= 0),
+    fee_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (fee_status IN
+        ('unpaid', 'paid', 'waived')),
+    fee_settled_on TEXT,
+    waive_reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'rostered' CHECK (status IN
+        ('rostered', 'withdrawn')),
+    withdrawn_on TEXT,
+    withdraw_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (visiting_id IS NULL)),
+    CHECK (steaming_to >= steaming_from),
+    CHECK (fee_paid_cents <= hire_fee_cents),
+    CHECK (fee_status <> 'paid' OR (fee_paid_cents = hire_fee_cents
+        AND fee_settled_on IS NOT NULL)),
+    CHECK (fee_status <> 'waived' OR (waive_reason <> ''
+        AND fee_settled_on IS NOT NULL)),
+    CHECK (fee_status <> 'unpaid' OR fee_settled_on IS NULL),
+    CHECK (status <> 'withdrawn' OR (withdrawn_on IS NOT NULL
+        AND withdraw_reason <> ''))
+);
+CREATE TABLE gala_slots (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    gala_id INTEGER NOT NULL REFERENCES galas(id),
+    gala_loco_id INTEGER NOT NULL REFERENCES gala_locomotives(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    origin_station_id INTEGER REFERENCES stations(id),
+    platform INTEGER CHECK (platform BETWEEN 1 AND 20),
+    slot_on TEXT NOT NULL,
+    depart_min INTEGER NOT NULL CHECK (depart_min BETWEEN 0 AND 1439),
+    arrive_min INTEGER NOT NULL CHECK (arrive_min BETWEEN 1 AND 1440),
+    direction TEXT NOT NULL CHECK (direction IN ('up', 'down')),
+    trailing_kg INTEGER NOT NULL DEFAULT 0 CHECK (trailing_kg >= 0),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (arrive_min > depart_min),
+    CHECK ((origin_station_id IS NULL) = (platform IS NULL))
+);
+CREATE TABLE gala_products (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    gala_id INTEGER NOT NULL REFERENCES galas(id),
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('one_day', 'multi_day', 'family', 'evening')),
+    validity_days INTEGER NOT NULL CHECK (validity_days BETWEEN 1 AND 14),
+    admissions_per_ticket INTEGER NOT NULL DEFAULT 1
+        CHECK (admissions_per_ticket BETWEEN 1 AND 12),
+    price_cents INTEGER NOT NULL CHECK (price_cents > 0),
+    concession_price_cents INTEGER
+        CHECK (concession_price_cents > 0),
+    capacity_per_day INTEGER NOT NULL
+        CHECK (capacity_per_day BETWEEN 1 AND 100000),
+    status TEXT NOT NULL DEFAULT 'on_sale' CHECK (status IN
+        ('on_sale', 'withdrawn')),
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'one_day' OR validity_days = 1),
+    CHECK (kind <> 'evening' OR validity_days = 1),
+    CHECK (kind <> 'multi_day' OR validity_days >= 2),
+    CHECK (concession_price_cents IS NULL
+        OR concession_price_cents < price_cents),
+    CHECK (kind <> 'family' OR concession_price_cents IS NULL)
+);
+CREATE TABLE gala_sales (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    gala_id INTEGER NOT NULL REFERENCES galas(id),
+    product_id INTEGER NOT NULL REFERENCES gala_products(id),
+    buyer_name TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100),
+    concession INTEGER NOT NULL DEFAULT 0 CHECK (concession IN (0, 1)),
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents > 0),
+    total_cents INTEGER NOT NULL CHECK (total_cents > 0),
+    refunded_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refunded_cents >= 0),
+    refund_percent INTEGER CHECK (refund_percent BETWEEN 0 AND 100),
+    sold_on TEXT NOT NULL,
+    refunded_on TEXT,
+    checked_in_on TEXT,
+    wristband_code TEXT UNIQUE,
+    status TEXT NOT NULL DEFAULT 'sold' CHECK (status IN
+        ('sold', 'checked_in', 'refunded')),
+    created_at TEXT NOT NULL,
+    CHECK (valid_to >= valid_from),
+    CHECK (total_cents = quantity * unit_price_cents),
+    CHECK (refunded_cents <= total_cents),
+    CHECK (status <> 'refunded' OR (refunded_on IS NOT NULL
+        AND refund_percent IS NOT NULL)),
+    CHECK (status <> 'checked_in' OR (checked_in_on IS NOT NULL
+        AND wristband_code IS NOT NULL))
+);
+CREATE TABLE gala_shifts (
+    id INTEGER PRIMARY KEY,
+    gala_id INTEGER NOT NULL REFERENCES galas(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    station_id INTEGER REFERENCES stations(id),
+    role TEXT NOT NULL CHECK (role IN
+        ('driver', 'fireman', 'guard', 'signalman', 'shunter',
+         'ticket_inspector', 'station_master', 'platform_staff',
+         'booking_office', 'catering', 'steward')),
+    shift_on TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 1 AND 1440),
+    status TEXT NOT NULL DEFAULT 'rostered' CHECK (status IN
+        ('rostered', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (end_min > start_min),
+    CHECK (end_min - start_min <= 720)
+);
+CREATE UNIQUE INDEX idx_gala_locomotives_home_live
+    ON gala_locomotives(gala_id, locomotive_id)
+    WHERE status = 'rostered' AND locomotive_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_gala_locomotives_visitor_live
+    ON gala_locomotives(gala_id, visiting_id)
+    WHERE status = 'rostered' AND visiting_id IS NOT NULL;
+CREATE INDEX idx_galas_dates ON galas(starts_on, ends_on, status);
+CREATE INDEX idx_gala_locomotives_gala
+    ON gala_locomotives(gala_id, status);
+CREATE INDEX idx_gala_locomotives_home
+    ON gala_locomotives(locomotive_id, steaming_from, steaming_to);
+CREATE INDEX idx_gala_locomotives_visitor
+    ON gala_locomotives(visiting_id, steaming_from, steaming_to);
+CREATE INDEX idx_gala_slots_gala ON gala_slots(gala_id, slot_on, status);
+CREATE INDEX idx_gala_slots_section
+    ON gala_slots(section_id, slot_on, status);
+CREATE INDEX idx_gala_products_gala ON gala_products(gala_id, status);
+CREATE INDEX idx_gala_sales_gala ON gala_sales(gala_id, status);
+CREATE INDEX idx_gala_sales_product
+    ON gala_sales(product_id, valid_from, valid_to, status);
+CREATE INDEX idx_gala_shifts_gala ON gala_shifts(gala_id, shift_on, status);
+CREATE INDEX idx_gala_shifts_person
+    ON gala_shifts(person_id, shift_on, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -7942,6 +8120,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (93, _MIGRATION_93),
     (94, _MIGRATION_94),
     (95, _MIGRATION_95),
+    (96, _MIGRATION_96),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -8280,5 +8459,11 @@ TABLES: tuple[str, ...] = (
     "visiting_running_days",
     "visiting_damage",
     "visiting_payments",
+    "galas",
+    "gala_locomotives",
+    "gala_slots",
+    "gala_products",
+    "gala_sales",
+    "gala_shifts",
     "audit_log",
 )
