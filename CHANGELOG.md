@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.99.0 - 2026-12-25
+
+- Visiting locomotives: hire-in agreements with owner, transport movements, insurance spanning the visit and deposit
+- Route availability assessed per section by axle load and gauging verdict with permitted speeds
+- Arrival and first-steaming gates: papers in date, overall gauging passed, home pilot recorded
+- Running days charged with coal and water, damage liability split, cancellation tiers, extension and settlement
+
 ## 0.98.0 - 2026-12-25
 
 - Lineside patrols: routes over section chainage with daily to monthly due-date series and grace
