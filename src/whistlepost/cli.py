@@ -59,6 +59,7 @@ from . import (
     handlers_footplate,
     handlers_ftr,
     handlers_fuel,
+    handlers_galas,
     handlers_giftaid,
     handlers_grants,
     handlers_groups,
@@ -218,6 +219,7 @@ _REGISTRARS = (
     handlers_uniforms.register,
     handlers_patrols.register,
     handlers_visitors.register,
+    handlers_galas.register,
 )
 
 
