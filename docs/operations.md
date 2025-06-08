@@ -675,3 +675,9 @@ A visiting locomotive never joins home stock: the agreement records owner, ident
 Insurance must span arrival to departure with minimum cover, and the deposit (default a quarter of planned hire) must be paid before arrival; inbound movement must have landed.
 An assessor records each section's axle limit and gauging verdict; permitted sections and speeds derive from axle load, gauging, section limits and steep gradients. First steaming needs overall gauging passed and a home pilot whose competency runs to departure.
 Running days charge the daily fee plus coal and water at agreed rates; damage liability is split by percentage and unnotified damage blocks departure. Cancellation fees tier by notice, extensions recheck insurance and pilot, and settlement needs damage resolved and the balance paid.
+
+## Gala weekends
+
+A gala is planned in draft, published once a locomotive is rostered and a service planned, started only when readiness blockers are clear, and closed after the last day once hire fees are paid or waived.
+Rover sales respect daily admission capacity, refund tiers by notice, and single wristband check-in inside validity.
+Cancelling a gala refunds live sales in full and releases slots, shifts and fees.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 - 2026-12-25
+
+- Gala weekends: draft to published to running to closed with readiness gates
+- Home and visiting locomotives rostered with fitness, insurance and double-rostering checks
+- Gala timetable slots with section, platform and locomotive conflict detection
+- Rover ticket products with daily capacity, refund tiers and wristband check-in
+- Crew shifts with competency, rest and weekly-hours rules; settlement and hire-fee close gate
+
 ## 0.99.0 - 2026-12-25
 
 - Visiting locomotives: hire-in agreements with owner, transport movements, insurance spanning the visit and deposit
