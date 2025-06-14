@@ -8024,6 +8024,254 @@ CREATE INDEX idx_gala_shifts_person
     ON gala_shifts(person_id, shift_on, status);
 """
 
+_MIGRATION_97 = """
+-- Failed-train rescues: a train has failed in a single-line section
+-- and the railway must get a rescue locomotive to it under token or
+-- block authority, look after the passengers aboard, detrain them,
+-- haul the dead train clear and reopen the line.  The rescue row
+-- carries the incident and its lifecycle; authorities, the timeline,
+-- detrainments, welfare checks, onward transport, knock-on
+-- cancellations and settlement costs hang off it as their own rows
+-- so the safety and money trail survives the incident row.  Moments
+-- are ISO text 'YYYY-MM-DDTHH:MM' so elapsed-time arithmetic and
+-- authority expiry compare lexicographically.
+CREATE TABLE rescues (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    chainage_m INTEGER NOT NULL CHECK (chainage_m >= 0),
+    cause TEXT NOT NULL CHECK (cause IN
+        ('loco_failure', 'vehicle_failure', 'derailment',
+         'obstruction', 'medical')),
+    description TEXT NOT NULL DEFAULT '',
+    reported_at TEXT NOT NULL,
+    reported_by_id INTEGER REFERENCES people(id),
+    passengers_aboard INTEGER NOT NULL
+        CHECK (passengers_aboard BETWEEN 0 AND 2000),
+    vulnerable_aboard INTEGER NOT NULL DEFAULT 0
+        CHECK (vulnerable_aboard >= 0),
+    failed_train_weight_kg INTEGER NOT NULL
+        CHECK (failed_train_weight_kg > 0),
+    braked_weight_kg INTEGER NOT NULL CHECK (braked_weight_kg >= 0),
+    status TEXT NOT NULL DEFAULT 'reported' CHECK (status IN
+        ('reported', 'assessed', 'dispatched', 'coupled',
+         'hauled_clear', 'line_reopened', 'closed', 'cancelled')),
+    assessed_at TEXT,
+    assessed_by_id INTEGER REFERENCES people(id),
+    assessment_notes TEXT NOT NULL DEFAULT '',
+    haul_to_station_id INTEGER REFERENCES stations(id),
+    estimated_clear_minutes INTEGER
+        CHECK (estimated_clear_minutes BETWEEN 1 AND 2880),
+    rescue_loco_id INTEGER REFERENCES locomotives(id),
+    driver_id INTEGER REFERENCES people(id),
+    fireman_id INTEGER REFERENCES people(id),
+    dispatched_at TEXT,
+    coupled_at TEXT,
+    hauled_clear_at TEXT,
+    cleared_to_station_id INTEGER REFERENCES stations(id),
+    line_reopened_at TEXT,
+    reopened_by_id INTEGER REFERENCES people(id),
+    delay_minutes INTEGER CHECK (delay_minutes >= 0),
+    closed_at TEXT,
+    cancelled_at TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (vulnerable_aboard <= passengers_aboard),
+    CHECK (braked_weight_kg <= failed_train_weight_kg),
+    CHECK (assessed_at IS NULL OR assessed_at >= reported_at),
+    CHECK (dispatched_at IS NULL
+        OR (assessed_at IS NOT NULL AND dispatched_at >= assessed_at)),
+    CHECK (coupled_at IS NULL
+        OR (dispatched_at IS NOT NULL AND coupled_at >= dispatched_at)),
+    CHECK (hauled_clear_at IS NULL
+        OR (coupled_at IS NOT NULL AND hauled_clear_at >= coupled_at)),
+    CHECK (line_reopened_at IS NULL
+        OR (hauled_clear_at IS NOT NULL
+            AND line_reopened_at >= hauled_clear_at)),
+    CHECK (closed_at IS NULL
+        OR (line_reopened_at IS NOT NULL AND closed_at >= line_reopened_at)),
+    CHECK (status = 'reported' OR status = 'cancelled'
+        OR assessed_at IS NOT NULL),
+    CHECK (status NOT IN ('dispatched', 'coupled', 'hauled_clear',
+            'line_reopened', 'closed')
+        OR (rescue_loco_id IS NOT NULL AND driver_id IS NOT NULL
+            AND dispatched_at IS NOT NULL)),
+    CHECK (status NOT IN ('coupled', 'hauled_clear', 'line_reopened',
+            'closed')
+        OR coupled_at IS NOT NULL),
+    CHECK (status NOT IN ('hauled_clear', 'line_reopened', 'closed')
+        OR (hauled_clear_at IS NOT NULL
+            AND cleared_to_station_id IS NOT NULL)),
+    CHECK (status NOT IN ('line_reopened', 'closed')
+        OR (line_reopened_at IS NOT NULL AND reopened_by_id IS NOT NULL
+            AND delay_minutes IS NOT NULL)),
+    CHECK (status <> 'closed' OR closed_at IS NOT NULL),
+    CHECK (status <> 'cancelled'
+        OR (cancelled_at IS NOT NULL AND cancel_reason <> ''))
+);
+CREATE TABLE rescue_authorities (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    authority_type TEXT NOT NULL CHECK (authority_type IN
+        ('token', 'pilotman', 'block')),
+    issued_by_id INTEGER NOT NULL REFERENCES people(id),
+    issued_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    surrendered_at TEXT,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN
+        ('active', 'surrendered', 'superseded')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (expires_at > issued_at),
+    CHECK (surrendered_at IS NULL OR surrendered_at >= issued_at),
+    CHECK (status <> 'surrendered' OR surrendered_at IS NOT NULL),
+    CHECK (status = 'surrendered' OR surrendered_at IS NULL)
+);
+CREATE TABLE rescue_timeline (
+    id INTEGER PRIMARY KEY,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('reported', 'assessed', 'authority_issued',
+         'authority_surrendered', 'dispatched', 'coupled',
+         'hauled_clear', 'line_reopened', 'detrainment',
+         'welfare_check', 'transport_booked', 'transport_update',
+         'cancellation', 'cost', 'announcement', 'emergency_services',
+         'inspection', 'note', 'closed', 'cancelled')),
+    summary TEXT NOT NULL,
+    delay_minutes INTEGER NOT NULL DEFAULT 0
+        CHECK (delay_minutes >= 0),
+    recorded_by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE rescue_detrainments (
+    id INTEGER PRIMARY KEY,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    at TEXT NOT NULL,
+    passenger_count INTEGER NOT NULL CHECK (passenger_count > 0),
+    vulnerable_count INTEGER NOT NULL DEFAULT 0
+        CHECK (vulnerable_count >= 0),
+    method TEXT NOT NULL CHECK (method IN
+        ('platform', 'lineside', 'ramp', 'ladder', 'transfer_train')),
+    destination_station_id INTEGER REFERENCES stations(id),
+    supervised_by_id INTEGER REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (vulnerable_count <= passenger_count),
+    CHECK (method <> 'platform' OR destination_station_id IS NOT NULL)
+);
+CREATE TABLE rescue_welfare_checks (
+    id INTEGER PRIMARY KEY,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    at TEXT NOT NULL,
+    checked_by_id INTEGER NOT NULL REFERENCES people(id),
+    passengers_present INTEGER NOT NULL CHECK (passengers_present >= 0),
+    water_provided INTEGER NOT NULL DEFAULT 0
+        CHECK (water_provided IN (0, 1)),
+    food_provided INTEGER NOT NULL DEFAULT 0
+        CHECK (food_provided IN (0, 1)),
+    medical_needed INTEGER NOT NULL DEFAULT 0
+        CHECK (medical_needed IN (0, 1)),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE rescue_transport (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('bus', 'minibus', 'taxi', 'ambulance')),
+    provider TEXT NOT NULL,
+    capacity INTEGER NOT NULL CHECK (capacity BETWEEN 1 AND 100),
+    reference TEXT NOT NULL DEFAULT '',
+    booked_at TEXT NOT NULL,
+    departs_at TEXT,
+    arrived_at TEXT,
+    departed_at TEXT,
+    completed_at TEXT,
+    passengers_carried INTEGER NOT NULL DEFAULT 0
+        CHECK (passengers_carried >= 0),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN
+        ('booked', 'arrived', 'departed', 'completed', 'cancelled')),
+    created_at TEXT NOT NULL,
+    CHECK (passengers_carried <= capacity),
+    CHECK (departs_at IS NULL OR departs_at >= booked_at),
+    CHECK (arrived_at IS NULL OR arrived_at >= booked_at),
+    CHECK (departed_at IS NULL
+        OR (arrived_at IS NOT NULL AND departed_at >= arrived_at)),
+    CHECK (completed_at IS NULL
+        OR (departed_at IS NOT NULL AND completed_at >= departed_at)),
+    CHECK (status NOT IN ('arrived', 'departed', 'completed')
+        OR arrived_at IS NOT NULL),
+    CHECK (status NOT IN ('departed', 'completed')
+        OR departed_at IS NOT NULL),
+    CHECK (status <> 'completed' OR completed_at IS NOT NULL)
+);
+CREATE TABLE rescue_cancellations (
+    id INTEGER PRIMARY KEY,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    passengers_affected INTEGER NOT NULL DEFAULT 0
+        CHECK (passengers_affected >= 0),
+    refund_liability_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (refund_liability_cents >= 0),
+    recorded_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (rescue_id, service_id)
+);
+CREATE TABLE rescue_costs (
+    id INTEGER PRIMARY KEY,
+    rescue_id INTEGER NOT NULL REFERENCES rescues(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('coal', 'crew', 'compensation_vouchers', 'infrastructure',
+         'other')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    coal_kg INTEGER CHECK (coal_kg > 0),
+    crew_minutes INTEGER CHECK (crew_minutes > 0),
+    vouchers_issued INTEGER CHECK (vouchers_issued > 0),
+    incurred_on TEXT NOT NULL,
+    reference TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind = 'coal' OR coal_kg IS NULL),
+    CHECK (kind <> 'coal' OR coal_kg IS NOT NULL),
+    CHECK (kind = 'crew' OR crew_minutes IS NULL),
+    CHECK (kind <> 'crew' OR crew_minutes IS NOT NULL),
+    CHECK (kind = 'compensation_vouchers' OR vouchers_issued IS NULL),
+    CHECK (kind <> 'compensation_vouchers'
+        OR vouchers_issued IS NOT NULL)
+);
+CREATE UNIQUE INDEX idx_rescues_live_service
+    ON rescues(service_id)
+    WHERE status NOT IN ('closed', 'cancelled');
+CREATE UNIQUE INDEX idx_rescues_live_section
+    ON rescues(section_id)
+    WHERE status NOT IN ('closed', 'cancelled');
+CREATE UNIQUE INDEX idx_rescues_live_loco
+    ON rescues(rescue_loco_id)
+    WHERE rescue_loco_id IS NOT NULL
+        AND status NOT IN ('closed', 'cancelled');
+CREATE UNIQUE INDEX idx_rescue_authorities_active
+    ON rescue_authorities(rescue_id) WHERE status = 'active';
+CREATE INDEX idx_rescues_status ON rescues(status, reported_at);
+CREATE INDEX idx_rescue_authorities_rescue
+    ON rescue_authorities(rescue_id, status);
+CREATE INDEX idx_rescue_timeline_rescue ON rescue_timeline(rescue_id, at);
+CREATE INDEX idx_rescue_detrainments_rescue
+    ON rescue_detrainments(rescue_id, at);
+CREATE INDEX idx_rescue_welfare_rescue
+    ON rescue_welfare_checks(rescue_id, at);
+CREATE INDEX idx_rescue_transport_rescue
+    ON rescue_transport(rescue_id, status);
+CREATE INDEX idx_rescue_cancellations_rescue
+    ON rescue_cancellations(rescue_id, service_id);
+CREATE INDEX idx_rescue_costs_rescue ON rescue_costs(rescue_id, kind);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -8121,6 +8369,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (94, _MIGRATION_94),
     (95, _MIGRATION_95),
     (96, _MIGRATION_96),
+    (97, _MIGRATION_97),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -8465,5 +8714,13 @@ TABLES: tuple[str, ...] = (
     "gala_products",
     "gala_sales",
     "gala_shifts",
+    "rescues",
+    "rescue_authorities",
+    "rescue_timeline",
+    "rescue_detrainments",
+    "rescue_welfare_checks",
+    "rescue_transport",
+    "rescue_cancellations",
+    "rescue_costs",
     "audit_log",
 )
