@@ -90,6 +90,7 @@ from . import (
     handlers_radio,
     handlers_readiness,
     handlers_reconciliation,
+    handlers_rescues,
     handlers_retail,
     handlers_safeguarding,
     handlers_seats,
@@ -220,6 +221,7 @@ _REGISTRARS = (
     handlers_patrols.register,
     handlers_visitors.register,
     handlers_galas.register,
+    handlers_rescues.register,
 )
 
 
