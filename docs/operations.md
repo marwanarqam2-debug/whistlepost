@@ -681,3 +681,9 @@ Running days charge the daily fee plus coal and water at agreed rates; damage li
 A gala is planned in draft, published once a locomotive is rostered and a service planned, started only when readiness blockers are clear, and closed after the last day once hire fees are paid or waived.
 Rover sales respect daily admission capacity, refund tiers by notice, and single wristband check-in inside validity.
 Cancelling a gala refunds live sales in full and releases slots, shifts and fees.
+
+## Failed-train rescues
+
+A rescue cannot move without a live authority for the occupied section; expired authority blocks dispatch, coupling and hauling clear.
+Passengers aboard must reconcile exactly with detrained plus remaining before close, with welfare checks every 45 minutes while anyone waits.
+Close requires the line reopened, authority surrendered, transport finished and costs recorded.

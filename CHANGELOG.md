@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-12-25
+
+- Failed-train rescues: reported to assessed to dispatched to coupled to hauled clear to reopened
+- Single-line token, pilotman and block authority with expiry gating every movement
+- Rescue locomotive fitness, gradient-reduced haulage and braked-ratio checks
+- Passenger detrainment reconciliation, welfare checks and onward transport
+- Knock-on cancellations with refund liability, rescue costs and settlement close gates
+
 ## 1.0.0 - 2026-12-25
 
 - Gala weekends: draft to published to running to closed with readiness gates
