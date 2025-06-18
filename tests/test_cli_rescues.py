@@ -87,7 +87,7 @@ def setup_line(db: Path) -> None:
             "--expires",
             "2027-06-01",
         ),
-        ("person", "knowledge", "DR01", "S1", "--expires", "2027-06-01"),
+        ("person", "route-knowledge", "DR01", "S1", "--expires", "2027-06-01"),
         (
             "locomotive",
             "add",
