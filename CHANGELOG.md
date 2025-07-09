@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - 2026-12-25
+
+- Rescue CLI flow test now grants route knowledge through the route-knowledge command
+
 ## 1.1.0 - 2026-12-25
 
 - Failed-train rescues: reported to assessed to dispatched to coupled to hauled clear to reopened
