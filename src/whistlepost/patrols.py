@@ -59,6 +59,7 @@ from .line import get_section, get_station
 from .mutations import check_transition, require_actor
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
 from .values import (
+    add_months,
     format_time,
     require_choice,
     require_int_range,
@@ -127,21 +128,9 @@ def _expected_minutes(row: dict[str, Any]) -> int:
     return max(15, -(-_route_length(row) // PACE_M_PER_MIN))
 
 
-def _add_months(day: date, months: int) -> date:
-    total = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    if month == 12:
-        next_month = date(year + 1, 1, 1)
-    else:
-        next_month = date(year, month + 1, 1)
-    last_day = (next_month - timedelta(days=1)).day
-    return date(year, month, min(day.day, last_day))
-
-
 def _series_date(anchor: date, frequency: str, index: int) -> date:
     if frequency == "monthly":
-        return _add_months(anchor, index)
+        return add_months(anchor, index)
     return anchor + timedelta(days=INTERVAL_DAYS[frequency] * index)
 
 

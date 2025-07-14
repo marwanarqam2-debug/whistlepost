@@ -18,7 +18,6 @@ derived, never stored.
 
 from __future__ import annotations
 
-import calendar
 from datetime import date, timedelta
 from typing import Any
 
@@ -27,7 +26,7 @@ from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import get_service
-from .values import require_int_range, require_text
+from .values import add_months, require_int_range, require_text
 
 EXAM_KINDS = ("initial", "periodic", "return_to_work")
 RESULTS = ("fit", "fit_with_restrictions", "unfit")
@@ -53,17 +52,9 @@ def get_exam(store: Store, ref: str | int) -> dict[str, Any]:
     return row
 
 
-def _add_months(day: date, months: int) -> date:
-    month = day.month - 1 + months
-    year = day.year + month // 12
-    month = month % 12 + 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
-
-
 def valid_until(row: dict[str, Any]) -> date:
     examined = date.fromisoformat(str(row["examined_on"]))
-    return _add_months(examined, int(row["valid_months"])) - timedelta(days=1)
+    return add_months(examined, int(row["valid_months"])) - timedelta(days=1)
 
 
 def _restrictions(store: Store, exam_id: int) -> list[str]:

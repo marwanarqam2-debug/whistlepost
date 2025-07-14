@@ -47,6 +47,7 @@ from typing import Any
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section, get_station
+from .lookups import person_code
 from .mutations import check_transition, require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .store import get_record as _get
@@ -260,12 +261,6 @@ def _active_site(store: Store, ref: Ref, what: str) -> dict[str, Any]:
     return row
 
 
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
-
-
 def _qualifying_records(
     store: Store, site_id: int, starts_on: date, ends_on: date
 ) -> list[dict[str, Any]]:
@@ -356,7 +351,7 @@ def _record_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         "protected_class": row["protected_class"],
         "individual_count": row["individual_count"],
         "observed_on": row["observed_on"],
-        "observer": _person_code(store, row["observer_id"]),
+        "observer": person_code(store, row["observer_id"]),
         "evidence_kind": row["evidence_kind"],
         "breeding_evidence": bool(row["breeding_evidence"]),
         "notes": row["notes"],
@@ -441,7 +436,7 @@ def _survey_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         "surveyed_on": row["surveyed_on"],
         "condition_score": row["condition_score"],
         "condition_band": condition_band(int(row["condition_score"])),
-        "surveyor": _person_code(store, row["surveyor_id"]),
+        "surveyor": person_code(store, row["surveyor_id"]),
         "method": row["method"],
         "notes": row["notes"],
         "review_due_on": review_due_on(surveyed).isoformat(),
@@ -1770,7 +1765,7 @@ def show_stand(store: Store, ref: Ref, *, on: date | None = None) -> dict[str, A
             "checked_on": c["checked_on"],
             "present": bool(c["present"]),
             "area_sqm": c["area_sqm"],
-            "checker": _person_code(store, c["checker_id"]),
+            "checker": person_code(store, c["checker_id"]),
             "notes": c["notes"],
         }
         for c in _stand_checks(store, int(row["id"]))

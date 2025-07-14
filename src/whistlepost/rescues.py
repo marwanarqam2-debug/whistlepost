@@ -49,10 +49,10 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, get_station, sections_between
+from .lookups import child_rows, person_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness, open_blocking_defects
 from .store import Store, get_record, next_code, now_iso
@@ -185,19 +185,8 @@ def get_transport(store: Store, ref: str | int) -> dict[str, Any]:
     return get_record(store, "rescue_transport", ref, "rescue transport")
 
 
-def _rows(store: Store, table: str, rescue_id: int, order: str) -> list[dict[str, Any]]:
-    # Table and order come only from closed literals at the call sites;
-    # the allowlist check fails loudly if that ever stops being true.
-    safe_table = identifiers.table(table)
-    safe_order = ", ".join(identifiers.column(c.strip()) for c in order.split(","))
-    return store.all(
-        f"SELECT * FROM {safe_table} WHERE rescue_id = ? ORDER BY {safe_order}",  # noqa: S608
-        (rescue_id,),
-    )
-
-
 def _authorities(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_authorities", rescue_id, "id")
+    return child_rows(store, "rescue_authorities", "rescue_id", rescue_id, "id")
 
 
 def _active_authority(store: Store, rescue_id: int) -> dict[str, Any] | None:
@@ -208,27 +197,27 @@ def _active_authority(store: Store, rescue_id: int) -> dict[str, Any] | None:
 
 
 def _detrainments(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_detrainments", rescue_id, "at, id")
+    return child_rows(store, "rescue_detrainments", "rescue_id", rescue_id, "at, id")
 
 
 def _welfare_checks(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_welfare_checks", rescue_id, "at, id")
+    return child_rows(store, "rescue_welfare_checks", "rescue_id", rescue_id, "at, id")
 
 
 def _transport_rows(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_transport", rescue_id, "id")
+    return child_rows(store, "rescue_transport", "rescue_id", rescue_id, "id")
 
 
 def _cancellation_rows(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_cancellations", rescue_id, "id")
+    return child_rows(store, "rescue_cancellations", "rescue_id", rescue_id, "id")
 
 
 def _cost_rows(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_costs", rescue_id, "id")
+    return child_rows(store, "rescue_costs", "rescue_id", rescue_id, "id")
 
 
 def _timeline_rows(store: Store, rescue_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "rescue_timeline", rescue_id, "at, id")
+    return child_rows(store, "rescue_timeline", "rescue_id", rescue_id, "at, id")
 
 
 def _passengers(store: Store, row: dict[str, Any]) -> dict[str, Any]:
@@ -325,12 +314,6 @@ def _authority_view(store: Store, row: dict[str, Any], now: datetime) -> dict[st
     }
 
 
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
-
-
 def _station_code(store: Store, station_id: Any) -> str | None:
     if station_id is None:
         return None
@@ -418,25 +401,25 @@ def _rescue_view(store: Store, row: dict[str, Any], now: datetime) -> dict[str, 
         "description": row["description"] or None,
         "status": row["status"],
         "reported_at": row["reported_at"],
-        "reported_by": _person_code(store, row["reported_by_id"]),
+        "reported_by": person_code(store, row["reported_by_id"]),
         "passengers": _passengers(store, row),
         "failed_locomotive": _loco_number(store, _failed_loco_id(store, row)),
         "failed_train_weight": format_tonnes(int(row["failed_train_weight_kg"])),
         "failed_train_weight_kg": row["failed_train_weight_kg"],
         "braked_weight_kg": row["braked_weight_kg"],
         "assessed_at": row["assessed_at"],
-        "assessed_by": _person_code(store, row["assessed_by_id"]),
+        "assessed_by": person_code(store, row["assessed_by_id"]),
         "haul_to": _station_code(store, row["haul_to_station_id"]),
         "estimated_clear_minutes": row["estimated_clear_minutes"],
         "rescue_locomotive": _loco_number(store, row["rescue_loco_id"]),
-        "driver": _person_code(store, row["driver_id"]),
-        "fireman": _person_code(store, row["fireman_id"]),
+        "driver": person_code(store, row["driver_id"]),
+        "fireman": person_code(store, row["fireman_id"]),
         "dispatched_at": row["dispatched_at"],
         "coupled_at": row["coupled_at"],
         "hauled_clear_at": row["hauled_clear_at"],
         "cleared_to": _station_code(store, row["cleared_to_station_id"]),
         "line_reopened_at": row["line_reopened_at"],
-        "reopened_by": _person_code(store, row["reopened_by_id"]),
+        "reopened_by": person_code(store, row["reopened_by_id"]),
         "delay_minutes": row["delay_minutes"],
         "closed_at": row["closed_at"],
         "cancelled_at": row["cancelled_at"],
@@ -1964,7 +1947,7 @@ def show_rescue(
             "vulnerable_count": d["vulnerable_count"],
             "method": d["method"],
             "destination": _station_code(store, d["destination_station_id"]),
-            "supervised_by": _person_code(store, d["supervised_by_id"]),
+            "supervised_by": person_code(store, d["supervised_by_id"]),
             "notes": d["notes"] or None,
         }
         for d in _detrainments(store, rescue_id)
@@ -1972,7 +1955,7 @@ def show_rescue(
     view["welfare_checks"] = [
         {
             "at": w["at"],
-            "checked_by": _person_code(store, w["checked_by_id"]),
+            "checked_by": person_code(store, w["checked_by_id"]),
             "passengers_present": w["passengers_present"],
             "water_provided": bool(w["water_provided"]),
             "food_provided": bool(w["food_provided"]),

@@ -71,8 +71,9 @@ from .errors import (
     ValidationError,
     conflict_or_validation,
 )
+from .lookups import child_rows, person_code
 from .mutations import check_transition, require_actor
-from .store import Store, next_code, now_iso
+from .store import Store, next_code, now_iso, parse_stored_date
 from .store import get_record as _get
 from .values import format_money, require_choice, require_int_range, require_text
 
@@ -263,16 +264,6 @@ def get_assessment(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "apprentices_assessments", ref, "end-point assessment")
 
 
-def _parse(text: Any) -> date:
-    return date.fromisoformat(str(text))
-
-
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
-
-
 def _require_active_person(store: Store, ref: Ref, *, what: str) -> dict[str, Any]:
     person = get_person(store, ref)
     if person["status"] != "active":
@@ -286,37 +277,30 @@ def _required_areas(row: dict[str, Any]) -> list[str]:
     return [area for area in str(row["required_areas"]).split(",") if area]
 
 
-def _children(
-    store: Store, table: str, apprentice_id: int, order: str
-) -> list[dict[str, Any]]:
-    return store.all(
-        f"SELECT * FROM {table} WHERE apprentice_id = ? ORDER BY {order}",  # noqa: S608
-        (apprentice_id,),
-    )
-
-
 def _breaks(store: Store, apprentice_id: int) -> list[dict[str, Any]]:
-    return _children(store, "apprentices_breaks", apprentice_id, "started_on, id")
+    return child_rows(
+        store, "apprentices_breaks", "apprentice_id", apprentice_id, "started_on, id"
+    )
 
 
 def _terminal_on(row: dict[str, Any]) -> date | None:
     for column in ("completed_on", "withdrawn_on", "failed_on"):
         if row[column]:
-            return _parse(row[column])
+            return parse_stored_date(row[column])
     return None
 
 
 def _break_days(breaks: list[dict[str, Any]], on: date) -> int:
     total = 0
     for item in breaks:
-        started = _parse(item["started_on"])
-        ended = _parse(item["returned_on"]) if item["returned_on"] else on
+        started = parse_stored_date(item["started_on"])
+        ended = parse_stored_date(item["returned_on"]) if item["returned_on"] else on
         total += max(0, (min(ended, on) - started).days)
     return total
 
 
 def _start_on(row: dict[str, Any]) -> date:
-    return _parse(row["actual_start_on"] or row["planned_start_on"])
+    return parse_stored_date(row["actual_start_on"] or row["planned_start_on"])
 
 
 def _derived_end(store: Store, row: dict[str, Any], on: date) -> tuple[date, int]:
@@ -336,7 +320,9 @@ def _derived_end(store: Store, row: dict[str, Any], on: date) -> tuple[date, int
 def _otj_summary(
     store: Store, row: dict[str, Any], programme: dict[str, Any]
 ) -> dict[str, Any]:
-    logs = _children(store, "apprentices_otj", int(row["id"]), "period_start, id")
+    logs = child_rows(
+        store, "apprentices_otj", "apprentice_id", int(row["id"]), "period_start, id"
+    )
     contracted = sum(int(item["contracted_hundredths"]) for item in logs)
     otj = sum(int(item["otj_hundredths"]) for item in logs)
     required_percent = int(programme["otj_percent"])
@@ -370,8 +356,12 @@ def _funding_summary(
     )
     claims = [
         item
-        for item in _children(
-            store, "apprentices_funding", int(row["id"]), "claimed_on, id"
+        for item in child_rows(
+            store,
+            "apprentices_funding",
+            "apprentice_id",
+            int(row["id"]),
+            "claimed_on, id",
         )
         if item["status"] != "reversed"
     ]
@@ -410,7 +400,9 @@ def _funding_summary(
 
 
 def _reviews(store: Store, apprentice_id: int) -> list[dict[str, Any]]:
-    return _children(store, "apprentices_reviews", apprentice_id, "reviewed_on, id")
+    return child_rows(
+        store, "apprentices_reviews", "apprentice_id", apprentice_id, "reviewed_on, id"
+    )
 
 
 def _review_due(
@@ -420,7 +412,7 @@ def _review_due(
     if row["status"] not in ("on_programme", "break_in_learning"):
         return None
     reviews = _reviews(store, int(row["id"]))
-    base = _parse(reviews[-1]["reviewed_on"]) if reviews else _start_on(row)
+    base = parse_stored_date(reviews[-1]["reviewed_on"]) if reviews else _start_on(row)
     return base + timedelta(weeks=int(programme["review_interval_weeks"]))
 
 
@@ -466,8 +458,8 @@ def _programme_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _break_view(row: dict[str, Any], on: date) -> dict[str, Any]:
-    started = _parse(row["started_on"])
-    ended = _parse(row["returned_on"]) if row["returned_on"] else on
+    started = parse_stored_date(row["started_on"])
+    ended = parse_stored_date(row["returned_on"]) if row["returned_on"] else on
     return {
         "id": row["id"],
         "code": row["code"],
@@ -477,7 +469,8 @@ def _break_view(row: dict[str, Any], on: date) -> dict[str, Any]:
         "open": row["returned_on"] is None,
         "days": max(0, (ended - started).days),
         "return_overdue": bool(
-            row["returned_on"] is None and _parse(row["expected_return_on"]) < on
+            row["returned_on"] is None
+            and parse_stored_date(row["expected_return_on"]) < on
         ),
         "reason": row["reason"],
         "return_notes": row["return_notes"],
@@ -491,10 +484,13 @@ def _rotation_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         "code": row["code"],
         "apprentice": apprentice["code"],
         "area": row["area"],
-        "supervisor": _person_code(store, row["supervisor_person_id"]),
+        "supervisor": person_code(store, row["supervisor_person_id"]),
         "starts_on": row["starts_on"],
         "ends_on": row["ends_on"],
-        "days": (_parse(row["ends_on"]) - _parse(row["starts_on"])).days + 1,
+        "days": (
+            parse_stored_date(row["ends_on"]) - parse_stored_date(row["starts_on"])
+        ).days
+        + 1,
         "objectives": row["objectives"],
         "status": row["status"],
         "signed_off_on": row["signed_off_on"],
@@ -507,11 +503,11 @@ def _rotation_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 def _review_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     apprentice = get_apprentice(store, int(row["apprentice_id"]))
     programme = get_programme(store, int(apprentice["programme_id"]))
-    reviewed = _parse(row["reviewed_on"])
+    reviewed = parse_stored_date(row["reviewed_on"])
     earlier = [
         item
         for item in _reviews(store, int(row["apprentice_id"]))
-        if _parse(item["reviewed_on"]) < reviewed
+        if parse_stored_date(item["reviewed_on"]) < reviewed
     ]
     previous = int(earlier[-1]["progress_percent"]) if earlier else None
     progress = int(row["progress_percent"])
@@ -519,7 +515,7 @@ def _review_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         "id": row["id"],
         "code": row["code"],
         "apprentice": apprentice["code"],
-        "reviewer": _person_code(store, row["reviewer_person_id"]),
+        "reviewer": person_code(store, row["reviewer_person_id"]),
         "reviewed_on": row["reviewed_on"],
         "progress_percent": progress,
         "previous_progress_percent": previous,
@@ -622,8 +618,8 @@ def _gateway_blockers(
         )
     if on > end and status == "on_programme":
         warnings.append(f"planned end {end.isoformat()} has passed")
-    rotations = _children(
-        store, "apprentices_rotations", int(row["id"]), "starts_on, id"
+    rotations = child_rows(
+        store, "apprentices_rotations", "apprentice_id", int(row["id"]), "starts_on, id"
     )
     signed_areas = {
         str(item["area"]) for item in rotations if item["status"] == "signed_off"
@@ -648,7 +644,7 @@ def _gateway_blockers(
         blockers.append("no progress review on record")
     else:
         latest = reviews[-1]
-        due = _parse(latest["reviewed_on"]) + timedelta(
+        due = parse_stored_date(latest["reviewed_on"]) + timedelta(
             weeks=int(programme["review_interval_weeks"])
         )
         if due < on:
@@ -699,7 +695,7 @@ def _apprentice_view(
         "level": programme["level"],
         "person": person["code"],
         "person_name": person["name"],
-        "mentor": _person_code(store, row["mentor_person_id"]),
+        "mentor": person_code(store, row["mentor_person_id"]),
         "employer_name": row["employer_name"],
         "status": row["status"],
         "applied_on": row["applied_on"],
@@ -741,8 +737,12 @@ def _apprentice_view(
         ]
         view["rotations"] = [
             _rotation_view(store, item)
-            for item in _children(
-                store, "apprentices_rotations", int(row["id"]), "starts_on, id"
+            for item in child_rows(
+                store,
+                "apprentices_rotations",
+                "apprentice_id",
+                int(row["id"]),
+                "starts_on, id",
             )
         ]
         view["reviews"] = [
@@ -750,20 +750,32 @@ def _apprentice_view(
         ]
         view["otj_logs"] = [
             _otj_view(item)
-            for item in _children(
-                store, "apprentices_otj", int(row["id"]), "period_start, id"
+            for item in child_rows(
+                store,
+                "apprentices_otj",
+                "apprentice_id",
+                int(row["id"]),
+                "period_start, id",
             )
         ]
         view["funding_claims"] = [
             _funding_view(store, item)
-            for item in _children(
-                store, "apprentices_funding", int(row["id"]), "claimed_on, id"
+            for item in child_rows(
+                store,
+                "apprentices_funding",
+                "apprentice_id",
+                int(row["id"]),
+                "claimed_on, id",
             )
         ]
         view["assessments"] = [
             _assessment_view(store, item)
-            for item in _children(
-                store, "apprentices_assessments", int(row["id"]), "attempt_no, id"
+            for item in child_rows(
+                store,
+                "apprentices_assessments",
+                "apprentice_id",
+                int(row["id"]),
+                "attempt_no, id",
             )
         ]
     return view
@@ -1080,7 +1092,7 @@ def start_apprentice(
         check_transition(
             "apprentice", str(row["status"]), "on_programme", APPRENTICE_STATUSES
         )
-        if on < _parse(row["applied_on"]):
+        if on < parse_stored_date(row["applied_on"]):
             raise ValidationError("an apprenticeship cannot start before applying")
         if row["mentor_person_id"] is None:
             raise ConflictError(
@@ -1135,12 +1147,16 @@ def start_break(
             raise ValidationError("a break cannot start before the apprenticeship")
         clashing = [
             item
-            for item in _children(
-                store, "apprentices_rotations", int(row["id"]), "starts_on, id"
+            for item in child_rows(
+                store,
+                "apprentices_rotations",
+                "apprentice_id",
+                int(row["id"]),
+                "starts_on, id",
             )
             if item["status"] == "planned"
-            and _parse(item["starts_on"]) < expected_return_on
-            and _parse(item["ends_on"]) >= on
+            and parse_stored_date(item["starts_on"]) < expected_return_on
+            and parse_stored_date(item["ends_on"]) >= on
         ]
         if clashing:
             codes = ", ".join(f"{item['code']} ({item['area']})" for item in clashing)
@@ -1200,7 +1216,7 @@ def return_from_break(
         )
         if open_break is None:  # pragma: no cover - status implies a break
             raise ConflictError(f"{row['code']} has no open break to return from")
-        if on <= _parse(open_break["started_on"]):
+        if on <= parse_stored_date(open_break["started_on"]):
             raise ValidationError("return must be after the break start")
         store.execute(
             "UPDATE apprentices_breaks SET returned_on = ?, return_notes = ?"
@@ -1220,7 +1236,7 @@ def return_from_break(
             {
                 "code": open_break["code"],
                 "apprentice": row["code"],
-                "days": (on - _parse(open_break["started_on"])).days,
+                "days": (on - parse_stored_date(open_break["started_on"])).days,
             },
         )
         return _apprentice_view(store, get_apprentice(store, int(row["id"])), on)
@@ -1243,14 +1259,14 @@ def withdraw_apprentice(
         check_transition(
             "apprentice", str(row["status"]), "withdrawn", APPRENTICE_STATUSES
         )
-        if on < _parse(row["applied_on"]):
+        if on < parse_stored_date(row["applied_on"]):
             raise ValidationError("withdrawal cannot precede the application")
         open_break = store.one(
             "SELECT * FROM apprentices_breaks WHERE apprentice_id = ?"
             " AND returned_on IS NULL",
             (row["id"],),
         )
-        if open_break is not None and on > _parse(open_break["started_on"]):
+        if open_break is not None and on > parse_stored_date(open_break["started_on"]):
             store.execute(
                 "UPDATE apprentices_breaks SET returned_on = ?,"
                 " return_notes = 'withdrawn during break' WHERE id = ?",
@@ -1395,14 +1411,18 @@ def add_rotation(
                 f" sits outside the apprenticeship {start.isoformat()}"
                 f" to {end.isoformat()}"
             )
-        for item in _children(
-            store, "apprentices_rotations", int(row["id"]), "starts_on, id"
+        for item in child_rows(
+            store,
+            "apprentices_rotations",
+            "apprentice_id",
+            int(row["id"]),
+            "starts_on, id",
         ):
             if item["status"] == "cancelled":
                 continue
             if (
-                starts_on <= _parse(item["ends_on"])
-                and _parse(item["starts_on"]) <= ends_on
+                starts_on <= parse_stored_date(item["ends_on"])
+                and parse_stored_date(item["starts_on"]) <= ends_on
             ):
                 raise ConflictError(
                     f"rotation overlaps {item['code']} ({item['area']}"
@@ -1410,11 +1430,14 @@ def add_rotation(
                 )
         for item in _breaks(store, int(row["id"])):
             break_end = (
-                _parse(item["returned_on"])
+                parse_stored_date(item["returned_on"])
                 if item["returned_on"]
-                else _parse(item["expected_return_on"])
+                else parse_stored_date(item["expected_return_on"])
             )
-            if starts_on < break_end and _parse(item["started_on"]) <= ends_on:
+            if (
+                starts_on < break_end
+                and parse_stored_date(item["started_on"]) <= ends_on
+            ):
                 raise ConflictError(
                     f"rotation overlaps break {item['code']}"
                     f" ({item['started_on']} to {break_end.isoformat()})"
@@ -1473,7 +1496,7 @@ def sign_off_rotation(
             raise TransitionError(
                 f"apprentice is {apprentice['status']}; sign-off is closed"
             )
-        if on < _parse(row["ends_on"]):
+        if on < parse_stored_date(row["ends_on"]):
             raise ConflictError(
                 f"rotation runs to {row['ends_on']}; sign it off once it"
                 " has run its course"
@@ -1612,11 +1635,14 @@ def log_otj(
             )
         for item in _breaks(store, int(row["id"])):
             break_end = (
-                _parse(item["returned_on"])
+                parse_stored_date(item["returned_on"])
                 if item["returned_on"]
-                else _parse(item["expected_return_on"])
+                else parse_stored_date(item["expected_return_on"])
             )
-            if _parse(item["started_on"]) <= period_start and break_end > period_end:
+            if (
+                parse_stored_date(item["started_on"]) <= period_start
+                and break_end > period_end
+            ):
                 raise ConflictError(
                     f"period {period_start.isoformat()} is wholly inside"
                     f" break {item['code']}; no contracted hours to log"
@@ -1725,7 +1751,9 @@ def list_otj(store: Store, ref: Ref) -> dict[str, Any]:
     """One apprentice's monthly logs with the derived summary."""
     row = get_apprentice(store, ref)
     programme = get_programme(store, int(row["programme_id"]))
-    logs = _children(store, "apprentices_otj", int(row["id"]), "period_start, id")
+    logs = child_rows(
+        store, "apprentices_otj", "apprentice_id", int(row["id"]), "period_start, id"
+    )
     return {
         "apprentice": row["code"],
         "logs": [_otj_view(item) for item in logs],
@@ -1763,7 +1791,7 @@ def add_review(
         if on < _start_on(row):
             raise ValidationError("a review cannot precede the apprenticeship start")
         latest = _reviews(store, int(row["id"]))
-        if latest and on <= _parse(latest[-1]["reviewed_on"]):
+        if latest and on <= parse_stored_date(latest[-1]["reviewed_on"]):
             raise ConflictError(
                 f"latest review is {latest[-1]['reviewed_on']};"
                 " a new review must be later"
@@ -1839,11 +1867,11 @@ def _break_overlap_days(
     """Days of [period_start, period_end] spent on a break."""
     total = 0
     for item in breaks:
-        started = _parse(item["started_on"])
+        started = parse_stored_date(item["started_on"])
         ended = (
-            _parse(item["returned_on"])
+            parse_stored_date(item["returned_on"])
             if item["returned_on"]
-            else _parse(item["expected_return_on"])
+            else parse_stored_date(item["expected_return_on"])
         )
         overlap_start = max(started, period_start)
         overlap_end = min(ended, period_end + timedelta(days=1))
@@ -1868,8 +1896,12 @@ def funding_schedule(
     first_period = date(start.year, start.month, 1)
     claims = {
         str(item["period_start"]): item
-        for item in _children(
-            store, "apprentices_funding", int(row["id"]), "claimed_on, id"
+        for item in child_rows(
+            store,
+            "apprentices_funding",
+            "apprentice_id",
+            int(row["id"]),
+            "claimed_on, id",
         )
         if item["kind"] == "monthly" and item["status"] != "reversed"
     }
@@ -2068,7 +2100,7 @@ def pay_funding(
         row = get_funding_claim(store, ref)
         if row["status"] != "claimed":
             raise TransitionError(f"funding claim is {row['status']}, not claimed")
-        if on < _parse(row["claimed_on"]):
+        if on < parse_stored_date(row["claimed_on"]):
             raise ValidationError("payment cannot precede the claim")
         store.execute(
             "UPDATE apprentices_funding SET status = 'paid', paid_on = ?,"
@@ -2101,7 +2133,7 @@ def reverse_funding(
         row = get_funding_claim(store, ref)
         if row["status"] == "reversed":
             raise TransitionError("funding claim is already reversed")
-        if on < _parse(row["claimed_on"]):
+        if on < parse_stored_date(row["claimed_on"]):
             raise ValidationError("reversal cannot precede the claim")
         store.execute(
             "UPDATE apprentices_funding SET status = 'reversed',"
@@ -2204,8 +2236,8 @@ def _check_assessor_independence(
     if row["mentor_person_id"] is not None:
         mentor = get_person(store, int(row["mentor_person_id"]))
         involved.append(("the mentor", str(mentor["name"])))
-    for item in _children(
-        store, "apprentices_rotations", int(row["id"]), "starts_on, id"
+    for item in child_rows(
+        store, "apprentices_rotations", "apprentice_id", int(row["id"]), "starts_on, id"
     ):
         supervisor = get_person(store, int(item["supervisor_person_id"]))
         involved.append(
@@ -2250,8 +2282,12 @@ def book_assessment(
         _check_assessor_independence(store, row, assessor_name)
         attempts = [
             item
-            for item in _children(
-                store, "apprentices_assessments", int(row["id"]), "attempt_no, id"
+            for item in child_rows(
+                store,
+                "apprentices_assessments",
+                "apprentice_id",
+                int(row["id"]),
+                "attempt_no, id",
             )
             if item["status"] != "cancelled"
         ]
@@ -2264,7 +2300,7 @@ def book_assessment(
             )
         failed = [item for item in attempts if item["status"] == "failed"]
         if failed:
-            earliest = _parse(failed[-1]["assessed_on"]) + timedelta(
+            earliest = parse_stored_date(failed[-1]["assessed_on"]) + timedelta(
                 days=RESIT_GAP_DAYS
             )
             if scheduled_on < earliest:
@@ -2339,7 +2375,7 @@ def record_assessment_result(
         row = get_assessment(store, ref)
         if row["status"] != "booked":
             raise TransitionError(f"assessment is {row['status']}, not booked")
-        if on < _parse(row["scheduled_on"]):
+        if on < parse_stored_date(row["scheduled_on"]):
             raise ValidationError(
                 f"assessment is scheduled {row['scheduled_on']};"
                 " its result cannot precede it"
@@ -2493,7 +2529,10 @@ def due_list(
     for row in store.all("SELECT * FROM apprentices_apprentices ORDER BY code"):
         programme = get_programme(store, int(row["programme_id"]))
         view = _apprentice_view(store, row, on)
-        if view["next_review_due"] and _parse(view["next_review_due"]) <= horizon:
+        if (
+            view["next_review_due"]
+            and parse_stored_date(view["next_review_due"]) <= horizon
+        ):
             reviews_due.append(
                 {
                     "apprentice": row["code"],
@@ -2503,7 +2542,10 @@ def due_list(
                     "review_overdue": view["review_overdue"],
                 }
             )
-        if row["status"] in LIVE_STATUSES and _parse(view["planned_end_on"]) <= horizon:
+        if (
+            row["status"] in LIVE_STATUSES
+            and parse_stored_date(view["planned_end_on"]) <= horizon
+        ):
             planned_ends.append(
                 {
                     "apprentice": row["code"],
@@ -2515,7 +2557,7 @@ def due_list(
         for item in _breaks(store, int(row["id"])):
             if (
                 item["returned_on"] is None
-                and _parse(item["expected_return_on"]) <= horizon
+                and parse_stored_date(item["expected_return_on"]) <= horizon
             ):
                 breaks_returning.append(
                     {"apprentice": row["code"], **_break_view(item, on)}
@@ -2546,7 +2588,7 @@ def due_list(
         ):
             schedule = funding_schedule(store, int(row["id"]), on=on)
             for month in schedule["months"]:
-                if month["due"] and _parse(month["period_start"]) <= on:
+                if month["due"] and parse_stored_date(month["period_start"]) <= on:
                     unclaimed.append(
                         {
                             "apprentice": row["code"],
@@ -2558,7 +2600,7 @@ def due_list(
     assessments_due = [
         view
         for view in list_assessments(store, status="booked")
-        if _parse(view["scheduled_on"]) <= horizon
+        if parse_stored_date(view["scheduled_on"]) <= horizon
     ]
     return {
         "on": on.isoformat(),
@@ -2648,7 +2690,7 @@ def report(store: Store, *, on: date | None = None) -> dict[str, Any]:
         if view["gateway_ready"]:
             gateway_ready += 1
         if row["status"] in LIVE_STATUSES and row["mentor_person_id"] is not None:
-            mentor = _person_code(store, row["mentor_person_id"]) or ""
+            mentor = person_code(store, row["mentor_person_id"]) or ""
             mentor_loads[mentor] = mentor_loads.get(mentor, 0) + 1
     return {
         "on": on.isoformat(),

@@ -39,10 +39,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section
+from .lookups import child_rows, person_code
 from .mutations import require_actor
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
 from .values import (
@@ -79,10 +79,6 @@ def get_damage(store: Store, ref: str | int) -> dict[str, Any]:
     return get_record(store, "visiting_damage", ref, "damage report")
 
 
-def _d(text: Any) -> date:
-    return parse_stored_date(text)
-
-
 def _axle_load_kg(row: dict[str, Any]) -> int:
     return -(-int(row["weight_kg"]) // int(row["axle_count"]))
 
@@ -94,17 +90,17 @@ def _cert_problems(row: dict[str, Any], on: date) -> list[str]:
         cert = row["boiler_cert_expires"]
         if cert is None:
             problems.append("no boiler certificate recorded")
-        elif _d(cert) < on:
+        elif parse_stored_date(cert) < on:
             problems.append(f"boiler certificate expired {cert}")
-    if _d(row["exam_due"]) < on:
+    if parse_stored_date(row["exam_due"]) < on:
         problems.append(f"exam overdue since {row['exam_due']}")
     return problems
 
 
 def _insurance_spans(row: dict[str, Any], start: date, end: date) -> bool:
     return row["insurance_starts_on"] is not None and (
-        _d(row["insurance_starts_on"]) <= start
-        and _d(row["insurance_expires_on"]) >= end
+        parse_stored_date(row["insurance_starts_on"]) <= start
+        and parse_stored_date(row["insurance_expires_on"]) >= end
     )
 
 
@@ -114,7 +110,11 @@ def _require_insurance(row: dict[str, Any]) -> None:
             f"{row['code']} has no insurance recorded; cover must span"
             f" {row['arrival_on']} to {row['departure_on']}"
         )
-    if not _insurance_spans(row, _d(row["arrival_on"]), _d(row["departure_on"])):
+    if not _insurance_spans(
+        row,
+        parse_stored_date(row["arrival_on"]),
+        parse_stored_date(row["departure_on"]),
+    ):
         raise ConflictError(
             f"insurance for {row['code']} runs {row['insurance_starts_on']}"
             f" to {row['insurance_expires_on']}; it must span the visit"
@@ -122,27 +122,18 @@ def _require_insurance(row: dict[str, Any]) -> None:
         )
 
 
-def _rows(store: Store, table: str, visit_id: int, order: str) -> list[dict[str, Any]]:
-    # Table and order come only from closed literals at the call sites;
-    # the allowlist check fails loudly if that ever stops being true.
-    safe_table = identifiers.table(table)
-    safe_order = ", ".join(identifiers.column(c.strip()) for c in order.split(","))
-    return store.all(
-        f"SELECT * FROM {safe_table} WHERE visit_id = ? ORDER BY {safe_order}",  # noqa: S608
-        (visit_id,),
-    )
-
-
 def _movements(store: Store, visit_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "visiting_movements", visit_id, "id")
+    return child_rows(store, "visiting_movements", "visit_id", visit_id, "id")
 
 
 def _running_days(store: Store, visit_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "visiting_running_days", visit_id, "run_on, id")
+    return child_rows(
+        store, "visiting_running_days", "visit_id", visit_id, "run_on, id"
+    )
 
 
 def _damage_rows(store: Store, visit_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "visiting_damage", visit_id, "id")
+    return child_rows(store, "visiting_damage", "visit_id", visit_id, "id")
 
 
 def _live_movement(
@@ -270,7 +261,9 @@ def _clearance_view(
 def _clearances(store: Store, visit: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         _clearance_view(store, visit, r)
-        for r in _rows(store, "visiting_clearances", int(visit["id"]), "id")
+        for r in child_rows(
+            store, "visiting_clearances", "visit_id", int(visit["id"]), "id"
+        )
     ]
 
 
@@ -327,7 +320,10 @@ def _running_day_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 
 def _expiring_during_visit(row: dict[str, Any]) -> list[dict[str, Any]]:
     """Papers and cover that run out between arrival and departure."""
-    arrival, departure = _d(row["arrival_on"]), _d(row["departure_on"])
+    arrival, departure = (
+        parse_stored_date(row["arrival_on"]),
+        parse_stored_date(row["departure_on"]),
+    )
     papers = (
         ("boiler_certificate", row["boiler_cert_expires"]),
         ("exam", row["exam_due"]),
@@ -336,18 +332,15 @@ def _expiring_during_visit(row: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {"visit": row["code"], "what": what, "expires_on": expires}
         for what, expires in papers
-        if expires is not None and arrival <= _d(expires) < departure
+        if expires is not None and arrival <= parse_stored_date(expires) < departure
     ]
 
 
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
-
-
 def _visit_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
-    arrival, departure = _d(row["arrival_on"]), _d(row["departure_on"])
+    arrival, departure = (
+        parse_stored_date(row["arrival_on"]),
+        parse_stored_date(row["departure_on"]),
+    )
     invoice = _invoice(store, row)
     return {
         "id": row["id"],
@@ -386,12 +379,12 @@ def _visit_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         "insurance_spans_visit": _insurance_spans(row, arrival, departure),
         "gauged_on": row["gauged_on"],
         "gauging_result": row["gauging_result"],
-        "gauged_by": _person_code(store, row["gauged_by_id"]),
-        "pilot": _person_code(store, row["pilot_id"]),
+        "gauged_by": person_code(store, row["gauged_by_id"]),
+        "pilot": person_code(store, row["pilot_id"]),
         "pilot_role": row["pilot_role"],
         "status": row["status"],
         "early_return": row["departed_on"] is not None
-        and _d(row["departed_on"]) < departure,
+        and parse_stored_date(row["departed_on"]) < departure,
         "cancelled_on": row["cancelled_on"],
         "cancel_reason": row["cancel_reason"] or None,
         "permitted_sections": [
@@ -585,7 +578,8 @@ def record_insurance(
     with store.write():
         row = _live_visit(store, ref)
         if not (
-            starts_on <= _d(row["arrival_on"]) and expires_on >= _d(row["departure_on"])
+            starts_on <= parse_stored_date(row["arrival_on"])
+            and expires_on >= parse_stored_date(row["departure_on"])
         ):
             raise ConflictError(
                 f"insurance {starts_on.isoformat()} to {expires_on.isoformat()}"
@@ -643,7 +637,10 @@ def book_movement(
                 f"the agreement moves {row['code']} by {row['transport_mode']},"
                 f" not {mode}"
             )
-        arrival, departure = _d(row["arrival_on"]), _d(row["departure_on"])
+        arrival, departure = (
+            parse_stored_date(row["arrival_on"]),
+            parse_stored_date(row["departure_on"]),
+        )
         if direction == "inbound":
             if row["status"] != "agreed":
                 raise ConflictError(f"{row['code']} is already on site")
@@ -770,7 +767,10 @@ def arrive(
         row = get_visit(store, ref)
         if row["status"] != "agreed":
             raise ConflictError(f"{row['code']} is {row['status']}, not agreed")
-        arrival, departure = _d(row["arrival_on"]), _d(row["departure_on"])
+        arrival, departure = (
+            parse_stored_date(row["arrival_on"]),
+            parse_stored_date(row["departure_on"]),
+        )
         if on < arrival - timedelta(days=7) or on > departure:
             raise ConflictError(
                 f"{row['code']} arrives between"
@@ -789,7 +789,7 @@ def arrive(
                 f"{row['code']} has no inbound movement booked;"
                 " book the transport before it arrives"
             )
-        if _d(movement["movement_on"]) > on:
+        if parse_stored_date(movement["movement_on"]) > on:
             raise ConflictError(
                 f"the inbound movement lands {movement['movement_on']};"
                 f" {row['code']} cannot arrive {on.isoformat()}"
@@ -922,7 +922,9 @@ def record_gauging(
     result = require_choice(result, GAUGING_RESULTS, "gauging result")
     with store.write():
         row = _live_visit(store, ref)
-        if row["arrived_on"] is not None and gauged_on < _d(row["arrived_on"]):
+        if row["arrived_on"] is not None and gauged_on < parse_stored_date(
+            row["arrived_on"]
+        ):
             raise ValidationError("gauging is checked once the engine is here")
         checker = get_person(store, checked_by_ref)
         require_competency(store, checker, "fitter", gauged_on)
@@ -957,7 +959,7 @@ def assign_pilot(
     with store.write():
         row = _live_visit(store, ref)
         pilot = get_person(store, pilot_ref)
-        require_competency(store, pilot, role, _d(row["departure_on"]))
+        require_competency(store, pilot, role, parse_stored_date(row["departure_on"]))
         store.execute(
             "UPDATE visiting_locomotives SET pilot_id = ?, pilot_role = ?"
             " WHERE id = ?",
@@ -997,7 +999,11 @@ def record_running_day(
                 f"{row['code']} is {row['status']}; only an engine on site"
                 " has running days"
             )
-        if not _d(row["arrived_on"]) <= run_on <= _d(row["departure_on"]):
+        if (
+            not parse_stored_date(row["arrived_on"])
+            <= run_on
+            <= parse_stored_date(row["departure_on"])
+        ):
             raise ValidationError(
                 f"a running day falls between arrival {row['arrived_on']}"
                 f" and departure {row['departure_on']}"
@@ -1016,7 +1022,8 @@ def record_running_day(
                 " the engine does not steam uninsured"
             )
         if row["gauging_result"] != "passed" or (
-            row["gauged_on"] is not None and _d(row["gauged_on"]) > run_on
+            row["gauged_on"] is not None
+            and parse_stored_date(row["gauged_on"]) > run_on
         ):
             raise ConflictError(
                 f"{row['code']} has no passed gauging check recorded;"
@@ -1028,7 +1035,7 @@ def record_running_day(
                 " availability before it runs"
             )
         existing = _running_days(store, int(row["id"]))
-        if any(_d(d["run_on"]) == run_on for d in existing):
+        if any(parse_stored_date(d["run_on"]) == run_on for d in existing):
             raise ConflictError(
                 f"{row['code']} already has a running day on {run_on.isoformat()}"
             )
@@ -1126,8 +1133,8 @@ def report_damage(
                 f"{row['code']} is {row['status']}; damage is reported while"
                 " the engine is here or just gone"
             )
-        last = _d(row["departed_on"] or row["departure_on"])
-        if not _d(row["arrived_on"]) <= occurred_on <= last:
+        last = parse_stored_date(row["departed_on"] or row["departure_on"])
+        if not parse_stored_date(row["arrived_on"]) <= occurred_on <= last:
             raise ValidationError(
                 f"damage occurred between arrival {row['arrived_on']}"
                 f" and departure {last.isoformat()}"
@@ -1175,7 +1182,7 @@ def notify_damage(
         row = get_damage(store, ref)
         if row["status"] != "reported":
             raise ConflictError(f"{row['code']} is {row['status']}")
-        if notified_on < _d(row["occurred_on"]):
+        if notified_on < parse_stored_date(row["occurred_on"]):
             raise ValidationError("the owner cannot be notified before the damage")
         store.execute(
             "UPDATE visiting_damage SET status = 'notified',"
@@ -1213,7 +1220,7 @@ def resolve_damage(
                 f"{row['code']} is not yet notified to the owner;"
                 " notify before resolving"
             )
-        if resolved_on < _d(row["occurred_on"]):
+        if resolved_on < parse_stored_date(row["occurred_on"]):
             raise ValidationError("damage cannot resolve before it occurred")
         store.execute(
             "UPDATE visiting_damage SET status = 'resolved',"
@@ -1243,13 +1250,13 @@ def extend(
     on = on or date.today()
     with store.write():
         row = _live_visit(store, ref)
-        if new_departure_on <= _d(row["departure_on"]):
+        if new_departure_on <= parse_stored_date(row["departure_on"]):
             raise ValidationError(
                 f"an extension moves departure past {row['departure_on']};"
                 " leaving sooner is an early departure"
             )
         if row["insurance_expires_on"] is not None and (
-            _d(row["insurance_expires_on"]) < new_departure_on
+            parse_stored_date(row["insurance_expires_on"]) < new_departure_on
         ):
             raise ConflictError(
                 f"insurance expires {row['insurance_expires_on']}, before the"
@@ -1260,7 +1267,10 @@ def extend(
             pilot = get_person(store, int(row["pilot_id"]))
             require_competency(store, pilot, str(row["pilot_role"]), new_departure_on)
         outbound = _live_movement(store, int(row["id"]), "outbound")
-        if outbound is not None and _d(outbound["movement_on"]) < new_departure_on:
+        if (
+            outbound is not None
+            and parse_stored_date(outbound["movement_on"]) < new_departure_on
+        ):
             raise ConflictError(
                 f"the outbound movement is booked {outbound['movement_on']},"
                 " before the extended departure; cancel and rebook it"
@@ -1293,12 +1303,12 @@ def depart(
         row = get_visit(store, ref)
         if row["status"] != "on_site":
             raise ConflictError(f"{row['code']} is {row['status']}, not on site")
-        if on < _d(row["arrived_on"]):
+        if on < parse_stored_date(row["arrived_on"]):
             raise ValidationError("the engine cannot depart before it arrived")
         future = [
             d["run_on"]
             for d in _running_days(store, int(row["id"]))
-            if _d(d["run_on"]) > on
+            if parse_stored_date(d["run_on"]) > on
         ]
         if future:
             raise ConflictError(
@@ -1322,7 +1332,7 @@ def depart(
                 f"{row['code']} has no outbound movement booked;"
                 " book the journey home first"
             )
-        if _d(outbound["movement_on"]) < on:
+        if parse_stored_date(outbound["movement_on"]) < on:
             raise ConflictError(
                 f"the outbound movement was booked {outbound['movement_on']},"
                 f" before departure {on.isoformat()}; cancel and rebook it"
@@ -1377,7 +1387,7 @@ def cancel(
                 f"{row['code']} is {row['status']}; an engine already here"
                 " departs, it is not cancelled"
             )
-        notice = (_d(row["arrival_on"]) - on).days
+        notice = (parse_stored_date(row["arrival_on"]) - on).days
         percent = cancellation_fee_percent(notice)
         estimated_hire = int(row["planned_running_days"]) * int(
             row["daily_hire_fee_cents"]
@@ -1542,7 +1552,9 @@ def show_visit(
             "method": p["method"],
             "paid_on": p["paid_on"],
         }
-        for p in _rows(store, "visiting_payments", int(row["id"]), "id")
+        for p in child_rows(
+            store, "visiting_payments", "visit_id", int(row["id"]), "id"
+        )
     ]
     return view
 

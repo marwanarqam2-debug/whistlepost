@@ -66,7 +66,7 @@ from .errors import ConflictError, TransitionError, ValidationError
 from .line import get_station
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle
-from .store import Store, next_code, now_iso
+from .store import Store, next_code, now_iso, parse_stored_date
 from .store import get_record as _get
 from .structures import get_structure
 from .values import format_money, require_choice, require_int_range, require_text
@@ -284,10 +284,6 @@ def get_removal(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "asbestos_removals", ref, "asbestos removal")
 
 
-def _parse(text: Any) -> date:
-    return date.fromisoformat(str(text))
-
-
 def _resolve_location(
     store: Store, kind: str, ref: Ref | None, label: str
 ) -> tuple[dict[str, int | None], str]:
@@ -401,9 +397,9 @@ def _scores(row: dict[str, Any]) -> dict[str, Any]:
 def _next_due(row: dict[str, Any], scores: dict[str, Any]) -> date | None:
     if row["status"] != "present":
         return None
-    base = _parse(row["last_inspected_on"])
+    base = parse_stored_date(row["last_inspected_on"])
     if row["assessed_on"]:
-        base = max(base, _parse(row["assessed_on"]))
+        base = max(base, parse_stored_date(row["assessed_on"]))
     return add_months(base, int(scores["reinspection_months"]))
 
 
@@ -515,7 +511,7 @@ def _survey_view(
         "unassessed_materials": sum(1 for m in present if m["occupancy"] is None),
         "risk_bands": bands,
         "days_in_progress": (
-            (on - _parse(row["started_on"])).days
+            (on - parse_stored_date(row["started_on"])).days
             if row["status"] == "in_progress" and row["started_on"]
             else 0
         ),
@@ -588,7 +584,7 @@ def start_survey(
         check_transition(
             "asbestos survey", str(row["status"]), "in_progress", SURVEY_STATUSES
         )
-        if on < _parse(row["commissioned_on"]):
+        if on < parse_stored_date(row["commissioned_on"]):
             raise ValidationError("a survey cannot start before it was commissioned")
         store.execute(
             "UPDATE asbestos_surveys SET status = 'in_progress',"
@@ -621,7 +617,7 @@ def report_survey(
         check_transition(
             "asbestos survey", str(row["status"]), "reported", SURVEY_STATUSES
         )
-        if on < _parse(row["started_on"]):
+        if on < parse_stored_date(row["started_on"]):
             raise ValidationError("a survey cannot be reported before it started")
         store.execute(
             "UPDATE asbestos_surveys SET status = 'reported',"
@@ -649,7 +645,7 @@ def close_survey(
         check_transition(
             "asbestos survey", str(row["status"]), "closed", SURVEY_STATUSES
         )
-        if on < _parse(row["reported_on"]):
+        if on < parse_stored_date(row["reported_on"]):
             raise ValidationError("a survey cannot close before it was reported")
         if actor.casefold() in {
             str(row["surveyor"]).casefold(),
@@ -833,7 +829,7 @@ def add_material(
                 f"materials are recorded while a survey is in progress;"
                 f" {survey['code']} is {survey['status']}"
             )
-        if on < _parse(survey["started_on"]):
+        if on < parse_stored_date(survey["started_on"]):
             raise ValidationError("a material cannot predate its survey starting")
         code = next_code(store, "asbestos_materials", "ASBM")
         values: tuple[int | None, ...] = priority or (None, None, None, None)
@@ -902,7 +898,7 @@ def assess_material(
             raise TransitionError(
                 f"{row['code']} is {row['status']} and cannot be assessed"
             )
-        if on < _parse(row["created_on"]):
+        if on < parse_stored_date(row["created_on"]):
             raise ValidationError("an assessment cannot predate the material")
         store.execute(
             "UPDATE asbestos_materials SET occupancy = ?, activity = ?,"
@@ -1006,7 +1002,7 @@ def record_sample(
             raise TransitionError(
                 f"{row['code']} is {row['status']} and cannot be sampled"
             )
-        if sampled_on < _parse(row["created_on"]):
+        if sampled_on < parse_stored_date(row["created_on"]):
             raise ValidationError("a sample cannot predate the material")
         clash = store.one(
             "SELECT code FROM asbestos_samples WHERE material_id = ?"
@@ -1126,7 +1122,7 @@ def downgrade_material(
 
 def _action_view(row: dict[str, Any], on: date) -> dict[str, Any]:
     open_ended = row["status"] in ("open", "in_progress")
-    due = _parse(row["due_on"])
+    due = parse_stored_date(row["due_on"])
     return {
         "id": row["id"],
         "code": row["code"],
@@ -1261,7 +1257,7 @@ def complete_action(
                 "a remove action completes through a removal job with"
                 " clearance, not by hand"
             )
-        if on < _parse(row["created_on"]):
+        if on < parse_stored_date(row["created_on"]):
             raise ValidationError("an action cannot complete before it was created")
         material = get_material(store, int(row["material_id"]))
         if row["kind"] == "encapsulate":
@@ -1416,7 +1412,7 @@ def reinspect_material(
             raise TransitionError(
                 f"{row['code']} is {row['status']} and needs no reinspection"
             )
-        if inspected_on < _parse(row["last_inspected_on"]):
+        if inspected_on < parse_stored_date(row["last_inspected_on"]):
             raise ValidationError(
                 "a reinspection cannot predate the last inspection"
                 f" ({row['last_inspected_on']})"
@@ -1510,8 +1506,8 @@ def reinspect_material(
 def _removal_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
     material = get_material(store, int(row["material_id"]))
     scores = _scores(material)
-    notified = _parse(row["notified_on"]) if row["notified_on"] else None
-    planned = _parse(row["planned_start_on"])
+    notified = parse_stored_date(row["notified_on"]) if row["notified_on"] else None
+    planned = parse_stored_date(row["planned_start_on"])
     return {
         "id": row["id"],
         "code": row["code"],
@@ -1656,14 +1652,14 @@ def start_removal(
                     "licensable removal starts inside an enclosure;"
                     " confirm it with --enclosure"
                 )
-            notified = _parse(row["notified_on"])
+            notified = parse_stored_date(row["notified_on"])
             if on < notified + timedelta(days=NOTIFICATION_LEAD_DAYS):
                 raise ConflictError(
                     f"the {NOTIFICATION_LEAD_DAYS}-day notification period"
                     f" runs to {notified + timedelta(days=NOTIFICATION_LEAD_DAYS)};"
                     " the removal cannot start yet"
                 )
-        if on < _parse(row["created_on"]):
+        if on < parse_stored_date(row["created_on"]):
             raise ValidationError("a removal cannot start before it was planned")
         store.execute(
             "UPDATE asbestos_removals SET status = 'in_progress',"
@@ -1719,7 +1715,7 @@ def complete_removal(
                 "the air test failed; the enclosure stays up and the"
                 " material is not cleared as removed"
             )
-        if on < _parse(row["started_on"]):
+        if on < parse_stored_date(row["started_on"]):
             raise ValidationError("a removal cannot complete before it started")
         store.execute(
             "UPDATE asbestos_removals SET status = 'completed',"
@@ -1950,23 +1946,23 @@ def due_list(
     ):
         view = _material_view(store, row, on)
         due = view["next_reinspection_due"]
-        if due and _parse(due) <= horizon:
+        if due and parse_stored_date(due) <= horizon:
             reinspections.append(view)
         if (
             not view["assessed"]
-            and (on - _parse(row["created_on"])).days > UNASSESSED_CHASE_DAYS
+            and (on - parse_stored_date(row["created_on"])).days > UNASSESSED_CHASE_DAYS
         ):
             unassessed.append(view)
     actions = [
         view
         for view in list_actions(store, on=on)
         if view["status"] in ("open", "in_progress")
-        and _parse(view["due_on"]) <= horizon
+        and parse_stored_date(view["due_on"]) <= horizon
     ]
     removals = [
         view
         for view in list_removals(store, status="planned", on=on)
-        if _parse(view["planned_start_on"]) <= horizon
+        if parse_stored_date(view["planned_start_on"]) <= horizon
     ]
     stale = [
         view

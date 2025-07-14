@@ -19,7 +19,6 @@ break clause still owes rent to the break date.
 
 from __future__ import annotations
 
-import calendar
 from datetime import date, timedelta
 from typing import Any
 
@@ -28,7 +27,13 @@ from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
-from .values import format_money, normalize_code, require_int_range, require_text
+from .values import (
+    add_months,
+    format_money,
+    normalize_code,
+    require_int_range,
+    require_text,
+)
 
 UNIT_KINDS = ("cafe", "shop", "workshop", "office", "storage", "other")
 UNIT_STATUSES = ("available", "closed")
@@ -55,20 +60,12 @@ def get_tenancy(store: Store, ref: str | int) -> dict[str, Any]:
     return row
 
 
-def _add_months(day: date, months: int) -> date:
-    month = day.month - 1 + months
-    year = day.year + month // 12
-    month = month % 12 + 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
-
-
 def _periods(starts: date, ends: date) -> list[tuple[date, date]]:
     """Monthly rent periods, the last clipped to the term end."""
     periods: list[tuple[date, date]] = []
     cursor = starts
     while cursor <= ends:
-        period_end = min(_add_months(cursor, 1) - timedelta(days=1), ends)
+        period_end = min(add_months(cursor, 1) - timedelta(days=1), ends)
         periods.append((cursor, period_end))
         cursor = period_end + timedelta(days=1)
     return periods
@@ -77,7 +74,7 @@ def _periods(starts: date, ends: date) -> list[tuple[date, date]]:
 def _period_amount(
     monthly_cents: int, period_start: date, period_end: date, anchor: date
 ) -> int:
-    full_end = _add_months(period_start, 1) - timedelta(days=1)
+    full_end = add_months(period_start, 1) - timedelta(days=1)
     if period_end >= full_end:
         return monthly_cents
     days = (period_end - period_start).days + 1

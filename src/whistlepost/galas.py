@@ -41,10 +41,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, get_station
+from .lookups import child_rows
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
@@ -104,45 +104,33 @@ def get_sale(store: Store, ref: str | int) -> dict[str, Any]:
     return get_record(store, "gala_sales", ref, "gala ticket sale")
 
 
-def _d(text: Any) -> date:
-    return parse_stored_date(text)
-
-
 def _gala_days(row: dict[str, Any]) -> list[date]:
-    start, end = _d(row["starts_on"]), _d(row["ends_on"])
+    start, end = parse_stored_date(row["starts_on"]), parse_stored_date(row["ends_on"])
     return [start + timedelta(days=i) for i in range((end - start).days + 1)]
 
 
-def _rows(store: Store, table: str, gala_id: int, order: str) -> list[dict[str, Any]]:
-    # Table and order come only from closed literals at the call sites;
-    # the allowlist check fails loudly if that ever stops being true.
-    safe_table = identifiers.table(table)
-    safe_order = ", ".join(identifiers.column(c.strip()) for c in order.split(","))
-    return store.all(
-        f"SELECT * FROM {safe_table} WHERE gala_id = ?"  # noqa: S608
-        f" ORDER BY {safe_order}",
-        (gala_id,),
-    )
-
-
 def _roster_rows(store: Store, gala_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "gala_locomotives", gala_id, "id")
+    return child_rows(store, "gala_locomotives", "gala_id", gala_id, "id")
 
 
 def _slot_rows(store: Store, gala_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "gala_slots", gala_id, "slot_on, depart_min, id")
+    return child_rows(
+        store, "gala_slots", "gala_id", gala_id, "slot_on, depart_min, id"
+    )
 
 
 def _product_rows(store: Store, gala_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "gala_products", gala_id, "id")
+    return child_rows(store, "gala_products", "gala_id", gala_id, "id")
 
 
 def _sale_rows(store: Store, gala_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "gala_sales", gala_id, "id")
+    return child_rows(store, "gala_sales", "gala_id", gala_id, "id")
 
 
 def _shift_rows(store: Store, gala_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "gala_shifts", gala_id, "shift_on, start_min, id")
+    return child_rows(
+        store, "gala_shifts", "gala_id", gala_id, "shift_on, start_min, id"
+    )
 
 
 def _engine_label(store: Store, roster: dict[str, Any]) -> str:
@@ -157,7 +145,7 @@ def _engine_label(store: Store, roster: dict[str, Any]) -> str:
 
 def _roster_problems(store: Store, roster: dict[str, Any]) -> list[str]:
     """Reasons a rostered engine may not steam its agreed days."""
-    steaming_to = _d(roster["steaming_to"])
+    steaming_to = parse_stored_date(roster["steaming_to"])
     if roster["locomotive_id"] is not None:
         loco = get_locomotive(store, int(roster["locomotive_id"]))
         return [
@@ -175,20 +163,20 @@ def _roster_problems(store: Store, roster: dict[str, Any]) -> list[str]:
         )
     if visitor["kind"] == "steam":
         cert = visitor["boiler_cert_expires"]
-        if cert is None or _d(cert) < steaming_to:
+        if cert is None or parse_stored_date(cert) < steaming_to:
             problems.append(
                 f"{visitor['loco_number']}: boiler certificate does not"
                 f" cover {roster['steaming_to']}"
             )
-    if _d(visitor["exam_due"]) < steaming_to:
+    if parse_stored_date(visitor["exam_due"]) < steaming_to:
         problems.append(
             f"{visitor['loco_number']}: exam overdue since {visitor['exam_due']}"
         )
     starts, expires = visitor["insurance_starts_on"], visitor["insurance_expires_on"]
     if (
         starts is None
-        or _d(starts) > _d(roster["steaming_from"])
-        or _d(expires) < steaming_to
+        or parse_stored_date(starts) > parse_stored_date(roster["steaming_from"])
+        or parse_stored_date(expires) < steaming_to
     ):
         problems.append(
             f"{visitor['loco_number']}: insurance does not span its"
@@ -300,7 +288,10 @@ def _roster_view(store: Store, roster: dict[str, Any]) -> dict[str, Any]:
         "visit": visitor_code,
         "steaming_from": roster["steaming_from"],
         "steaming_to": roster["steaming_to"],
-        "steaming_days": (_d(roster["steaming_to"]) - _d(roster["steaming_from"])).days
+        "steaming_days": (
+            parse_stored_date(roster["steaming_to"])
+            - parse_stored_date(roster["steaming_from"])
+        ).days
         + 1,
         "hire_fee_cents": roster["hire_fee_cents"],
         "fee_paid_cents": roster["fee_paid_cents"],
@@ -431,11 +422,15 @@ def _readiness(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     if not products:
         blockers.append("no ticket product is on sale")
     for day in _gala_days(row):
-        day_slots = [s for s in slots if _d(s["slot_on"]) == day]
+        day_slots = [s for s in slots if parse_stored_date(s["slot_on"]) == day]
         if slots and not day_slots:
             blockers.append(f"no gala service planned on {day.isoformat()}")
         if day_slots:
-            day_roles = {str(s["role"]) for s in shifts if _d(s["shift_on"]) == day}
+            day_roles = {
+                str(s["role"])
+                for s in shifts
+                if parse_stored_date(s["shift_on"]) == day
+            }
             for role in ("driver", "guard"):
                 if role not in day_roles:
                     blockers.append(f"no {role} shift rostered on {day.isoformat()}")
@@ -477,7 +472,7 @@ def _gala_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         "closed_on": row["closed_on"],
         "cancelled_on": row["cancelled_on"],
         "cancel_reason": row["cancel_reason"] or None,
-        "days_until_start": (_d(row["starts_on"]) - on).days,
+        "days_until_start": (parse_stored_date(row["starts_on"]) - on).days,
         "rostered_locomotives": sum(
             1 for r in _roster_rows(store, gala_id) if r["status"] == "rostered"
         ),
@@ -606,12 +601,13 @@ def roster_locomotive(
     with store.write():
         row = get_gala(store, ref)
         _require_planning(row, "rostering locomotives")
-        steaming_from = steaming_from or _d(row["starts_on"])
-        steaming_to = steaming_to or _d(row["ends_on"])
+        steaming_from = steaming_from or parse_stored_date(row["starts_on"])
+        steaming_to = steaming_to or parse_stored_date(row["ends_on"])
         if steaming_to < steaming_from:
             raise ValidationError("the steaming days end before they start")
         if not (
-            _d(row["starts_on"]) <= steaming_from and steaming_to <= _d(row["ends_on"])
+            parse_stored_date(row["starts_on"]) <= steaming_from
+            and steaming_to <= parse_stored_date(row["ends_on"])
         ):
             raise ValidationError(
                 f"steaming days {steaming_from.isoformat()} to"
@@ -713,7 +709,7 @@ def withdraw_locomotive(
                 f"{_engine_label(store, entry)} is already withdrawn"
                 f" from {row['code']}"
             )
-        if on >= _d(entry["steaming_from"]):
+        if on >= parse_stored_date(entry["steaming_from"]):
             raise ConflictError(
                 f"{_engine_label(store, entry)} starts steaming"
                 f" {entry['steaming_from']}; it cannot be withdrawn now"
@@ -876,7 +872,11 @@ def plan_slot(
     with store.write():
         row = get_gala(store, ref)
         _require_planning(row, "planning slots")
-        if not _d(row["starts_on"]) <= slot_on <= _d(row["ends_on"]):
+        if (
+            not parse_stored_date(row["starts_on"])
+            <= slot_on
+            <= parse_stored_date(row["ends_on"])
+        ):
             raise ValidationError(
                 f"a gala slot runs between {row['starts_on']} and"
                 f" {row['ends_on']}, not {slot_on.isoformat()}"
@@ -885,7 +885,11 @@ def plan_slot(
         label = _engine_label(store, entry)
         if entry["status"] != "rostered":
             raise ConflictError(f"{label} is withdrawn from {row['code']}")
-        if not _d(entry["steaming_from"]) <= slot_on <= _d(entry["steaming_to"]):
+        if (
+            not parse_stored_date(entry["steaming_from"])
+            <= slot_on
+            <= parse_stored_date(entry["steaming_to"])
+        ):
             raise ConflictError(
                 f"{label} steams {entry['steaming_from']} to"
                 f" {entry['steaming_to']}; it is not available"
@@ -1174,10 +1178,11 @@ def sell_tickets(
             )
         if product["status"] != "on_sale":
             raise ConflictError(f"{product['code']} is withdrawn from sale")
-        valid_from = valid_from or _d(gala["starts_on"])
+        valid_from = valid_from or parse_stored_date(gala["starts_on"])
         valid_to = valid_from + timedelta(days=int(product["validity_days"]) - 1)
         if not (
-            _d(gala["starts_on"]) <= valid_from and valid_to <= _d(gala["ends_on"])
+            parse_stored_date(gala["starts_on"]) <= valid_from
+            and valid_to <= parse_stored_date(gala["ends_on"])
         ):
             raise ValidationError(
                 f"a {product['kind']} ticket from {valid_from.isoformat()}"
@@ -1274,7 +1279,7 @@ def refund_sale(
             )
         if sale["status"] != "sold":
             raise ConflictError(f"{sale['code']} is already {sale['status']}")
-        notice = (_d(gala["starts_on"]) - on).days
+        notice = (parse_stored_date(gala["starts_on"]) - on).days
         percent = refund_percent(notice)
         if percent == 0:
             raise ConflictError(
@@ -1323,7 +1328,11 @@ def check_in(
             )
         if sale["status"] != "sold":
             raise ConflictError(f"{sale['code']} is {sale['status']}")
-        if not _d(sale["valid_from"]) <= on <= _d(sale["valid_to"]):
+        if (
+            not parse_stored_date(sale["valid_from"])
+            <= on
+            <= parse_stored_date(sale["valid_to"])
+        ):
             raise ConflictError(
                 f"{sale['code']} is valid {sale['valid_from']} to"
                 f" {sale['valid_to']}, not {on.isoformat()}"
@@ -1377,7 +1386,11 @@ def roster_shift(
         row = get_gala(store, ref)
         if row["status"] not in ("draft", "published", "running"):
             raise ConflictError(f"{row['code']} is {row['status']}")
-        if not _d(row["starts_on"]) <= shift_on <= _d(row["ends_on"]):
+        if (
+            not parse_stored_date(row["starts_on"])
+            <= shift_on
+            <= parse_stored_date(row["ends_on"])
+        ):
             raise ValidationError(
                 f"a gala shift falls between {row['starts_on']} and"
                 f" {row['ends_on']}, not {shift_on.isoformat()}"
@@ -1403,7 +1416,7 @@ def roster_shift(
         week_start = shift_on - timedelta(days=shift_on.weekday())
         week_minutes = 0
         for other in existing:
-            other_day = _d(other["shift_on"])
+            other_day = parse_stored_date(other["shift_on"])
             other_start = other_day.toordinal() * 1440 + int(other["start_min"])
             other_end = other_day.toordinal() * 1440 + int(other["end_min"])
             if other_start < new_end and new_start < other_end:
@@ -1556,7 +1569,11 @@ def start(
     with store.write():
         row = get_gala(store, ref)
         check_transition("gala", row["status"], "running", GALA_STATUSES)
-        if not _d(row["starts_on"]) <= on <= _d(row["ends_on"]):
+        if (
+            not parse_stored_date(row["starts_on"])
+            <= on
+            <= parse_stored_date(row["ends_on"])
+        ):
             raise ConflictError(
                 f"{row['code']} runs {row['starts_on']} to {row['ends_on']};"
                 f" it cannot start {on.isoformat()}"
@@ -1582,7 +1599,7 @@ def close(
     with store.write():
         row = get_gala(store, ref)
         check_transition("gala", row["status"], "closed", GALA_STATUSES)
-        if on <= _d(row["ends_on"]):
+        if on <= parse_stored_date(row["ends_on"]):
             raise ConflictError(
                 f"{row['code']} runs until {row['ends_on']}; it closes"
                 " after the last gala day"
@@ -1756,7 +1773,7 @@ def due_list(store: Store, *, on: date | None = None) -> dict[str, Any]:
         "running_past_end": [
             v["code"]
             for r, v in zip(rows, views, strict=True)
-            if v["status"] == "running" and _d(r["ends_on"]) < on
+            if v["status"] == "running" and parse_stored_date(r["ends_on"]) < on
         ],
         "fees_outstanding": [
             {

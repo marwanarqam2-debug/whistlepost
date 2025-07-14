@@ -21,15 +21,15 @@ current version's effective date plus the review interval.
 
 from __future__ import annotations
 
-import calendar
 from datetime import date, timedelta
 from typing import Any
 
 from .crew import ROLES, get_person
 from .errors import ConflictError, NotFoundError, ValidationError
+from .lookups import person_code
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
-from .values import require_int_range, require_text
+from .values import add_months, require_int_range, require_text
 
 KINDS = (
     "rule_book",
@@ -53,21 +53,6 @@ def get_document(store: Store, ref: str | int) -> dict[str, Any]:
     if row is None:
         raise NotFoundError(f"no such controlled document: {ref!r}")
     return row
-
-
-def _add_months(day: date, months: int) -> date:
-    month = day.month - 1 + months
-    year = day.year + month // 12
-    month = month % 12 + 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
-
-
-def _person_code(store: Store, person_id: int | None) -> str | None:
-    if person_id is None:
-        return None
-    row = store.one("SELECT code FROM people WHERE id = ?", (person_id,))
-    return str(row["code"]) if row else None
 
 
 def _current_version(store: Store, document_id: int) -> dict[str, Any] | None:
@@ -111,8 +96,8 @@ def _version_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         "version_no": row["version_no"],
         "status": row["status"],
         "summary": row["summary"],
-        "author": _person_code(store, row["author_person_id"]),
-        "approver": _person_code(store, row["approver_person_id"]),
+        "author": person_code(store, row["author_person_id"]),
+        "approver": person_code(store, row["approver_person_id"]),
         "approved_on": row["approved_on"],
         "effective_on": row["effective_on"],
         "acknowledgements": int(acks["n"]) if acks else 0,
@@ -144,7 +129,7 @@ def _view(store: Store, row: dict[str, Any], on: date | None = None) -> dict[str
     outstanding = [p for p in required if int(p["id"]) not in acknowledged]
     review_due = None
     if current is not None and current["effective_on"]:
-        review_due = _add_months(
+        review_due = add_months(
             date.fromisoformat(str(current["effective_on"])),
             int(row["review_months"]),
         )
@@ -154,7 +139,7 @@ def _view(store: Store, row: dict[str, Any], on: date | None = None) -> dict[str
         "title": row["title"],
         "kind": row["kind"],
         "status": row["status"],
-        "owner": _person_code(store, row["owner_person_id"]),
+        "owner": person_code(store, row["owner_person_id"]),
         "review_months": row["review_months"],
         "audience_roles": _audience(store, int(row["id"])),
         "versions": versions,

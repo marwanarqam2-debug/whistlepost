@@ -25,7 +25,6 @@ out-of-service booth takes no bookings.
 
 from __future__ import annotations
 
-import calendar
 from datetime import date, timedelta
 from typing import Any
 
@@ -35,6 +34,7 @@ from .stock import get_locomotive, get_vehicle
 from .store import Store, now_iso
 from .store import get_record as _get
 from .values import (
+    add_months,
     format_money,
     normalize_code,
     require_choice,
@@ -102,14 +102,6 @@ def get_booth(store: Store, ref: Ref) -> dict[str, Any]:
 
 def get_job(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "paint_jobs", ref, "paint job")
-
-
-def _add_months(day: date, months: int) -> date:
-    total = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def _livery_view(row: dict[str, Any]) -> dict[str, Any]:
@@ -318,7 +310,7 @@ def add_batch(
     require_int_range(shelf_life_months, what="shelf life months", low=1, high=120)
     require_int_range(volume_ml, what="volume_ml", low=1, high=1_000_000)
     require_int_range(cost_cents, what="cost_cents", low=0, high=100_000_000)
-    expires = expires_on or _add_months(received_on, shelf_life_months)
+    expires = expires_on or add_months(received_on, shelf_life_months)
     if expires <= received_on:
         raise ValidationError("the batch expires before it was received")
     with store.write():

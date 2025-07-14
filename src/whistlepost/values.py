@@ -9,6 +9,7 @@ timetable overlap checks never depend on float rounding.
 
 from __future__ import annotations
 
+import calendar
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -143,3 +144,12 @@ def gradient_percent(denominator: int) -> float:
     if denominator == 0:
         return 0.0
     return round(100.0 / denominator, 3)
+
+
+def add_months(day: date, months: int) -> date:
+    """``day`` shifted by whole calendar months, clamped to month end."""
+    total = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(total, 12)
+    month += 1
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last))
