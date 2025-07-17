@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 - 2026-12-25
+
+- Shared helpers: lookups.person_code and lookups.child_rows replace the copy-pasted _person_code/_rows/_children in apprentices, documents, ecology, galas, rescues and visitors; child_rows validates table, foreign-key and order identifiers against the allowlist (the apprentices _children interpolated them unchecked)
+- values.add_months replaces five identical _add_months copies; stored-date parsing now calls store.parse_stored_date directly instead of per-module _parse/_d wrappers
+
 ## 1.1.1 - 2026-12-25
 
 - Rescue CLI flow test now grants route knowledge through the route-knowledge command
