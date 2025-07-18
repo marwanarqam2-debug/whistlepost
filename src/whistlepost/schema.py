@@ -8272,6 +8272,217 @@ CREATE INDEX idx_rescue_cancellations_rescue
 CREATE INDEX idx_rescue_costs_rescue ON rescue_costs(rescue_id, kind);
 """
 
+# Migration 98 -- low-adhesion / leaf-fall management.
+# Install notes (for the round that lands this draft):
+#   * paste the _MIGRATION_98 assignment below into schema.py after
+#     _MIGRATION_98, and add "(98, _MIGRATION_98)," to MIGRATIONS;
+#   * append these names to TABLES, after the rescue tables and
+#     before "audit_log": "adhesion_reports", "adhesion_restrictions",
+#     "adhesion_treatments", "adhesion_sander_checks", "adhesion_delays";
+#   * update the migration/table-inventory assertions in the tests.
+
+_MIGRATION_98 = """
+-- Low-adhesion / leaf-fall management: a driver or signalman reports
+-- poor adhesion on a section, operations assess it and impose a
+-- temporary speed restriction, a sandite/railhead treatment run is
+-- planned and completed by a fit locomotive whose sanders have been
+-- checked, and a retest or inspection clears the report and lifts
+-- the restriction.  Sander checks hang off the locomotive (they gate
+-- treatment runs and outlive any one report); delay attribution
+-- hangs off the report, section and service so totals per section
+-- and season survive closure.  Moments are ISO text
+-- 'YYYY-MM-DDTHH:MM' so window overlap, expiry and overdue checks
+-- compare lexicographically.  Money is integer cents; gel is integer
+-- millilitres so treatment quantities and costs are exact.
+CREATE TABLE adhesion_reports (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    service_id INTEGER REFERENCES services(id),
+    reported_by_id INTEGER REFERENCES people(id),
+    reported_at TEXT NOT NULL,
+    condition TEXT NOT NULL CHECK (condition IN
+        ('leaf_mulch', 'frost', 'grease', 'dew', 'ice', 'drizzle')),
+    severity TEXT NOT NULL CHECK (severity IN
+        ('minor', 'moderate', 'severe')),
+    effect TEXT NOT NULL CHECK (effect IN
+        ('wheelslip', 'wheelslide', 'both', 'none')),
+    chainage_m INTEGER CHECK (chainage_m >= 0),
+    overrun_m INTEGER NOT NULL DEFAULT 0 CHECK (overrun_m >= 0),
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'reported' CHECK (status IN
+        ('reported', 'assessed', 'restricted', 'treated', 'cleared',
+         'closed', 'cancelled')),
+    assessed_at TEXT,
+    assessed_by_id INTEGER REFERENCES people(id),
+    assessment_notes TEXT NOT NULL DEFAULT '',
+    restriction_required INTEGER CHECK (restriction_required IN (0, 1)),
+    recommended_max_kmh INTEGER
+        CHECK (recommended_max_kmh BETWEEN 5 AND 160),
+    last_retest_at TEXT,
+    last_retest_by_id INTEGER REFERENCES people(id),
+    last_retest_kind TEXT CHECK (last_retest_kind IN
+        ('retest_run', 'inspection')),
+    last_retest_passed INTEGER CHECK (last_retest_passed IN (0, 1)),
+    retest_count INTEGER NOT NULL DEFAULT 0 CHECK (retest_count >= 0),
+    cleared_at TEXT,
+    closed_at TEXT,
+    cancelled_at TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (effect = 'wheelslide' OR effect = 'both' OR overrun_m = 0),
+    CHECK (assessed_at IS NULL OR assessed_at >= reported_at),
+    CHECK (last_retest_at IS NULL OR last_retest_at >= reported_at),
+    CHECK ((last_retest_at IS NULL) = (last_retest_passed IS NULL)),
+    CHECK (cleared_at IS NULL
+        OR (assessed_at IS NOT NULL AND cleared_at >= assessed_at)),
+    CHECK (closed_at IS NULL
+        OR (cleared_at IS NOT NULL AND closed_at >= cleared_at)),
+    CHECK (status = 'reported' OR status = 'cancelled'
+        OR assessed_at IS NOT NULL),
+    CHECK (status NOT IN ('restricted', 'treated')
+        OR restriction_required = 1),
+    CHECK (status NOT IN ('cleared', 'closed')
+        OR (cleared_at IS NOT NULL AND last_retest_passed = 1)),
+    CHECK (status <> 'closed' OR closed_at IS NOT NULL),
+    CHECK (status <> 'cancelled'
+        OR (cancelled_at IS NOT NULL AND cancel_reason <> ''))
+);
+CREATE TABLE adhesion_restrictions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    report_id INTEGER NOT NULL REFERENCES adhesion_reports(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    max_speed_kmh INTEGER NOT NULL CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    line_speed_kmh INTEGER NOT NULL CHECK (line_speed_kmh BETWEEN 5 AND 160),
+    imposed_at TEXT NOT NULL,
+    imposed_by_id INTEGER NOT NULL REFERENCES people(id),
+    valid_from TEXT NOT NULL,
+    valid_until TEXT NOT NULL,
+    lifted_at TEXT,
+    lifted_by_id INTEGER REFERENCES people(id),
+    superseded_at TEXT,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN
+        ('active', 'superseded', 'lifted')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (max_speed_kmh < line_speed_kmh),
+    CHECK (valid_until > valid_from),
+    CHECK (valid_from >= imposed_at),
+    CHECK (lifted_at IS NULL OR lifted_at >= imposed_at),
+    CHECK (superseded_at IS NULL OR superseded_at >= imposed_at),
+    CHECK (status <> 'lifted'
+        OR (lifted_at IS NOT NULL AND lifted_by_id IS NOT NULL)),
+    CHECK (status = 'lifted' OR lifted_at IS NULL),
+    CHECK (status <> 'superseded' OR superseded_at IS NOT NULL),
+    CHECK (status = 'superseded' OR superseded_at IS NULL)
+);
+CREATE TABLE adhesion_sander_checks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    checked_by_id INTEGER NOT NULL REFERENCES people(id),
+    checked_at TEXT NOT NULL,
+    sand_level_pct_before INTEGER NOT NULL
+        CHECK (sand_level_pct_before BETWEEN 0 AND 100),
+    sand_level_pct_after INTEGER NOT NULL
+        CHECK (sand_level_pct_after BETWEEN 0 AND 100),
+    nozzle_test TEXT NOT NULL CHECK (nozzle_test IN ('pass', 'fail')),
+    refilled_kg INTEGER NOT NULL DEFAULT 0 CHECK (refilled_kg >= 0),
+    result TEXT NOT NULL CHECK (result IN ('passed', 'failed')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (sand_level_pct_after >= sand_level_pct_before),
+    CHECK (result = 'passed'
+        OR nozzle_test = 'fail' OR sand_level_pct_after < 25),
+    CHECK (result = 'failed'
+        OR (nozzle_test = 'pass' AND sand_level_pct_after >= 25)),
+    UNIQUE (locomotive_id, checked_at)
+);
+CREATE TABLE adhesion_treatments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    report_id INTEGER NOT NULL REFERENCES adhesion_reports(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    driver_id INTEGER NOT NULL REFERENCES people(id),
+    fireman_id INTEGER REFERENCES people(id),
+    planned_at TEXT NOT NULL,
+    completed_at TEXT,
+    cancelled_at TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'completed', 'cancelled')),
+    section_length_m INTEGER NOT NULL CHECK (section_length_m > 0),
+    gel_rate_ml_per_100m INTEGER NOT NULL
+        CHECK (gel_rate_ml_per_100m BETWEEN 1 AND 5000),
+    planned_gel_ml INTEGER NOT NULL CHECK (planned_gel_ml > 0),
+    gel_used_ml INTEGER CHECK (gel_used_ml > 0),
+    duration_minutes INTEGER CHECK (duration_minutes BETWEEN 1 AND 1440),
+    gel_price_cents_per_litre INTEGER NOT NULL
+        CHECK (gel_price_cents_per_litre >= 0),
+    loco_rate_cents_per_hour INTEGER NOT NULL
+        CHECK (loco_rate_cents_per_hour >= 0),
+    gel_cost_cents INTEGER CHECK (gel_cost_cents >= 0),
+    loco_cost_cents INTEGER CHECK (loco_cost_cents >= 0),
+    total_cost_cents INTEGER CHECK (total_cost_cents >= 0),
+    sander_check_id INTEGER REFERENCES adhesion_sander_checks(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (completed_at IS NULL OR completed_at >= planned_at),
+    CHECK (driver_id <> fireman_id OR fireman_id IS NULL),
+    CHECK (status <> 'completed'
+        OR (completed_at IS NOT NULL AND gel_used_ml IS NOT NULL
+            AND duration_minutes IS NOT NULL
+            AND gel_cost_cents IS NOT NULL
+            AND loco_cost_cents IS NOT NULL
+            AND total_cost_cents IS NOT NULL)),
+    CHECK (status = 'completed' OR completed_at IS NULL),
+    CHECK (total_cost_cents IS NULL
+        OR total_cost_cents = gel_cost_cents + loco_cost_cents),
+    CHECK (status <> 'cancelled'
+        OR (cancelled_at IS NOT NULL AND cancel_reason <> ''))
+);
+CREATE TABLE adhesion_delays (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    report_id INTEGER REFERENCES adhesion_reports(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    service_id INTEGER NOT NULL REFERENCES services(id),
+    delay_minutes INTEGER NOT NULL CHECK (delay_minutes BETWEEN 1 AND 600),
+    cause TEXT NOT NULL CHECK (cause IN
+        ('wheelslip', 'wheelslide', 'cautious_running', 'restriction',
+         'treatment_possession')),
+    recorded_at TEXT NOT NULL,
+    recorded_by_id INTEGER REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (service_id, section_id)
+);
+CREATE UNIQUE INDEX idx_adhesion_treatments_planned_report
+    ON adhesion_treatments(report_id) WHERE status = 'planned';
+CREATE UNIQUE INDEX idx_adhesion_treatments_planned_loco
+    ON adhesion_treatments(locomotive_id) WHERE status = 'planned';
+CREATE INDEX idx_adhesion_reports_status
+    ON adhesion_reports(status, reported_at);
+CREATE INDEX idx_adhesion_reports_section
+    ON adhesion_reports(section_id, status);
+CREATE INDEX idx_adhesion_restrictions_section
+    ON adhesion_restrictions(section_id, status, valid_from, valid_until);
+CREATE INDEX idx_adhesion_restrictions_report
+    ON adhesion_restrictions(report_id, status);
+CREATE INDEX idx_adhesion_treatments_report
+    ON adhesion_treatments(report_id, status);
+CREATE INDEX idx_adhesion_treatments_loco
+    ON adhesion_treatments(locomotive_id, status);
+CREATE INDEX idx_adhesion_sander_loco
+    ON adhesion_sander_checks(locomotive_id, checked_at);
+CREATE INDEX idx_adhesion_delays_section
+    ON adhesion_delays(section_id, recorded_at);
+CREATE INDEX idx_adhesion_delays_report
+    ON adhesion_delays(report_id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -8370,6 +8581,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (95, _MIGRATION_95),
     (96, _MIGRATION_96),
     (97, _MIGRATION_97),
+    (98, _MIGRATION_98),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -8722,5 +8934,10 @@ TABLES: tuple[str, ...] = (
     "rescue_transport",
     "rescue_cancellations",
     "rescue_costs",
+    "adhesion_reports",
+    "adhesion_restrictions",
+    "adhesion_treatments",
+    "adhesion_sander_checks",
+    "adhesion_delays",
     "audit_log",
 )
