@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - 2026-12-25
+
+- Low-adhesion reports with assessment, severity-capped temporary speed restrictions and supersede rules
+- Sandite treatment runs gated on locomotive fitness, blocking defects, fresh sander checks and route knowledge, gel quantity derived from section length
+- Retest clearance lifts restrictions; delay attribution totals by section, season and cause with worst-section ranking
+
 ## 1.1.2 - 2026-12-25
 
 - Shared helpers: lookups.person_code and lookups.child_rows replace the copy-pasted _person_code/_rows/_children in apprentices, documents, ecology, galas, rescues and visitors; child_rows validates table, foreign-key and order identifiers against the allowlist (the apprentices _children interpolated them unchecked)

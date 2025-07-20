@@ -687,3 +687,9 @@ Cancelling a gala refunds live sales in full and releases slots, shifts and fees
 A rescue cannot move without a live authority for the occupied section; expired authority blocks dispatch, coupling and hauling clear.
 Passengers aboard must reconcile exactly with detrained plus remaining before close, with welfare checks every 45 minutes while anyone waits.
 Close requires the line reopened, authority surrendered, transport finished and costs recorded.
+
+## Low adhesion and leaf fall
+
+A poor-adhesion report names the section, railhead condition and any wheelslip or slide; operations assess it and may impose a temporary speed restriction capped by severity and line speed.
+Treatment runs need a fit locomotive with a passed sander check inside seven days; gel use is derived from section length and costed exactly.
+A passing retest after treatment clears the report and lifts its restrictions; delays are attributed per service and section.
