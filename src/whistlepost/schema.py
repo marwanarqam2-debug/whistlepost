@@ -8483,6 +8483,224 @@ CREATE INDEX idx_adhesion_delays_report
     ON adhesion_delays(report_id);
 """
 
+_MIGRATION_99 = """
+-- Boiler washout jobs and boiler-water treatment: the full job sheet
+-- behind the shed book's one-line washout record.  A job is planned
+-- against a steam locomotive, drained cold, plugs out, washed,
+-- inspected (findings hang off the job, critical ones raising
+-- maintenance defects), refilled, steam-tested and returned to
+-- service; returning writes the boiler_washouts row the steamings
+-- cycle counts from, so the two books can never disagree.  Water
+-- tests are the boiler's own samples (TDS, pH, hardness, treatment
+-- dose), not the water-column feed samples: consecutive out-of-spec
+-- tests shorten the washout interval.  Moments are ISO text
+-- 'YYYY-MM-DDTHH:MM' so stage order and minimum cooling/soak/steam
+-- durations compare lexicographically; money is integer cents, pH
+-- and scale thickness are integer tenths.
+CREATE TABLE washout_jobs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'drained', 'plugs_removed', 'washed', 'inspected',
+         'refilled', 'steam_tested', 'returned_to_service',
+         'cancelled')),
+    planned_for TEXT NOT NULL,
+    planned_at TEXT NOT NULL,
+    planned_by_id INTEGER NOT NULL REFERENCES people(id),
+    lead_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL DEFAULT '',
+    steaming_days_at_plan INTEGER
+        CHECK (steaming_days_at_plan >= 0),
+    calendar_days_at_plan INTEGER
+        CHECK (calendar_days_at_plan >= 0),
+    steaming_limit_at_plan INTEGER NOT NULL
+        CHECK (steaming_limit_at_plan BETWEEN 1 AND 366),
+    calendar_limit_at_plan INTEGER NOT NULL
+        CHECK (calendar_limit_at_plan BETWEEN 1 AND 366),
+    drained_at TEXT,
+    drained_by_id INTEGER REFERENCES people(id),
+    plugs_removed_at TEXT,
+    plugs_removed_by_id INTEGER REFERENCES people(id),
+    washed_at TEXT,
+    washed_by_id INTEGER REFERENCES people(id),
+    inspected_at TEXT,
+    inspected_by_id INTEGER REFERENCES people(id),
+    refilled_at TEXT,
+    refilled_by_id INTEGER REFERENCES people(id),
+    steam_tested_at TEXT,
+    steam_tested_by_id INTEGER REFERENCES people(id),
+    steam_test_pressure_psi INTEGER
+        CHECK (steam_test_pressure_psi BETWEEN 1 AND 400),
+    steam_test_attempts INTEGER NOT NULL DEFAULT 0
+        CHECK (steam_test_attempts >= 0),
+    returned_at TEXT,
+    returned_by_id INTEGER REFERENCES people(id),
+    cancelled_at TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (planned_for >= substr(planned_at, 1, 10)),
+    CHECK (drained_at IS NULL
+        OR substr(drained_at, 1, 10) >= planned_for),
+    CHECK (plugs_removed_at IS NULL
+        OR (drained_at IS NOT NULL
+            AND plugs_removed_at >= drained_at)),
+    CHECK (washed_at IS NULL
+        OR (plugs_removed_at IS NOT NULL
+            AND washed_at >= plugs_removed_at)),
+    CHECK (inspected_at IS NULL
+        OR (washed_at IS NOT NULL AND inspected_at >= washed_at)),
+    CHECK (refilled_at IS NULL
+        OR (inspected_at IS NOT NULL
+            AND refilled_at >= inspected_at)),
+    CHECK (steam_tested_at IS NULL
+        OR (refilled_at IS NOT NULL
+            AND steam_tested_at >= refilled_at)),
+    CHECK (returned_at IS NULL
+        OR (steam_tested_at IS NOT NULL
+            AND returned_at >= steam_tested_at)),
+    CHECK (status NOT IN ('drained', 'plugs_removed', 'washed',
+            'inspected', 'refilled', 'steam_tested',
+            'returned_to_service')
+        OR (drained_at IS NOT NULL AND drained_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('plugs_removed', 'washed', 'inspected',
+            'refilled', 'steam_tested', 'returned_to_service')
+        OR (plugs_removed_at IS NOT NULL
+            AND plugs_removed_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('washed', 'inspected', 'refilled',
+            'steam_tested', 'returned_to_service')
+        OR (washed_at IS NOT NULL AND washed_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('inspected', 'refilled', 'steam_tested',
+            'returned_to_service')
+        OR (inspected_at IS NOT NULL
+            AND inspected_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('refilled', 'steam_tested',
+            'returned_to_service')
+        OR (refilled_at IS NOT NULL AND refilled_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('steam_tested', 'returned_to_service')
+        OR (steam_tested_at IS NOT NULL
+            AND steam_tested_by_id IS NOT NULL
+            AND steam_test_pressure_psi IS NOT NULL
+            AND steam_test_attempts >= 1)),
+    CHECK (status <> 'returned_to_service'
+        OR (returned_at IS NOT NULL AND returned_by_id IS NOT NULL)),
+    CHECK (status <> 'cancelled'
+        OR (cancelled_at IS NOT NULL AND cancel_reason <> ''
+            AND drained_at IS NULL))
+);
+CREATE TABLE washout_stages (
+    id INTEGER PRIMARY KEY,
+    job_id INTEGER NOT NULL REFERENCES washout_jobs(id),
+    at TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN
+        ('planned', 'drained', 'plugs_removed', 'washed',
+         'inspected', 'refilled', 'steam_tested',
+         'steam_test_failed', 'returned_to_service', 'cancelled',
+         'finding', 'finding_resolved', 'water_test', 'cost',
+         'note')),
+    summary TEXT NOT NULL,
+    by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE washout_findings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES washout_jobs(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('scale', 'tube_leak', 'stay_leak', 'fusible_plug',
+         'mudhole_door', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN
+        ('minor', 'major', 'critical')),
+    scale_mm_tenths INTEGER
+        CHECK (scale_mm_tenths BETWEEN 0 AND 500),
+    description TEXT NOT NULL,
+    found_at TEXT NOT NULL,
+    found_by_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN
+        ('open', 'resolved')),
+    resolved_at TEXT,
+    resolved_by_id INTEGER REFERENCES people(id),
+    resolution TEXT NOT NULL DEFAULT '',
+    defect_id INTEGER REFERENCES defects(id),
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'scale') = (scale_mm_tenths IS NOT NULL)),
+    CHECK (status <> 'resolved'
+        OR (resolved_at IS NOT NULL AND resolved_by_id IS NOT NULL
+            AND resolution <> '' AND resolved_at >= found_at)),
+    CHECK (status = 'resolved' OR resolved_at IS NULL)
+);
+CREATE TABLE washout_water_tests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    job_id INTEGER REFERENCES washout_jobs(id),
+    tested_at TEXT NOT NULL,
+    tested_by_id INTEGER NOT NULL REFERENCES people(id),
+    sample_point TEXT NOT NULL CHECK (sample_point IN
+        ('boiler', 'feed', 'tender')),
+    tds_ppm INTEGER NOT NULL CHECK (tds_ppm BETWEEN 0 AND 20000),
+    ph_tenths INTEGER NOT NULL CHECK (ph_tenths BETWEEN 0 AND 140),
+    hardness_mg_l INTEGER NOT NULL
+        CHECK (hardness_mg_l BETWEEN 0 AND 2000),
+    chemical TEXT NOT NULL DEFAULT '',
+    dose_g INTEGER NOT NULL DEFAULT 0 CHECK (dose_g >= 0),
+    verdict TEXT NOT NULL CHECK (verdict IN
+        ('in_spec', 'warning', 'out_of_spec')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (dose_g = 0 OR chemical <> ''),
+    CHECK (chemical = '' OR dose_g > 0)
+);
+CREATE TABLE washout_costs (
+    id INTEGER PRIMARY KEY,
+    job_id INTEGER NOT NULL REFERENCES washout_jobs(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('labour', 'chemicals', 'water', 'other')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    labour_minutes INTEGER CHECK (labour_minutes > 0),
+    rate_cents_per_hour INTEGER CHECK (rate_cents_per_hour >= 0),
+    chemical_kg_tenths INTEGER CHECK (chemical_kg_tenths > 0),
+    price_cents_per_kg INTEGER CHECK (price_cents_per_kg >= 0),
+    water_litres INTEGER CHECK (water_litres > 0),
+    price_cents_per_kl INTEGER CHECK (price_cents_per_kl >= 0),
+    incurred_on TEXT NOT NULL,
+    reference TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'labour')
+        = (labour_minutes IS NOT NULL
+            AND rate_cents_per_hour IS NOT NULL)),
+    CHECK (kind = 'labour'
+        OR (labour_minutes IS NULL AND rate_cents_per_hour IS NULL)),
+    CHECK ((kind = 'chemicals')
+        = (chemical_kg_tenths IS NOT NULL
+            AND price_cents_per_kg IS NOT NULL)),
+    CHECK (kind = 'chemicals'
+        OR (chemical_kg_tenths IS NULL
+            AND price_cents_per_kg IS NULL)),
+    CHECK ((kind = 'water')
+        = (water_litres IS NOT NULL
+            AND price_cents_per_kl IS NOT NULL)),
+    CHECK (kind = 'water'
+        OR (water_litres IS NULL AND price_cents_per_kl IS NULL))
+);
+CREATE UNIQUE INDEX idx_washout_jobs_live_loco
+    ON washout_jobs(locomotive_id)
+    WHERE status NOT IN ('returned_to_service', 'cancelled');
+CREATE INDEX idx_washout_jobs_status
+    ON washout_jobs(status, planned_for);
+CREATE INDEX idx_washout_jobs_loco
+    ON washout_jobs(locomotive_id, planned_at);
+CREATE INDEX idx_washout_stages_job ON washout_stages(job_id, at);
+CREATE INDEX idx_washout_findings_job
+    ON washout_findings(job_id, status);
+CREATE INDEX idx_washout_water_loco
+    ON washout_water_tests(locomotive_id, tested_at);
+CREATE INDEX idx_washout_water_job ON washout_water_tests(job_id);
+CREATE INDEX idx_washout_costs_job ON washout_costs(job_id, kind);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -8582,6 +8800,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (96, _MIGRATION_96),
     (97, _MIGRATION_97),
     (98, _MIGRATION_98),
+    (99, _MIGRATION_99),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -8939,5 +9158,10 @@ TABLES: tuple[str, ...] = (
     "adhesion_treatments",
     "adhesion_sander_checks",
     "adhesion_delays",
+    "washout_jobs",
+    "washout_stages",
+    "washout_findings",
+    "washout_water_tests",
+    "washout_costs",
     "audit_log",
 )
