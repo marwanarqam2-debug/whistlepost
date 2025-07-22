@@ -114,6 +114,7 @@ from . import (
     handlers_vegetation,
     handlers_visitors,
     handlers_vouchers,
+    handlers_washouts,
     handlers_waste,
     handlers_water,
     handlers_weather,
@@ -224,6 +225,7 @@ _REGISTRARS = (
     handlers_galas.register,
     handlers_rescues.register,
     handlers_adhesion.register,
+    handlers_washouts.register,
 )
 
 
