@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 - 2026-12-25
+
+- Boiler washout jobs built on the shed book: due by steaming days or calendar, stage-gated drain/plugs/wash/inspect/refill/steam-test/return
+- Inspection findings with severity floors; critical findings raise safety defects and block refill and return
+- Water-treatment tests with derived verdicts; consecutive out-of-spec results shorten the next interval
+
 ## 1.2.0 - 2026-12-25
 
 - Low-adhesion reports with assessment, severity-capped temporary speed restrictions and supersede rules

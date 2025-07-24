@@ -693,3 +693,9 @@ Close requires the line reopened, authority surrendered, transport finished and 
 A poor-adhesion report names the section, railhead condition and any wheelslip or slide; operations assess it and may impose a temporary speed restriction capped by severity and line speed.
 Treatment runs need a fit locomotive with a passed sander check inside seven days; gel use is derived from section length and costed exactly.
 A passing retest after treatment clears the report and lifts its restrictions; delays are attributed per service and section.
+
+## Boiler washouts and water treatment
+
+A washout falls due after the steaming-day or calendar limit from the shed book baseline; returning a locomotive writes the shed-book washout row so the two never disagree.
+Stages enforce cooling, washing and steam-raising minima, and inspection needs a fitter with current competency.
+Critical findings raise safety defects immediately; return needs a fresh in-spec water test and current boiler certificate and exam.
