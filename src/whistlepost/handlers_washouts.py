@@ -233,7 +233,7 @@ def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
 def _stage_parser(
     sub: argparse._SubParsersAction[Any], name: str, help_text: str, handler: Any
 ) -> argparse.ArgumentParser:
-    parser = sub.add_parser(name, help=help_text)
+    parser: argparse.ArgumentParser = sub.add_parser(name, help=help_text)
     parser.add_argument("job")
     parser.add_argument("--by", required=True, help="person code")
     parser.add_argument("--at", help="YYYY-MM-DDTHH:MM")

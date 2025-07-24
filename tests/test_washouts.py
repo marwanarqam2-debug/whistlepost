@@ -348,10 +348,15 @@ def test_stage_order_and_minimum_durations(store: Store) -> None:
         store, ACTOR, "WSH0001", by_ref="FT01", pressure_psi=180, at=at(2, 20)
     )
     assert view["steam_test_passed"] is True
+    water_test(store, job_ref="WSH0001", at=at(2, 20, 10))
     with pytest.raises(ConflictError, match="minimum 30"):
         washouts.return_to_service(
             store, ACTOR, "WSH0001", by_ref="FT01", at=at(2, 20, 15)
         )
+    view = washouts.return_to_service(
+        store, ACTOR, "WSH0001", by_ref="FT01", at=at(2, 20, 45)
+    )
+    assert view["status"] == "returned_to_service"
 
 
 def test_critical_finding_blocks_and_raises_defect(store: Store) -> None:
