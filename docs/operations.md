@@ -699,3 +699,10 @@ A passing retest after treatment clears the report and lifts its restrictions; d
 A washout falls due after the steaming-day or calendar limit from the shed book baseline; returning a locomotive writes the shed-book washout row so the two never disagree.
 Stages enforce cooling, washing and steam-raising minima, and inspection needs a fitter with current competency.
 Critical findings raise safety defects immediately; return needs a fresh in-spec water test and current boiler certificate and exam.
+
+## Gauging and clearance
+
+Loading-gauge profiles are measured as half-widths at heights plus sway and bounce allowances, approved by a structures examiner who did not measure them; approving a new profile supersedes the old one and stales its assessments.
+Structure clearances (platforms, bridges, tunnels, signals) are surveyed per section or station with re-survey due dates; track work pulls due dates in and stales assessments.
+Assessments derive clear/restricted/foul verdicts from the worst margin, capping speed at 25/10/5 km/h as margins shrink and prohibiting foul stock; overdue surveys cap the verdict.
+Gauging runs prove the envelope physically: contact or negative-margin findings are critical, raise a safety defect, invalidate the clearance, and block completion until resolved.

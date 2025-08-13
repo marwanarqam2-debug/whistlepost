@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 - 2026-12-25
+
+- Gauging: vehicle/locomotive loading-gauge profiles with examiner approval, structure clearances with re-survey due dates, worst-margin clearance assessments with derived speed restrictions, manual restrictions, route clearance checks, and physical gauging runs whose foul findings raise safety defects (schema v100).
+
 ## 1.3.1 - 2026-12-25
 
 - Washout stage-parser typing fix (mypy strict) and stage-duration test now records the fresh water test before the early-return attempt
