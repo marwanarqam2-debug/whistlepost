@@ -8701,6 +8701,316 @@ CREATE INDEX idx_washout_water_job ON washout_water_tests(job_id);
 CREATE INDEX idx_washout_costs_job ON washout_costs(job_id, kind);
 """
 
+_MIGRATION_100 = """
+-- Loading-gauge and structure-gauge clearance management.  A
+-- gauging profile is one locomotive's or vehicle's measured
+-- envelope: half-width points at heights above rail, plus sway and
+-- bounce allowances, approved by a structures examiner who did not
+-- measure it; approving a new profile supersedes the asset's old
+-- one.  A clearance is one lineside obstruction (platform edge,
+-- bridge, tunnel, signal, lineside structure) surveyed as
+-- clearance-from-centreline points at heights, with an optional
+-- soffit height, a survey date and a re-survey due date; track work
+-- pulls the due date in and a foul finding invalidates the survey.
+-- An assessment sets one approved profile against every current
+-- clearance on a section (and at its end stations) and stores the
+-- derived worst margin per clearance and overall: clear, restricted
+-- with a speed cap, foul (prohibited), or unknown when nothing has
+-- been surveyed.  Assessments go stale when the profile, a
+-- clearance or the track changes under them.  A gauging run is the
+-- physical proof: a vehicle or locomotive carrying a gauging frame
+-- over a section, with findings; contact or a negative margin is
+-- foul, raises a maintenance defect and invalidates the clearance
+-- it struck.  Manual restrictions sit beside the derived verdicts
+-- in the register other work consults.  All dimensions are integer
+-- millimetres, speeds integer km/h, money integer cents, moments
+-- ISO text 'YYYY-MM-DDTHH:MM' so ordering compares lexicographically.
+CREATE TABLE gauging_profiles (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN
+        ('draft', 'active', 'superseded', 'withdrawn')),
+    sway_mm INTEGER NOT NULL CHECK (sway_mm BETWEEN 0 AND 150),
+    bounce_mm INTEGER NOT NULL DEFAULT 0
+        CHECK (bounce_mm BETWEEN 0 AND 100),
+    measured_by_id INTEGER NOT NULL REFERENCES people(id),
+    measured_at TEXT NOT NULL,
+    approved_by_id INTEGER REFERENCES people(id),
+    approved_at TEXT,
+    withdrawn_at TEXT,
+    withdraw_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK (status = 'draft'
+        OR (approved_by_id IS NOT NULL AND approved_at IS NOT NULL
+            AND approved_at >= measured_at
+            AND approved_by_id <> measured_by_id)
+        OR status = 'withdrawn'),
+    CHECK (status <> 'withdrawn'
+        OR (withdrawn_at IS NOT NULL AND withdraw_reason <> ''))
+);
+CREATE TABLE gauging_profile_points (
+    id INTEGER PRIMARY KEY,
+    profile_id INTEGER NOT NULL REFERENCES gauging_profiles(id),
+    height_mm INTEGER NOT NULL CHECK (height_mm BETWEEN 0 AND 5000),
+    half_width_mm INTEGER NOT NULL
+        CHECK (half_width_mm BETWEEN 100 AND 2500),
+    UNIQUE (profile_id, height_mm)
+);
+CREATE TABLE gauging_clearances (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('platform', 'bridge', 'tunnel', 'footbridge', 'signal',
+         'lineside', 'other')),
+    name TEXT NOT NULL,
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    structure_id INTEGER REFERENCES structures(id),
+    milepost_m INTEGER NOT NULL CHECK (milepost_m >= 0),
+    side TEXT NOT NULL CHECK (side IN ('left', 'right', 'both')),
+    soffit_height_mm INTEGER
+        CHECK (soffit_height_mm BETWEEN 2500 AND 8000),
+    status TEXT NOT NULL DEFAULT 'current' CHECK (status IN
+        ('current', 'superseded', 'invalidated')),
+    surveyed_by_id INTEGER NOT NULL REFERENCES people(id),
+    surveyed_at TEXT NOT NULL,
+    resurvey_due_on TEXT NOT NULL,
+    superseded_by_id INTEGER REFERENCES gauging_clearances(id),
+    invalidated_at TEXT,
+    invalidate_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((section_id IS NULL) <> (station_id IS NULL)),
+    CHECK (kind NOT IN ('tunnel', 'bridge', 'footbridge')
+        OR soffit_height_mm IS NOT NULL),
+    CHECK (kind <> 'platform' OR side IN ('left', 'right')),
+    CHECK (resurvey_due_on > substr(surveyed_at, 1, 10)),
+    CHECK (status <> 'superseded' OR superseded_by_id IS NOT NULL),
+    CHECK (status <> 'invalidated'
+        OR (invalidated_at IS NOT NULL AND invalidate_reason <> ''))
+);
+CREATE TABLE gauging_clearance_points (
+    id INTEGER PRIMARY KEY,
+    clearance_id INTEGER NOT NULL REFERENCES gauging_clearances(id),
+    height_mm INTEGER NOT NULL CHECK (height_mm BETWEEN 0 AND 6000),
+    clearance_mm INTEGER NOT NULL
+        CHECK (clearance_mm BETWEEN 500 AND 6000),
+    UNIQUE (clearance_id, height_mm)
+);
+CREATE TABLE gauging_assessments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    profile_id INTEGER NOT NULL REFERENCES gauging_profiles(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    status TEXT NOT NULL DEFAULT 'current' CHECK (status IN
+        ('current', 'superseded', 'stale')),
+    verdict TEXT NOT NULL CHECK (verdict IN
+        ('clear', 'restricted', 'foul', 'unknown')),
+    worst_margin_mm INTEGER,
+    worst_clearance_id INTEGER REFERENCES gauging_clearances(id),
+    max_speed_kmh INTEGER CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    clearances_checked INTEGER NOT NULL DEFAULT 0
+        CHECK (clearances_checked >= 0),
+    stale_clearances INTEGER NOT NULL DEFAULT 0
+        CHECK (stale_clearances >= 0),
+    assessed_by_id INTEGER NOT NULL REFERENCES people(id),
+    assessed_at TEXT NOT NULL,
+    stale_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((verdict = 'unknown')
+        = (worst_margin_mm IS NULL AND clearances_checked = 0)),
+    CHECK ((verdict = 'foul') = (max_speed_kmh IS NULL
+        AND verdict <> 'unknown')
+        OR verdict = 'unknown'),
+    CHECK (verdict <> 'foul' OR worst_margin_mm < 0),
+    CHECK (verdict NOT IN ('clear', 'restricted')
+        OR worst_margin_mm >= 0),
+    CHECK (status <> 'stale' OR stale_reason <> '')
+);
+CREATE TABLE gauging_assessment_lines (
+    id INTEGER PRIMARY KEY,
+    assessment_id INTEGER NOT NULL REFERENCES gauging_assessments(id),
+    clearance_id INTEGER NOT NULL REFERENCES gauging_clearances(id),
+    verdict TEXT NOT NULL CHECK (verdict IN
+        ('clear', 'restricted', 'foul')),
+    worst_margin_mm INTEGER NOT NULL,
+    at_height_mm INTEGER NOT NULL CHECK (at_height_mm BETWEEN 0 AND 6000),
+    vertical_margin_mm INTEGER,
+    UNIQUE (assessment_id, clearance_id)
+);
+CREATE TABLE gauging_runs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    profile_id INTEGER REFERENCES gauging_profiles(id),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'running', 'completed', 'aborted', 'cancelled')),
+    planned_for TEXT NOT NULL,
+    planned_at TEXT NOT NULL,
+    planned_by_id INTEGER NOT NULL REFERENCES people(id),
+    lead_id INTEGER NOT NULL REFERENCES people(id),
+    frame_half_width_mm INTEGER NOT NULL
+        CHECK (frame_half_width_mm BETWEEN 500 AND 2500),
+    frame_height_mm INTEGER NOT NULL
+        CHECK (frame_height_mm BETWEEN 2000 AND 6000),
+    max_speed_kmh INTEGER NOT NULL CHECK (max_speed_kmh BETWEEN 5 AND 60),
+    started_at TEXT,
+    started_by_id INTEGER REFERENCES people(id),
+    finished_at TEXT,
+    finished_by_id INTEGER REFERENCES people(id),
+    distance_m INTEGER CHECK (distance_m >= 0),
+    abort_reason TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK (planned_for >= substr(planned_at, 1, 10)),
+    CHECK (status NOT IN ('running', 'completed', 'aborted')
+        OR (started_at IS NOT NULL AND started_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('completed', 'aborted')
+        OR (finished_at IS NOT NULL AND finished_by_id IS NOT NULL
+            AND finished_at >= started_at)),
+    CHECK (status <> 'completed' OR distance_m IS NOT NULL),
+    CHECK (status <> 'aborted' OR abort_reason <> ''),
+    CHECK (status <> 'cancelled'
+        OR (cancel_reason <> '' AND started_at IS NULL))
+);
+CREATE TABLE gauging_run_stages (
+    id INTEGER PRIMARY KEY,
+    run_id INTEGER NOT NULL REFERENCES gauging_runs(id),
+    at TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN
+        ('planned', 'started', 'finding', 'finding_resolved', 'cost',
+         'note', 'completed', 'aborted', 'cancelled')),
+    summary TEXT NOT NULL,
+    by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE gauging_run_findings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    run_id INTEGER NOT NULL REFERENCES gauging_runs(id),
+    clearance_id INTEGER REFERENCES gauging_clearances(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('contact', 'near_miss', 'vegetation', 'debris', 'other')),
+    severity TEXT NOT NULL CHECK (severity IN
+        ('minor', 'major', 'critical')),
+    margin_mm INTEGER CHECK (margin_mm BETWEEN -2000 AND 5000),
+    description TEXT NOT NULL,
+    found_at TEXT NOT NULL,
+    found_by_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN
+        ('open', 'resolved')),
+    resolved_at TEXT,
+    resolved_by_id INTEGER REFERENCES people(id),
+    resolution TEXT NOT NULL DEFAULT '',
+    defect_id INTEGER REFERENCES defects(id),
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'contact'
+        OR (margin_mm IS NOT NULL AND margin_mm <= 0
+            AND severity = 'critical')),
+    CHECK (margin_mm IS NULL OR margin_mm >= 0
+        OR severity = 'critical'),
+    CHECK (status <> 'resolved'
+        OR (resolved_at IS NOT NULL AND resolved_by_id IS NOT NULL
+            AND resolution <> '' AND resolved_at >= found_at)),
+    CHECK (status = 'resolved' OR resolved_at IS NULL)
+);
+CREATE TABLE gauging_run_costs (
+    id INTEGER PRIMARY KEY,
+    run_id INTEGER NOT NULL REFERENCES gauging_runs(id),
+    kind TEXT NOT NULL CHECK (kind IN ('labour', 'equipment', 'other')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    labour_minutes INTEGER CHECK (labour_minutes > 0),
+    rate_cents_per_hour INTEGER CHECK (rate_cents_per_hour >= 0),
+    equipment_days INTEGER CHECK (equipment_days > 0),
+    price_cents_per_day INTEGER CHECK (price_cents_per_day >= 0),
+    incurred_on TEXT NOT NULL,
+    reference TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'labour')
+        = (labour_minutes IS NOT NULL
+            AND rate_cents_per_hour IS NOT NULL)),
+    CHECK (kind = 'labour'
+        OR (labour_minutes IS NULL AND rate_cents_per_hour IS NULL)),
+    CHECK ((kind = 'equipment')
+        = (equipment_days IS NOT NULL
+            AND price_cents_per_day IS NOT NULL)),
+    CHECK (kind = 'equipment'
+        OR (equipment_days IS NULL AND price_cents_per_day IS NULL))
+);
+CREATE TABLE gauging_restrictions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    kind TEXT NOT NULL CHECK (kind IN ('speed', 'prohibition')),
+    max_speed_kmh INTEGER CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN
+        ('active', 'lifted')),
+    imposed_by_id INTEGER NOT NULL REFERENCES people(id),
+    imposed_at TEXT NOT NULL,
+    expires_on TEXT,
+    lifted_by_id INTEGER REFERENCES people(id),
+    lifted_at TEXT,
+    lift_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((locomotive_id IS NULL) <> (vehicle_id IS NULL)),
+    CHECK ((kind = 'speed') = (max_speed_kmh IS NOT NULL)),
+    CHECK (expires_on IS NULL
+        OR expires_on > substr(imposed_at, 1, 10)),
+    CHECK (status <> 'lifted'
+        OR (lifted_by_id IS NOT NULL AND lifted_at IS NOT NULL
+            AND lift_reason <> '' AND lifted_at >= imposed_at)),
+    CHECK (status = 'lifted' OR lifted_at IS NULL)
+);
+CREATE UNIQUE INDEX idx_gauging_profiles_active_loco
+    ON gauging_profiles(locomotive_id) WHERE status = 'active';
+CREATE UNIQUE INDEX idx_gauging_profiles_active_vehicle
+    ON gauging_profiles(vehicle_id) WHERE status = 'active';
+CREATE INDEX idx_gauging_profiles_asset
+    ON gauging_profiles(locomotive_id, vehicle_id, status);
+CREATE INDEX idx_gauging_profile_points_profile
+    ON gauging_profile_points(profile_id, height_mm);
+CREATE INDEX idx_gauging_clearances_section
+    ON gauging_clearances(section_id, status);
+CREATE INDEX idx_gauging_clearances_station
+    ON gauging_clearances(station_id, status);
+CREATE INDEX idx_gauging_clearances_due
+    ON gauging_clearances(status, resurvey_due_on);
+CREATE INDEX idx_gauging_clearance_points_clearance
+    ON gauging_clearance_points(clearance_id, height_mm);
+CREATE UNIQUE INDEX idx_gauging_assessments_current
+    ON gauging_assessments(profile_id, section_id)
+    WHERE status = 'current';
+CREATE INDEX idx_gauging_assessments_section
+    ON gauging_assessments(section_id, status);
+CREATE INDEX idx_gauging_assessment_lines_assessment
+    ON gauging_assessment_lines(assessment_id, worst_margin_mm);
+CREATE UNIQUE INDEX idx_gauging_runs_live_section
+    ON gauging_runs(section_id)
+    WHERE status IN ('planned', 'running');
+CREATE INDEX idx_gauging_runs_status
+    ON gauging_runs(status, planned_for);
+CREATE INDEX idx_gauging_run_stages_run
+    ON gauging_run_stages(run_id, at);
+CREATE INDEX idx_gauging_run_findings_run
+    ON gauging_run_findings(run_id, status);
+CREATE INDEX idx_gauging_run_costs_run ON gauging_run_costs(run_id, kind);
+CREATE INDEX idx_gauging_restrictions_asset
+    ON gauging_restrictions(locomotive_id, vehicle_id, section_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -8801,6 +9111,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (97, _MIGRATION_97),
     (98, _MIGRATION_98),
     (99, _MIGRATION_99),
+    (100, _MIGRATION_100),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -9163,5 +9474,16 @@ TABLES: tuple[str, ...] = (
     "washout_findings",
     "washout_water_tests",
     "washout_costs",
+    "gauging_profiles",
+    "gauging_profile_points",
+    "gauging_clearances",
+    "gauging_clearance_points",
+    "gauging_assessments",
+    "gauging_assessment_lines",
+    "gauging_runs",
+    "gauging_run_stages",
+    "gauging_run_findings",
+    "gauging_run_costs",
+    "gauging_restrictions",
     "audit_log",
 )
