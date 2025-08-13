@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 - 2026-12-25
+
+- Washout stage-parser typing fix (mypy strict) and stage-duration test now records the fresh water test before the early-return attempt
+
 ## 1.3.0 - 2026-12-25
 
 - Boiler washout jobs built on the shed book: due by steaming days or calendar, stage-gated drain/plugs/wash/inspect/refill/steam-test/return
