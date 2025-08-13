@@ -61,6 +61,7 @@ from . import (
     handlers_ftr,
     handlers_fuel,
     handlers_galas,
+    handlers_gauging,
     handlers_giftaid,
     handlers_grants,
     handlers_groups,
@@ -226,6 +227,7 @@ _REGISTRARS = (
     handlers_rescues.register,
     handlers_adhesion.register,
     handlers_washouts.register,
+    handlers_gauging.register,
 )
 
 
