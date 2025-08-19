@@ -1384,9 +1384,14 @@ def assess(
             verdict = "unknown"
             cap = None
             worst_clearance_id = None
+        # The pair's live assessment may already be stale (a fresh
+        # survey stales it); either way the new assessment
+        # supersedes it, so the register never shows two live
+        # verdicts for one profile over one section.
         previous = store.one(
             "SELECT * FROM gauging_assessments WHERE profile_id = ?"
-            " AND section_id = ? AND status = 'current'",
+            " AND section_id = ? AND status IN ('current', 'stale')"
+            " ORDER BY id DESC LIMIT 1",
             (profile["id"], section["id"]),
         )
         if previous is not None:
