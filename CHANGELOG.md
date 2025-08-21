@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 - 2026-12-25
+
+- Gauging: a fresh assessment now supersedes the pair's stale assessment too, not only a current one, so the register never shows two live verdicts for one profile over one section.
+
 ## 1.4.0 - 2026-12-25
 
 - Gauging: vehicle/locomotive loading-gauge profiles with examiner approval, structure clearances with re-survey due dates, worst-margin clearance assessments with derived speed restrictions, manual restrictions, route clearance checks, and physical gauging runs whose foul findings raise safety defects (schema v100).
