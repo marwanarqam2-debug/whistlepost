@@ -9011,6 +9011,253 @@ CREATE INDEX idx_gauging_restrictions_asset
     ON gauging_restrictions(locomotive_id, vehicle_id, section_id, status);
 """
 
+_MIGRATION_101 = """
+-- On-train data/event recorders: units fitted to locomotives, the
+-- downloads taken off them, the events extracted from those
+-- downloads, and the calibration exams that make the evidence worth
+-- relying on.  A download period may not overlap an earlier period
+-- for the same unit and the same SHA-256 is never filed twice, so
+-- one unit tells one story per minute; the coverage gap between
+-- successive periods is stored, derived at download time.  Event
+-- severity is floored by kind and measured magnitude in the domain
+-- module (overspeed excess against the section limit snapshotted
+-- here, deceleration, overrun distance, gap length); critical
+-- events raise incidents, and events link to incidents/defects.
+-- Calibration verdicts are derived from the measured speed error;
+-- a download snapshots the calibration due date so a period running
+-- past it stays flagged however the unit is later recalibrated.
+-- Moments are ISO text 'YYYY-MM-DDTHH:MM'; speeds are integer
+-- tenths of a km/h, deceleration integer tenths of a m/s^2, memory
+-- whole megabytes of 1,000,000 bytes, money integer cents.
+CREATE TABLE recorder_units (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    serial TEXT NOT NULL UNIQUE,
+    recorder_type TEXT NOT NULL CHECK (recorder_type IN
+        ('otmr', 'event_recorder', 'speed_recorder', 'combined')),
+    manufacturer TEXT NOT NULL DEFAULT '',
+    model TEXT NOT NULL DEFAULT '',
+    firmware TEXT NOT NULL DEFAULT '',
+    channels INTEGER NOT NULL CHECK (channels BETWEEN 1 AND 64),
+    memory_capacity_mb INTEGER NOT NULL
+        CHECK (memory_capacity_mb BETWEEN 1 AND 65536),
+    download_interval_days INTEGER NOT NULL
+        CHECK (download_interval_days BETWEEN 1 AND 365),
+    status TEXT NOT NULL DEFAULT 'spare' CHECK (status IN
+        ('spare', 'fitted', 'faulty', 'quarantined', 'withdrawn')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    fitted_at TEXT,
+    fitted_by_id INTEGER REFERENCES people(id),
+    removed_at TEXT,
+    removed_by_id INTEGER REFERENCES people(id),
+    remove_reason TEXT NOT NULL DEFAULT '',
+    fault_description TEXT NOT NULL DEFAULT '',
+    quarantine_reason TEXT NOT NULL DEFAULT '',
+    quarantined_at TEXT,
+    calibration_due_on TEXT NOT NULL,
+    acquired_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'fitted'
+        OR (locomotive_id IS NOT NULL AND fitted_at IS NOT NULL
+            AND fitted_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('spare', 'withdrawn')
+        OR (locomotive_id IS NULL AND fitted_at IS NULL)),
+    CHECK (status <> 'faulty' OR fault_description <> ''),
+    CHECK (status <> 'quarantined'
+        OR (quarantine_reason <> '' AND quarantined_at IS NOT NULL)),
+    CHECK (removed_at IS NULL OR removed_by_id IS NOT NULL)
+);
+CREATE TABLE recorder_downloads (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    unit_id INTEGER NOT NULL REFERENCES recorder_units(id),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    status TEXT NOT NULL DEFAULT 'received' CHECK (status IN
+        ('received', 'analysed', 'quarantined', 'archived')),
+    downloaded_at TEXT NOT NULL,
+    downloaded_by_id INTEGER NOT NULL REFERENCES people(id),
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    checksum_sha256 TEXT NOT NULL UNIQUE
+        CHECK (length(checksum_sha256) = 64),
+    size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
+    gap_count INTEGER NOT NULL DEFAULT 0 CHECK (gap_count >= 0),
+    gap_minutes INTEGER NOT NULL DEFAULT 0 CHECK (gap_minutes >= 0),
+    coverage_gap_minutes INTEGER NOT NULL DEFAULT 0
+        CHECK (coverage_gap_minutes >= 0),
+    calibration_due_on TEXT NOT NULL,
+    calibration_in_date INTEGER NOT NULL
+        CHECK (calibration_in_date IN (0, 1)),
+    verified_at TEXT,
+    verified_by_id INTEGER REFERENCES people(id),
+    analysed_at TEXT,
+    analysed_by_id INTEGER REFERENCES people(id),
+    retention_until TEXT NOT NULL,
+    archived_at TEXT,
+    archived_by_id INTEGER REFERENCES people(id),
+    archive_ref TEXT NOT NULL DEFAULT '',
+    quarantine_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (period_end > period_start),
+    CHECK (period_end <= downloaded_at),
+    CHECK ((gap_count = 0) = (gap_minutes = 0)),
+    CHECK (calibration_in_date
+        = (substr(period_end, 1, 10) <= calibration_due_on)),
+    CHECK (verified_at IS NULL
+        OR (verified_by_id IS NOT NULL
+            AND verified_at >= downloaded_at)),
+    CHECK (status NOT IN ('analysed', 'archived')
+        OR (analysed_at IS NOT NULL AND analysed_by_id IS NOT NULL
+            AND verified_at IS NOT NULL)),
+    CHECK (status <> 'archived'
+        OR (archived_at IS NOT NULL AND archived_by_id IS NOT NULL
+            AND archive_ref <> ''
+            AND archived_at >= analysed_at)),
+    CHECK (status <> 'quarantined' OR quarantine_reason <> '')
+);
+CREATE TABLE recorder_events (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    download_id INTEGER NOT NULL REFERENCES recorder_downloads(id),
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('overspeed', 'harsh_braking', 'aws_intervention',
+         'tpws_intervention', 'station_overrun',
+         'signal_passed_at_danger', 'data_gap')),
+    severity TEXT NOT NULL CHECK (severity IN
+        ('minor', 'major', 'critical')),
+    status TEXT NOT NULL DEFAULT 'unreviewed' CHECK (status IN
+        ('unreviewed', 'reviewed', 'actioned', 'closed')),
+    occurred_at TEXT NOT NULL,
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    service_id INTEGER REFERENCES services(id),
+    driver_id INTEGER REFERENCES people(id),
+    speed_tenths_kmh INTEGER
+        CHECK (speed_tenths_kmh BETWEEN 0 AND 2000),
+    limit_tenths_kmh INTEGER
+        CHECK (limit_tenths_kmh BETWEEN 10 AND 2000),
+    excess_tenths_kmh INTEGER,
+    deceleration_tenths INTEGER
+        CHECK (deceleration_tenths BETWEEN 1 AND 50),
+    overrun_m INTEGER CHECK (overrun_m BETWEEN 1 AND 10000),
+    gap_minutes INTEGER CHECK (gap_minutes > 0),
+    description TEXT NOT NULL,
+    extracted_by_id INTEGER NOT NULL REFERENCES people(id),
+    reviewed_at TEXT,
+    reviewed_by_id INTEGER REFERENCES people(id),
+    review_notes TEXT NOT NULL DEFAULT '',
+    action_text TEXT NOT NULL DEFAULT '',
+    action_owner_id INTEGER REFERENCES people(id),
+    action_due_on TEXT,
+    actioned_at TEXT,
+    closed_at TEXT,
+    closed_by_id INTEGER REFERENCES people(id),
+    closure TEXT NOT NULL DEFAULT '',
+    incident_id INTEGER REFERENCES incidents(id),
+    defect_id INTEGER REFERENCES defects(id),
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'overspeed'
+        OR (section_id IS NOT NULL
+            AND speed_tenths_kmh IS NOT NULL
+            AND limit_tenths_kmh IS NOT NULL
+            AND excess_tenths_kmh > 0)),
+    CHECK (kind <> 'harsh_braking'
+        OR deceleration_tenths IS NOT NULL),
+    CHECK (kind = 'harsh_braking' OR deceleration_tenths IS NULL),
+    CHECK (kind <> 'station_overrun'
+        OR (station_id IS NOT NULL AND overrun_m IS NOT NULL)),
+    CHECK (kind = 'station_overrun' OR overrun_m IS NULL),
+    CHECK (kind <> 'data_gap'
+        OR (gap_minutes IS NOT NULL AND speed_tenths_kmh IS NULL)),
+    CHECK (kind = 'data_gap' OR gap_minutes IS NULL),
+    CHECK (kind <> 'signal_passed_at_danger'
+        OR section_id IS NOT NULL OR station_id IS NOT NULL),
+    CHECK (excess_tenths_kmh IS NULL
+        OR (speed_tenths_kmh IS NOT NULL
+            AND limit_tenths_kmh IS NOT NULL
+            AND excess_tenths_kmh
+                = speed_tenths_kmh - limit_tenths_kmh)),
+    CHECK (status = 'unreviewed'
+        OR (reviewed_at IS NOT NULL AND reviewed_by_id IS NOT NULL
+            AND review_notes <> ''
+            AND reviewed_at >= occurred_at)),
+    CHECK (status NOT IN ('actioned', 'closed')
+        OR action_text = '' OR action_owner_id IS NOT NULL),
+    CHECK (status <> 'actioned'
+        OR (action_text <> '' AND action_owner_id IS NOT NULL
+            AND action_due_on IS NOT NULL
+            AND actioned_at IS NOT NULL)),
+    CHECK (status <> 'closed'
+        OR (closed_at IS NOT NULL AND closed_by_id IS NOT NULL
+            AND closure <> '' AND closed_at >= reviewed_at))
+);
+CREATE TABLE recorder_calibrations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    unit_id INTEGER NOT NULL REFERENCES recorder_units(id),
+    examined_at TEXT NOT NULL,
+    examined_by_id INTEGER NOT NULL REFERENCES people(id),
+    reference_speed_tenths_kmh INTEGER NOT NULL
+        CHECK (reference_speed_tenths_kmh BETWEEN 10 AND 2000),
+    measured_error_tenths_kmh INTEGER NOT NULL
+        CHECK (measured_error_tenths_kmh BETWEEN -1000 AND 1000),
+    claimed_result TEXT NOT NULL CHECK (claimed_result IN
+        ('pass', 'fail')),
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    next_due_on TEXT,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((result = 'pass') = (next_due_on IS NOT NULL)),
+    CHECK (result <> 'pass'
+        OR (claimed_result = 'pass'
+            AND measured_error_tenths_kmh BETWEEN -5 AND 5)),
+    CHECK (next_due_on IS NULL
+        OR next_due_on > substr(examined_at, 1, 10))
+);
+CREATE TABLE recorder_log (
+    id INTEGER PRIMARY KEY,
+    unit_id INTEGER NOT NULL REFERENCES recorder_units(id),
+    at TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN
+        ('registered', 'fitted', 'removed', 'faulty', 'quarantined',
+         'withdrawn', 'calibrated', 'downloaded', 'verified',
+         'analysed', 'archived', 'event', 'event_reviewed',
+         'event_escalated', 'event_actioned', 'event_closed',
+         'event_linked', 'note')),
+    summary TEXT NOT NULL,
+    by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX idx_recorder_units_attached_loco
+    ON recorder_units(locomotive_id)
+    WHERE locomotive_id IS NOT NULL
+        AND status IN ('fitted', 'faulty', 'quarantined');
+CREATE INDEX idx_recorder_units_status
+    ON recorder_units(status, calibration_due_on);
+CREATE INDEX idx_recorder_downloads_unit
+    ON recorder_downloads(unit_id, period_start);
+CREATE INDEX idx_recorder_downloads_loco
+    ON recorder_downloads(locomotive_id, downloaded_at);
+CREATE INDEX idx_recorder_downloads_status
+    ON recorder_downloads(status, retention_until);
+CREATE INDEX idx_recorder_events_download
+    ON recorder_events(download_id, occurred_at);
+CREATE INDEX idx_recorder_events_status
+    ON recorder_events(status, severity, occurred_at);
+CREATE INDEX idx_recorder_events_loco
+    ON recorder_events(locomotive_id, kind, occurred_at);
+CREATE INDEX idx_recorder_events_driver
+    ON recorder_events(driver_id, kind);
+CREATE INDEX idx_recorder_calibrations_unit
+    ON recorder_calibrations(unit_id, examined_at);
+CREATE INDEX idx_recorder_log_unit ON recorder_log(unit_id, at);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -9112,6 +9359,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (98, _MIGRATION_98),
     (99, _MIGRATION_99),
     (100, _MIGRATION_100),
+    (101, _MIGRATION_101),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -9485,5 +9733,10 @@ TABLES: tuple[str, ...] = (
     "gauging_run_findings",
     "gauging_run_costs",
     "gauging_restrictions",
+    "recorder_units",
+    "recorder_downloads",
+    "recorder_events",
+    "recorder_calibrations",
+    "recorder_log",
     "audit_log",
 )
