@@ -92,6 +92,7 @@ from . import (
     handlers_radio,
     handlers_readiness,
     handlers_reconciliation,
+    handlers_recorders,
     handlers_rescues,
     handlers_retail,
     handlers_safeguarding,
@@ -228,6 +229,7 @@ _REGISTRARS = (
     handlers_adhesion.register,
     handlers_washouts.register,
     handlers_gauging.register,
+    handlers_recorders.register,
 )
 
 
