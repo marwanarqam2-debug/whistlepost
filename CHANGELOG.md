@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 - 2026-12-25
+
+- Event recorders: recorder units fitted to locomotives with calibration due dates, verified downloads with checksum and coverage-gap accounting, analysed events (overspeed against section limits, harsh braking, AWS/TPWS interventions, overruns, SPADs) with severity floors, review workflow linked to incidents and defects, and overspeed league reporting (schema v101).
+
 ## 1.4.1 - 2026-12-25
 
 - Gauging: a fresh assessment now supersedes the pair's stale assessment too, not only a current one, so the register never shows two live verdicts for one profile over one section.

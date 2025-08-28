@@ -706,3 +706,10 @@ Loading-gauge profiles are measured as half-widths at heights plus sway and boun
 Structure clearances (platforms, bridges, tunnels, signals) are surveyed per section or station with re-survey due dates; track work pulls due dates in and stales assessments.
 Assessments derive clear/restricted/foul verdicts from the worst margin, capping speed at 25/10/5 km/h as margins shrink and prohibiting foul stock; overdue surveys cap the verdict.
 Gauging runs prove the envelope physically: contact or negative-margin findings are critical, raise a safety defect, invalidate the clearance, and block completion until resolved.
+
+## Event recorders
+
+Recorder units are fitted only with calibration in date; removal needs a download covering the fitted period, and a fault on a locomotive raises a major defect.
+Downloads are checksum-verified, non-overlapping, and gap-accounted; a checksum mismatch quarantines the unit at once.
+Events derive severity floors from overspeed magnitude, deceleration, overrun distance and gap length that the recorder cannot talk down; critical events raise incidents automatically.
+Review is by a competent person who is not the driver; major and critical events cannot close without an incident or defect carrying them, and linked defects/incidents must be resolved/closed first.
