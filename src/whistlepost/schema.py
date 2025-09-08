@@ -9258,6 +9258,364 @@ CREATE INDEX idx_recorder_calibrations_unit
 CREATE INDEX idx_recorder_log_unit ON recorder_log(unit_id, at);
 """
 
+_MIGRATION_102 = """
+-- Detonators (fog signals): the explosives book.  Batches are
+-- received into a named store at a station and every quantity
+-- change after that is a row in detonator_movements, so the stock
+-- in a store, out on issue, in quarantine, exploded, disposed of
+-- or lost is always SUM() over the ledger and never a counter that
+-- can drift from it.  A movement carries one signed delta per
+-- bucket (store, issued, quarantine, consumed, disposed, lost);
+-- the deltas sum to zero except a receipt, which brings stock
+-- into the book, a stocktake adjustment, which is exactly the
+-- discrepancy the count found, and a transfer, which is a
+-- matched out/in pair between two stores.  Issues go to a named person, a
+-- signal box or a locomotive under a competent custodian; use on
+-- the rail is placed, exploded, removed unused or misfired, and a
+-- misfire waits its half hour before recovery into quarantine.
+-- Expired or damaged stock is quarantined and disposed of only
+-- under an authorised person with a witness.  Moments are ISO
+-- text 'YYYY-MM-DDTHH:MM' so waiting periods compare
+-- lexicographically; quantities are whole detonators and money is
+-- integer cents.
+CREATE TABLE detonator_stores (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    location TEXT NOT NULL,
+    keeper_id INTEGER NOT NULL REFERENCES people(id),
+    min_stock INTEGER NOT NULL DEFAULT 24
+        CHECK (min_stock BETWEEN 0 AND 10000),
+    capacity INTEGER NOT NULL DEFAULT 500
+        CHECK (capacity BETWEEN 1 AND 100000),
+    inspection_interval_days INTEGER NOT NULL DEFAULT 30
+        CHECK (inspection_interval_days BETWEEN 1 AND 366),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'closed')),
+    closed_at TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (min_stock <= capacity),
+    CHECK ((status = 'closed') = (closed_at IS NOT NULL)),
+    CHECK (status <> 'closed' OR close_reason <> '')
+);
+CREATE TABLE detonator_batches (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    store_id INTEGER NOT NULL REFERENCES detonator_stores(id),
+    supplier TEXT NOT NULL,
+    supplier_batch TEXT NOT NULL,
+    quantity_received INTEGER NOT NULL
+        CHECK (quantity_received BETWEEN 1 AND 10000),
+    unit_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (unit_cost_cents >= 0),
+    manufactured_on TEXT NOT NULL,
+    expires_on TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    received_by_id INTEGER NOT NULL REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (supplier, supplier_batch),
+    CHECK (expires_on > manufactured_on),
+    CHECK (manufactured_on <= substr(received_at, 1, 10)),
+    CHECK (expires_on >= substr(received_at, 1, 10))
+);
+CREATE TABLE detonator_issues (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    batch_id INTEGER NOT NULL REFERENCES detonator_batches(id),
+    store_id INTEGER NOT NULL REFERENCES detonator_stores(id),
+    holder_kind TEXT NOT NULL
+        CHECK (holder_kind IN ('person', 'signal_box', 'locomotive')),
+    person_id INTEGER REFERENCES people(id),
+    signal_asset_id INTEGER REFERENCES signal_assets(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    custodian_id INTEGER NOT NULL REFERENCES people(id),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 500),
+    purpose TEXT NOT NULL CHECK (purpose IN
+        ('fog_working', 'protection', 'standing_stock', 'training')),
+    issued_at TEXT NOT NULL,
+    issued_by_id INTEGER NOT NULL REFERENCES people(id),
+    due_back_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'closed')),
+    closed_at TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((holder_kind = 'person') = (person_id IS NOT NULL)),
+    CHECK ((holder_kind = 'signal_box')
+        = (signal_asset_id IS NOT NULL)),
+    CHECK ((holder_kind = 'locomotive')
+        = (locomotive_id IS NOT NULL)),
+    CHECK (holder_kind <> 'person' OR custodian_id = person_id),
+    CHECK (due_back_on >= substr(issued_at, 1, 10)),
+    CHECK ((status = 'closed') = (closed_at IS NOT NULL)),
+    CHECK (closed_at IS NULL OR closed_at >= issued_at)
+);
+CREATE TABLE detonator_uses (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    issue_id INTEGER NOT NULL REFERENCES detonator_issues(id),
+    purpose TEXT NOT NULL CHECK (purpose IN
+        ('fog_working', 'protection', 'testing')),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 500),
+    exploded_quantity INTEGER NOT NULL DEFAULT 0
+        CHECK (exploded_quantity >= 0),
+    misfired_quantity INTEGER NOT NULL DEFAULT 0
+        CHECK (misfired_quantity >= 0),
+    recovered_quantity INTEGER NOT NULL DEFAULT 0
+        CHECK (recovered_quantity >= 0),
+    removed_quantity INTEGER NOT NULL DEFAULT 0
+        CHECK (removed_quantity >= 0),
+    status TEXT NOT NULL DEFAULT 'placed' CHECK (status IN
+        ('placed', 'partially_exploded', 'exploded', 'misfired',
+         'recovered', 'removed', 'closed')),
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    milepost_m INTEGER CHECK (milepost_m >= 0),
+    weather_observation_id INTEGER
+        REFERENCES weather_observations(id),
+    placed_at TEXT NOT NULL,
+    placed_by_id INTEGER NOT NULL REFERENCES people(id),
+    outcome_at TEXT,
+    outcome_by_id INTEGER REFERENCES people(id),
+    misfired_at TEXT,
+    incident_id INTEGER REFERENCES incidents(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NULL) <> (section_id IS NULL)),
+    CHECK (purpose <> 'fog_working'
+        OR weather_observation_id IS NOT NULL),
+    CHECK (exploded_quantity + misfired_quantity
+        + removed_quantity <= quantity),
+    CHECK (recovered_quantity <= misfired_quantity),
+    CHECK (status <> 'exploded' OR exploded_quantity = quantity),
+    CHECK (status <> 'removed' OR removed_quantity = quantity),
+    CHECK (status <> 'misfired'
+        OR (misfired_at IS NOT NULL
+            AND recovered_quantity < misfired_quantity)),
+    CHECK (status <> 'recovered'
+        OR (misfired_quantity > 0
+            AND recovered_quantity = misfired_quantity)),
+    CHECK (misfired_at IS NULL OR misfired_at >= placed_at),
+    CHECK (outcome_at IS NULL OR outcome_at >= placed_at)
+);
+CREATE TABLE detonator_quarantines (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    batch_id INTEGER NOT NULL REFERENCES detonator_batches(id),
+    store_id INTEGER NOT NULL REFERENCES detonator_stores(id),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
+    reason TEXT NOT NULL CHECK (reason IN
+        ('expired', 'damaged', 'water_damaged', 'suspect', 'misfire')),
+    quarantined_at TEXT NOT NULL,
+    quarantined_by_id INTEGER NOT NULL REFERENCES people(id),
+    issue_id INTEGER REFERENCES detonator_issues(id),
+    use_id INTEGER REFERENCES detonator_uses(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (reason <> 'misfire' OR use_id IS NOT NULL)
+);
+CREATE TABLE detonator_disposals (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    quarantine_id INTEGER NOT NULL
+        REFERENCES detonator_quarantines(id),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
+    method TEXT NOT NULL CHECK (method IN
+        ('return_to_supplier', 'contractor_detonation',
+         'police_collection', 'soaking')),
+    authorised_by_id INTEGER NOT NULL REFERENCES people(id),
+    witness_id INTEGER NOT NULL REFERENCES people(id),
+    planned_for TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'completed', 'cancelled')),
+    completed_at TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    certificate_ref TEXT NOT NULL DEFAULT '',
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (authorised_by_id <> witness_id),
+    CHECK ((status = 'completed') = (completed_at IS NOT NULL)),
+    CHECK (status <> 'completed'
+        OR (completed_by_id IS NOT NULL AND certificate_ref <> ''
+            AND substr(completed_at, 1, 10) >= planned_for)),
+    CHECK (status <> 'cancelled' OR cancel_reason <> '')
+);
+CREATE TABLE detonator_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    store_id INTEGER NOT NULL REFERENCES detonator_stores(id),
+    kind TEXT NOT NULL CHECK (kind IN ('inspection', 'stocktake')),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    second_checker_id INTEGER REFERENCES people(id),
+    inspected_at TEXT NOT NULL,
+    security_ok INTEGER CHECK (security_ok IN (0, 1)),
+    signage_ok INTEGER CHECK (signage_ok IN (0, 1)),
+    segregation_ok INTEGER CHECK (segregation_ok IN (0, 1)),
+    dry_ok INTEGER CHECK (dry_ok IN (0, 1)),
+    expected_quantity INTEGER CHECK (expected_quantity >= 0),
+    counted_quantity INTEGER CHECK (counted_quantity >= 0),
+    discrepancy INTEGER,
+    result TEXT NOT NULL
+        CHECK (result IN ('pass', 'fail', 'discrepancy')),
+    status TEXT NOT NULL DEFAULT 'closed'
+        CHECK (status IN ('open', 'closed', 'resolved')),
+    findings TEXT NOT NULL DEFAULT '',
+    resolved_at TEXT,
+    resolved_by_id INTEGER REFERENCES people(id),
+    resolution TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'inspection')
+        = (security_ok IS NOT NULL AND signage_ok IS NOT NULL
+           AND segregation_ok IS NOT NULL AND dry_ok IS NOT NULL)),
+    CHECK ((kind = 'stocktake')
+        = (second_checker_id IS NOT NULL
+           AND expected_quantity IS NOT NULL
+           AND counted_quantity IS NOT NULL
+           AND discrepancy IS NOT NULL)),
+    CHECK (kind <> 'stocktake'
+        OR discrepancy = counted_quantity - expected_quantity),
+    CHECK (second_checker_id IS NULL
+        OR second_checker_id <> inspector_id),
+    CHECK (result <> 'discrepancy' OR kind = 'stocktake'),
+    CHECK ((status = 'resolved')
+        = (resolved_at IS NOT NULL AND resolved_by_id IS NOT NULL
+           AND resolution <> '')),
+    CHECK (resolved_at IS NULL OR resolved_at >= inspected_at)
+);
+CREATE TABLE detonator_stocktake_lines (
+    id INTEGER PRIMARY KEY,
+    inspection_id INTEGER NOT NULL
+        REFERENCES detonator_inspections(id),
+    batch_id INTEGER NOT NULL REFERENCES detonator_batches(id),
+    expected_quantity INTEGER NOT NULL
+        CHECK (expected_quantity >= 0),
+    counted_quantity INTEGER NOT NULL
+        CHECK (counted_quantity >= 0),
+    discrepancy INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (inspection_id, batch_id),
+    CHECK (discrepancy = counted_quantity - expected_quantity)
+);
+CREATE TABLE detonator_movements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    batch_id INTEGER NOT NULL REFERENCES detonator_batches(id),
+    store_id INTEGER REFERENCES detonator_stores(id),
+    other_store_id INTEGER REFERENCES detonator_stores(id),
+    issue_id INTEGER REFERENCES detonator_issues(id),
+    use_id INTEGER REFERENCES detonator_uses(id),
+    quarantine_id INTEGER REFERENCES detonator_quarantines(id),
+    disposal_id INTEGER REFERENCES detonator_disposals(id),
+    inspection_id INTEGER REFERENCES detonator_inspections(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('receipt', 'issue', 'return', 'return_quarantine',
+         'exploded', 'misfire_recovered', 'lost', 'quarantine',
+         'release', 'disposal', 'transfer_out', 'transfer_in',
+         'stocktake_adjustment')),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
+    store_delta INTEGER NOT NULL DEFAULT 0,
+    issued_delta INTEGER NOT NULL DEFAULT 0,
+    quarantine_delta INTEGER NOT NULL DEFAULT 0,
+    consumed_delta INTEGER NOT NULL DEFAULT 0,
+    disposed_delta INTEGER NOT NULL DEFAULT 0,
+    lost_delta INTEGER NOT NULL DEFAULT 0,
+    at TEXT NOT NULL,
+    by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (store_delta BETWEEN -quantity AND quantity),
+    CHECK (issued_delta BETWEEN -quantity AND quantity),
+    CHECK (quarantine_delta BETWEEN -quantity AND quantity),
+    CHECK (consumed_delta BETWEEN -quantity AND quantity),
+    CHECK (disposed_delta BETWEEN -quantity AND quantity),
+    CHECK (lost_delta BETWEEN -quantity AND quantity),
+    CHECK (kind NOT IN ('receipt', 'stocktake_adjustment',
+            'transfer_out', 'transfer_in')
+        OR store_delta + issued_delta + quarantine_delta
+           + consumed_delta + disposed_delta + lost_delta
+           = store_delta),
+    CHECK (kind IN ('receipt', 'stocktake_adjustment',
+            'transfer_out', 'transfer_in')
+        OR store_delta + issued_delta + quarantine_delta
+           + consumed_delta + disposed_delta + lost_delta = 0),
+    CHECK (kind <> 'receipt'
+        OR (store_delta = quantity AND store_id IS NOT NULL)),
+    CHECK (kind <> 'issue'
+        OR (store_delta = -quantity AND issued_delta = quantity
+            AND issue_id IS NOT NULL)),
+    CHECK (kind <> 'return'
+        OR (issued_delta = -quantity AND store_delta = quantity
+            AND issue_id IS NOT NULL)),
+    CHECK (kind <> 'return_quarantine'
+        OR (issued_delta = -quantity
+            AND quarantine_delta = quantity
+            AND quarantine_id IS NOT NULL)),
+    CHECK (kind <> 'exploded'
+        OR (issued_delta = -quantity AND consumed_delta = quantity
+            AND use_id IS NOT NULL)),
+    CHECK (kind <> 'misfire_recovered'
+        OR (issued_delta = -quantity
+            AND quarantine_delta = quantity
+            AND use_id IS NOT NULL AND quarantine_id IS NOT NULL)),
+    CHECK (kind <> 'lost'
+        OR (issued_delta = -quantity AND lost_delta = quantity
+            AND issue_id IS NOT NULL)),
+    CHECK (kind <> 'quarantine'
+        OR (store_delta = -quantity
+            AND quarantine_delta = quantity
+            AND quarantine_id IS NOT NULL)),
+    CHECK (kind <> 'release'
+        OR (quarantine_delta = -quantity AND store_delta = quantity
+            AND quarantine_id IS NOT NULL)),
+    CHECK (kind <> 'disposal'
+        OR (quarantine_delta = -quantity
+            AND disposed_delta = quantity
+            AND disposal_id IS NOT NULL)),
+    CHECK (kind <> 'transfer_out'
+        OR (store_delta = -quantity AND other_store_id IS NOT NULL)),
+    CHECK (kind <> 'transfer_in'
+        OR (store_delta = quantity AND other_store_id IS NOT NULL)),
+    CHECK (kind <> 'stocktake_adjustment'
+        OR (inspection_id IS NOT NULL
+            AND store_delta IN (quantity, -quantity)))
+);
+CREATE INDEX idx_detonator_stores_station
+    ON detonator_stores(station_id, status);
+CREATE INDEX idx_detonator_batches_store
+    ON detonator_batches(store_id, expires_on);
+CREATE INDEX idx_detonator_batches_expiry
+    ON detonator_batches(expires_on);
+CREATE INDEX idx_detonator_issues_batch
+    ON detonator_issues(batch_id, status);
+CREATE INDEX idx_detonator_issues_store
+    ON detonator_issues(store_id, status, due_back_on);
+CREATE INDEX idx_detonator_issues_custodian
+    ON detonator_issues(custodian_id, status);
+CREATE INDEX idx_detonator_uses_issue
+    ON detonator_uses(issue_id, status);
+CREATE INDEX idx_detonator_quarantines_batch
+    ON detonator_quarantines(batch_id, quarantined_at);
+CREATE INDEX idx_detonator_disposals_quarantine
+    ON detonator_disposals(quarantine_id, status);
+CREATE INDEX idx_detonator_inspections_store
+    ON detonator_inspections(store_id, kind, inspected_at);
+CREATE INDEX idx_detonator_stocktake_lines_inspection
+    ON detonator_stocktake_lines(inspection_id);
+CREATE INDEX idx_detonator_movements_batch
+    ON detonator_movements(batch_id, at, id);
+CREATE INDEX idx_detonator_movements_store
+    ON detonator_movements(store_id, kind, at);
+CREATE INDEX idx_detonator_movements_issue
+    ON detonator_movements(issue_id, at, id);
+CREATE INDEX idx_detonator_movements_quarantine
+    ON detonator_movements(quarantine_id, at, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -9360,6 +9718,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (99, _MIGRATION_99),
     (100, _MIGRATION_100),
     (101, _MIGRATION_101),
+    (102, _MIGRATION_102),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -9738,5 +10097,14 @@ TABLES: tuple[str, ...] = (
     "recorder_events",
     "recorder_calibrations",
     "recorder_log",
+    "detonator_stores",
+    "detonator_batches",
+    "detonator_issues",
+    "detonator_uses",
+    "detonator_quarantines",
+    "detonator_disposals",
+    "detonator_inspections",
+    "detonator_stocktake_lines",
+    "detonator_movements",
     "audit_log",
 )
