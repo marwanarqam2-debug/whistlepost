@@ -41,6 +41,7 @@ from . import (
     handlers_crew,
     handlers_crossings,
     handlers_cycles,
+    handlers_detonators,
     handlers_disruption,
     handlers_documents,
     handlers_drainage,
@@ -230,6 +231,7 @@ _REGISTRARS = (
     handlers_washouts.register,
     handlers_gauging.register,
     handlers_recorders.register,
+    handlers_detonators.register,
 )
 
 
