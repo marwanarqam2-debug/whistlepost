@@ -713,3 +713,10 @@ Recorder units are fitted only with calibration in date; removal needs a downloa
 Downloads are checksum-verified, non-overlapping, and gap-accounted; a checksum mismatch quarantines the unit at once.
 Events derive severity floors from overspeed magnitude, deceleration, overrun distance and gap length that the recorder cannot talk down; critical events raise incidents automatically.
 Review is by a competent person who is not the driver; major and critical events cannot close without an incident or defect carrying them, and linked defects/incidents must be resolved/closed first.
+
+## Detonators and fog signals
+
+Every quantity change is a movement row with signed bucket deltas; shelf, outstanding and quarantine balances are derived sums, never counters.
+Expired stock is never issued, placed or transferred; issues are FEFO and competency-checked by destination, with due-back clocks.
+Fog working needs a same-day fog observation under 500m visibility and at least two detonators placed; protection needs three; a misfire raises a major incident and enforces the thirty-minute wait.
+Disposal needs a station-master authoriser and a different witness; a stocktake discrepancy freezes the store until a different station master resolves it.

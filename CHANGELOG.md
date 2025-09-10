@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 - 2026-12-25
+
+- Detonators: explosives stores and batches with expiry, ledger-only stock accounting, FEFO issues to competent crew, fog-working and protection use with misfire workflow, quarantine and witnessed disposal, inspections and stocktakes with discrepancy freeze (schema v102).
+
 ## 1.5.0 - 2026-12-25
 
 - Event recorders: recorder units fitted to locomotives with calibration due dates, verified downloads with checksum and coverage-gap accounting, analysed events (overspeed against section limits, harsh braking, AWS/TPWS interventions, overruns, SPADs) with severity floors, review workflow linked to incidents and defects, and overspeed league reporting (schema v101).
