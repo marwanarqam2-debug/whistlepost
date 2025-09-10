@@ -277,7 +277,7 @@ def test_detonator_book_flow(
         "--visibility",
         "120",
     )
-    observation = payload["code"]
+    observation = payload["observation"]["code"]
     payload = call(
         db,
         capsys,
