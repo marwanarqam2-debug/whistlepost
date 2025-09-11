@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 - 2026-12-25
+
+- Detonators CLI test reads the weather observation code from the nested observation payload.
+
 ## 1.6.0 - 2026-12-25
 
 - Detonators: explosives stores and batches with expiry, ledger-only stock accounting, FEFO issues to competent crew, fog-working and protection use with misfire workflow, quarantine and witnessed disposal, inspections and stocktakes with discrepancy freeze (schema v102).
