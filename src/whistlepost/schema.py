@@ -9616,6 +9616,479 @@ CREATE INDEX idx_detonator_movements_quarantine
     ON detonator_movements(quarantine_id, at, id);
 """
 
+_MIGRATION_103 = """
+-- Ballast and sleeper renewal: the permanent-way materials book.
+-- Stone comes from an approved quarry source (gradation spec and an
+-- approval that expires), arrives over a weighbridge, and is either
+-- accepted into a named stockpile at a station or rejected for
+-- contamination.  Every kilogram after that is a row in
+-- ballast_movements carrying one signed delta per bucket (pile,
+-- out to a job, placed in the track, wasted, condemned), so a
+-- pile balance, a job's outstanding issue and the tonnage placed
+-- are always SUM() over the ledger and never a counter that can
+-- drift.  Sleepers keep the same discipline in their own ledger
+-- (in store, out to a job, installed, scrapped) because they are
+-- counted, not weighed.  A renewal job owns a possession window
+-- on one section and a chainage within it; it cannot complete
+-- until the after-profile is inside tolerance, the tamping is
+-- done, issued material is placed or returned, and the fouled
+-- spoil excavated has left under waste transfer notes.  Moments
+-- are ISO text 'YYYY-MM-DDTHH:MM' so windows compare
+-- lexicographically; ballast quantities are whole kilograms,
+-- sleeper quantities whole sleepers, depths whole millimetres and
+-- money integer cents.
+CREATE TABLE ballast_sources (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    supplier TEXT NOT NULL,
+    location TEXT NOT NULL,
+    material TEXT NOT NULL CHECK (material IN
+        ('granite', 'limestone', 'basalt', 'gravel', 'slag')),
+    gradation_min_mm INTEGER NOT NULL
+        CHECK (gradation_min_mm BETWEEN 5 AND 60),
+    gradation_max_mm INTEGER NOT NULL
+        CHECK (gradation_max_mm BETWEEN 10 AND 90),
+    max_fines_permille INTEGER NOT NULL
+        CHECK (max_fines_permille BETWEEN 0 AND 200),
+    price_per_tonne_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (price_per_tonne_cents >= 0),
+    haul_distance_m INTEGER NOT NULL DEFAULT 0
+        CHECK (haul_distance_m >= 0),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'suspended')),
+    approved_on TEXT,
+    approval_expires_on TEXT,
+    approved_by_id INTEGER REFERENCES people(id),
+    suspended_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (gradation_max_mm > gradation_min_mm),
+    CHECK ((status = 'pending')
+        = (approved_on IS NULL AND approval_expires_on IS NULL
+           AND approved_by_id IS NULL)),
+    CHECK (status = 'pending'
+        OR approval_expires_on > approved_on),
+    CHECK (status <> 'suspended' OR suspended_reason <> '')
+);
+CREATE TABLE ballast_stockpiles (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    location TEXT NOT NULL,
+    material TEXT NOT NULL CHECK (material IN
+        ('granite', 'limestone', 'basalt', 'gravel', 'slag')),
+    capacity_kg INTEGER NOT NULL
+        CHECK (capacity_kg BETWEEN 1000 AND 100000000),
+    min_stock_kg INTEGER NOT NULL DEFAULT 0
+        CHECK (min_stock_kg >= 0),
+    keeper_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'closed')),
+    closed_at TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (min_stock_kg <= capacity_kg),
+    CHECK ((status = 'closed') = (closed_at IS NOT NULL)),
+    CHECK (status <> 'closed' OR close_reason <> '')
+);
+CREATE TABLE ballast_deliveries (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    source_id INTEGER NOT NULL REFERENCES ballast_sources(id),
+    stockpile_id INTEGER NOT NULL
+        REFERENCES ballast_stockpiles(id),
+    weighbridge_ticket TEXT NOT NULL UNIQUE,
+    vehicle_reg TEXT NOT NULL,
+    gross_kg INTEGER NOT NULL CHECK (gross_kg BETWEEN 1 AND 60000),
+    tare_kg INTEGER NOT NULL CHECK (tare_kg BETWEEN 1 AND 40000),
+    net_kg INTEGER NOT NULL CHECK (net_kg BETWEEN 1 AND 45000),
+    contamination_permille INTEGER NOT NULL DEFAULT 0
+        CHECK (contamination_permille BETWEEN 0 AND 1000),
+    delivered_at TEXT NOT NULL,
+    received_by_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'accepted', 'rejected')),
+    decided_at TEXT,
+    decided_by_id INTEGER REFERENCES people(id),
+    decision_reason TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (gross_kg > tare_kg),
+    CHECK (net_kg = gross_kg - tare_kg),
+    CHECK ((status = 'pending')
+        = (decided_at IS NULL AND decided_by_id IS NULL)),
+    CHECK (status <> 'rejected' OR decision_reason <> ''),
+    CHECK (status = 'accepted' OR cost_cents = 0),
+    CHECK (decided_at IS NULL OR decided_at >= delivered_at)
+);
+CREATE TABLE ballast_sleeper_batches (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    supplier TEXT NOT NULL,
+    supplier_batch TEXT NOT NULL,
+    material TEXT NOT NULL
+        CHECK (material IN ('timber', 'concrete', 'steel')),
+    treatment TEXT NOT NULL CHECK (treatment IN
+        ('creosote', 'cca', 'untreated', 'none', 'galvanised',
+         'painted')),
+    length_mm INTEGER NOT NULL
+        CHECK (length_mm BETWEEN 1800 AND 3200),
+    quantity_received INTEGER NOT NULL
+        CHECK (quantity_received BETWEEN 1 AND 100000),
+    unit_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (unit_cost_cents >= 0),
+    expected_life_years INTEGER NOT NULL
+        CHECK (expected_life_years BETWEEN 5 AND 80),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    storage_location TEXT NOT NULL,
+    received_on TEXT NOT NULL,
+    received_by_id INTEGER NOT NULL REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (supplier, supplier_batch),
+    CHECK (material <> 'timber'
+        OR treatment IN ('creosote', 'cca', 'untreated')),
+    CHECK (material <> 'concrete' OR treatment = 'none'),
+    CHECK (material <> 'steel'
+        OR treatment IN ('galvanised', 'painted'))
+);
+CREATE TABLE ballast_jobs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('full_renewal', 'reballasting', 'top_up',
+         'sleeper_renewal', 'spot_replacement')),
+    from_m INTEGER NOT NULL CHECK (from_m >= 0),
+    to_m INTEGER NOT NULL CHECK (to_m > 0),
+    planned_ballast_kg INTEGER NOT NULL DEFAULT 0
+        CHECK (planned_ballast_kg >= 0),
+    planned_sleepers INTEGER NOT NULL DEFAULT 0
+        CHECK (planned_sleepers >= 0),
+    planned_depth_mm INTEGER NOT NULL
+        CHECK (planned_depth_mm BETWEEN 25 AND 500),
+    tolerance_mm INTEGER NOT NULL DEFAULT 25
+        CHECK (tolerance_mm BETWEEN 5 AND 100),
+    possession_start TEXT NOT NULL,
+    possession_end TEXT NOT NULL,
+    supervisor_id INTEGER NOT NULL REFERENCES people(id),
+    budget_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (budget_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'approved', 'in_progress', 'completed',
+         'cancelled')),
+    approved_by_id INTEGER REFERENCES people(id),
+    approved_at TEXT,
+    started_at TEXT,
+    completed_at TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    overrun_reason TEXT NOT NULL DEFAULT '',
+    cancelled_at TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (to_m > from_m),
+    CHECK (possession_end > possession_start),
+    CHECK (planned_ballast_kg > 0 OR planned_sleepers > 0),
+    CHECK ((status IN ('approved', 'in_progress', 'completed'))
+        = (approved_at IS NOT NULL AND approved_by_id IS NOT NULL)
+        OR status = 'cancelled'),
+    CHECK ((status IN ('in_progress', 'completed'))
+        = (started_at IS NOT NULL) OR status = 'cancelled'),
+    CHECK ((status = 'completed')
+        = (completed_at IS NOT NULL
+           AND completed_by_id IS NOT NULL)),
+    CHECK ((status = 'cancelled')
+        = (cancelled_at IS NOT NULL AND cancel_reason <> '')),
+    CHECK (approved_at IS NULL
+        OR approved_at <= possession_start),
+    CHECK (started_at IS NULL
+        OR (started_at >= possession_start
+            AND started_at < possession_end)),
+    CHECK (completed_at IS NULL OR completed_at >= started_at)
+);
+CREATE TABLE ballast_movements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    stockpile_id INTEGER NOT NULL
+        REFERENCES ballast_stockpiles(id),
+    other_stockpile_id INTEGER REFERENCES ballast_stockpiles(id),
+    delivery_id INTEGER REFERENCES ballast_deliveries(id),
+    job_id INTEGER REFERENCES ballast_jobs(id),
+    stocktake_id INTEGER REFERENCES ballast_stocktakes(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('receipt', 'issue', 'return', 'place', 'waste',
+         'transfer_out', 'transfer_in', 'stocktake_adjustment',
+         'condemn')),
+    quantity_kg INTEGER NOT NULL
+        CHECK (quantity_kg BETWEEN 1 AND 100000000),
+    pile_delta INTEGER NOT NULL DEFAULT 0,
+    job_delta INTEGER NOT NULL DEFAULT 0,
+    placed_delta INTEGER NOT NULL DEFAULT 0,
+    wasted_delta INTEGER NOT NULL DEFAULT 0,
+    disposed_delta INTEGER NOT NULL DEFAULT 0,
+    value_cents INTEGER NOT NULL DEFAULT 0 CHECK (value_cents >= 0),
+    at TEXT NOT NULL,
+    by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (pile_delta BETWEEN -quantity_kg AND quantity_kg),
+    CHECK (job_delta BETWEEN -quantity_kg AND quantity_kg),
+    CHECK (placed_delta BETWEEN 0 AND quantity_kg),
+    CHECK (wasted_delta BETWEEN 0 AND quantity_kg),
+    CHECK (disposed_delta BETWEEN 0 AND quantity_kg),
+    CHECK (kind NOT IN ('receipt', 'transfer_out', 'transfer_in',
+            'stocktake_adjustment')
+        OR pile_delta + job_delta + placed_delta + wasted_delta
+           + disposed_delta = pile_delta),
+    CHECK (kind IN ('receipt', 'transfer_out', 'transfer_in',
+            'stocktake_adjustment')
+        OR pile_delta + job_delta + placed_delta + wasted_delta
+           + disposed_delta = 0),
+    CHECK (kind <> 'receipt'
+        OR (pile_delta = quantity_kg AND delivery_id IS NOT NULL)),
+    CHECK (kind <> 'issue'
+        OR (pile_delta = -quantity_kg AND job_delta = quantity_kg
+            AND job_id IS NOT NULL)),
+    CHECK (kind <> 'return'
+        OR (job_delta = -quantity_kg AND pile_delta = quantity_kg
+            AND job_id IS NOT NULL)),
+    CHECK (kind <> 'place'
+        OR (job_delta = -quantity_kg
+            AND placed_delta = quantity_kg AND job_id IS NOT NULL)),
+    CHECK (kind <> 'waste'
+        OR (job_delta = -quantity_kg
+            AND wasted_delta = quantity_kg AND job_id IS NOT NULL
+            AND reason <> '')),
+    CHECK (kind <> 'transfer_out'
+        OR (pile_delta = -quantity_kg
+            AND other_stockpile_id IS NOT NULL
+            AND other_stockpile_id <> stockpile_id)),
+    CHECK (kind <> 'transfer_in'
+        OR (pile_delta = quantity_kg
+            AND other_stockpile_id IS NOT NULL
+            AND other_stockpile_id <> stockpile_id)),
+    CHECK (kind <> 'stocktake_adjustment'
+        OR (stocktake_id IS NOT NULL
+            AND pile_delta IN (quantity_kg, -quantity_kg))),
+    CHECK (kind <> 'condemn'
+        OR (pile_delta = -quantity_kg
+            AND disposed_delta = quantity_kg AND reason <> ''))
+);
+CREATE TABLE ballast_sleeper_movements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    batch_id INTEGER NOT NULL
+        REFERENCES ballast_sleeper_batches(id),
+    job_id INTEGER REFERENCES ballast_jobs(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('receipt', 'issue', 'return', 'install', 'scrap_store',
+         'scrap_job')),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100000),
+    store_delta INTEGER NOT NULL DEFAULT 0,
+    job_delta INTEGER NOT NULL DEFAULT 0,
+    installed_delta INTEGER NOT NULL DEFAULT 0,
+    scrapped_delta INTEGER NOT NULL DEFAULT 0,
+    at TEXT NOT NULL,
+    by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (store_delta BETWEEN -quantity AND quantity),
+    CHECK (job_delta BETWEEN -quantity AND quantity),
+    CHECK (installed_delta BETWEEN 0 AND quantity),
+    CHECK (scrapped_delta BETWEEN 0 AND quantity),
+    CHECK (kind = 'receipt'
+        OR store_delta + job_delta + installed_delta
+           + scrapped_delta = 0),
+    CHECK (kind <> 'receipt'
+        OR (store_delta = quantity AND job_id IS NULL)),
+    CHECK (kind <> 'issue'
+        OR (store_delta = -quantity AND job_delta = quantity
+            AND job_id IS NOT NULL)),
+    CHECK (kind <> 'return'
+        OR (job_delta = -quantity AND store_delta = quantity
+            AND job_id IS NOT NULL)),
+    CHECK (kind <> 'install'
+        OR (job_delta = -quantity AND installed_delta = quantity
+            AND job_id IS NOT NULL)),
+    CHECK (kind <> 'scrap_store'
+        OR (store_delta = -quantity AND scrapped_delta = quantity
+            AND reason <> '')),
+    CHECK (kind <> 'scrap_job'
+        OR (job_delta = -quantity AND scrapped_delta = quantity
+            AND job_id IS NOT NULL AND reason <> ''))
+);
+CREATE TABLE ballast_profiles (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES ballast_jobs(id),
+    phase TEXT NOT NULL CHECK (phase IN ('before', 'interim', 'after')),
+    measured_at TEXT NOT NULL,
+    measured_by_id INTEGER NOT NULL REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE ballast_profile_readings (
+    id INTEGER PRIMARY KEY,
+    profile_id INTEGER NOT NULL REFERENCES ballast_profiles(id),
+    offset_m INTEGER NOT NULL CHECK (offset_m >= 0),
+    depth_mm INTEGER NOT NULL CHECK (depth_mm BETWEEN 0 AND 800),
+    cross_level_mm INTEGER NOT NULL
+        CHECK (cross_level_mm BETWEEN -200 AND 200),
+    shoulder_width_mm INTEGER NOT NULL
+        CHECK (shoulder_width_mm BETWEEN 0 AND 2000),
+    created_at TEXT NOT NULL,
+    UNIQUE (profile_id, offset_m)
+);
+CREATE TABLE ballast_tamping_passes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES ballast_jobs(id),
+    pass_number INTEGER NOT NULL CHECK (pass_number >= 1),
+    machine TEXT NOT NULL,
+    operator_id INTEGER NOT NULL REFERENCES people(id),
+    at TEXT NOT NULL,
+    from_offset_m INTEGER NOT NULL CHECK (from_offset_m >= 0),
+    to_offset_m INTEGER NOT NULL CHECK (to_offset_m > 0),
+    lift_mm INTEGER NOT NULL CHECK (lift_mm BETWEEN 0 AND 80),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (job_id, pass_number),
+    CHECK (to_offset_m > from_offset_m)
+);
+CREATE TABLE ballast_settlement_readings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES ballast_jobs(id),
+    offset_m INTEGER NOT NULL CHECK (offset_m >= 0),
+    measured_at TEXT NOT NULL,
+    measured_by_id INTEGER NOT NULL REFERENCES people(id),
+    settlement_mm INTEGER NOT NULL
+        CHECK (settlement_mm BETWEEN 0 AND 300),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE ballast_excavations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES ballast_jobs(id),
+    quantity_kg INTEGER NOT NULL
+        CHECK (quantity_kg BETWEEN 1 AND 100000000),
+    depth_mm INTEGER NOT NULL CHECK (depth_mm BETWEEN 25 AND 800),
+    at TEXT NOT NULL,
+    by_id INTEGER NOT NULL REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE ballast_spoil_loads (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES ballast_jobs(id),
+    quantity_kg INTEGER NOT NULL
+        CHECK (quantity_kg BETWEEN 1 AND 45000),
+    carrier TEXT NOT NULL,
+    carrier_licence TEXT NOT NULL DEFAULT '',
+    destination TEXT NOT NULL,
+    waste_transfer_note TEXT NOT NULL UNIQUE,
+    contaminated INTEGER NOT NULL DEFAULT 0
+        CHECK (contaminated IN (0, 1)),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    removed_at TEXT NOT NULL,
+    removed_by_id INTEGER NOT NULL REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (contaminated = 0 OR carrier_licence <> '')
+);
+CREATE TABLE ballast_stocktakes (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    stockpile_id INTEGER NOT NULL
+        REFERENCES ballast_stockpiles(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    second_checker_id INTEGER NOT NULL REFERENCES people(id),
+    counted_kg INTEGER NOT NULL CHECK (counted_kg >= 0),
+    expected_kg INTEGER NOT NULL CHECK (expected_kg >= 0),
+    discrepancy_kg INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'closed'
+        CHECK (status IN ('open', 'closed', 'resolved')),
+    at TEXT NOT NULL,
+    findings TEXT NOT NULL DEFAULT '',
+    recount_kg INTEGER CHECK (recount_kg >= 0),
+    resolved_at TEXT,
+    resolved_by_id INTEGER REFERENCES people(id),
+    resolution TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (inspector_id <> second_checker_id),
+    CHECK (discrepancy_kg = counted_kg - expected_kg),
+    CHECK (status <> 'closed' OR discrepancy_kg = 0),
+    CHECK (status <> 'open' OR discrepancy_kg <> 0),
+    CHECK ((status = 'resolved')
+        = (resolved_at IS NOT NULL AND resolved_by_id IS NOT NULL
+           AND resolution <> '')),
+    CHECK (resolved_at IS NULL OR resolved_at >= at)
+);
+CREATE TABLE ballast_job_costs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    job_id INTEGER NOT NULL REFERENCES ballast_jobs(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('plant', 'labour', 'haulage', 'possession', 'survey',
+         'other')),
+    description TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    supplier TEXT NOT NULL DEFAULT '',
+    incurred_on TEXT NOT NULL,
+    recorded_by_id INTEGER NOT NULL REFERENCES people(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_ballast_sources_status
+    ON ballast_sources(status, approval_expires_on);
+CREATE INDEX idx_ballast_stockpiles_station
+    ON ballast_stockpiles(station_id, status);
+CREATE INDEX idx_ballast_deliveries_pile
+    ON ballast_deliveries(stockpile_id, status, delivered_at);
+CREATE INDEX idx_ballast_deliveries_source
+    ON ballast_deliveries(source_id, status);
+CREATE INDEX idx_ballast_sleeper_batches_station
+    ON ballast_sleeper_batches(station_id, material);
+CREATE INDEX idx_ballast_jobs_section
+    ON ballast_jobs(section_id, status, possession_start);
+CREATE INDEX idx_ballast_jobs_status
+    ON ballast_jobs(status, possession_end);
+CREATE INDEX idx_ballast_movements_pile
+    ON ballast_movements(stockpile_id, kind, at);
+CREATE INDEX idx_ballast_movements_job
+    ON ballast_movements(job_id, kind, at);
+CREATE INDEX idx_ballast_movements_delivery
+    ON ballast_movements(delivery_id);
+CREATE INDEX idx_ballast_sleeper_movements_batch
+    ON ballast_sleeper_movements(batch_id, kind, at);
+CREATE INDEX idx_ballast_sleeper_movements_job
+    ON ballast_sleeper_movements(job_id, kind, at);
+CREATE INDEX idx_ballast_profiles_job
+    ON ballast_profiles(job_id, phase, measured_at);
+CREATE INDEX idx_ballast_profile_readings_profile
+    ON ballast_profile_readings(profile_id, offset_m);
+CREATE INDEX idx_ballast_tamping_job
+    ON ballast_tamping_passes(job_id, pass_number);
+CREATE INDEX idx_ballast_settlement_job
+    ON ballast_settlement_readings(job_id, offset_m, measured_at);
+CREATE INDEX idx_ballast_excavations_job
+    ON ballast_excavations(job_id, at);
+CREATE INDEX idx_ballast_spoil_job
+    ON ballast_spoil_loads(job_id, removed_at);
+CREATE INDEX idx_ballast_stocktakes_pile
+    ON ballast_stocktakes(stockpile_id, status, at);
+CREATE INDEX idx_ballast_job_costs_job
+    ON ballast_job_costs(job_id, kind, incurred_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -9719,6 +10192,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (100, _MIGRATION_100),
     (101, _MIGRATION_101),
     (102, _MIGRATION_102),
+    (103, _MIGRATION_103),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -10106,5 +10580,20 @@ TABLES: tuple[str, ...] = (
     "detonator_inspections",
     "detonator_stocktake_lines",
     "detonator_movements",
+    "ballast_sources",
+    "ballast_stockpiles",
+    "ballast_deliveries",
+    "ballast_sleeper_batches",
+    "ballast_jobs",
+    "ballast_movements",
+    "ballast_sleeper_movements",
+    "ballast_profiles",
+    "ballast_profile_readings",
+    "ballast_tamping_passes",
+    "ballast_settlement_readings",
+    "ballast_excavations",
+    "ballast_spoil_loads",
+    "ballast_stocktakes",
+    "ballast_job_costs",
     "audit_log",
 )
