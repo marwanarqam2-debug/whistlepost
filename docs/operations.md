@@ -720,3 +720,8 @@ Every quantity change is a movement row with signed bucket deltas; shelf, outsta
 Expired stock is never issued, placed or transferred; issues are FEFO and competency-checked by destination, with due-back clocks.
 Fog working needs a same-day fog observation under 500m visibility and at least two detonators placed; protection needs three; a misfire raises a major incident and enforces the thirty-minute wait.
 Disposal needs a station-master authoriser and a different witness; a stocktake discrepancy freezes the store until a different station master resolves it.
+
+## Ballast and sleeper renewal
+
+Ballast renewal is ledger-based: pile and job balances are sums over movements, never counters.
+A renewal job completes only when placed and installed quantities, tamping passes, spoil remainder, after-profile tolerances and settlement all pass, signed off by someone other than the supervisor.

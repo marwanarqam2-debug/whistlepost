@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-25
+
+- Ballast and sleeper renewal: approved sources, weighbridge deliveries, ledger stockpiles, renewal jobs with possession and profile gates
+- Tamping, settlement, excavation and spoil accounting with exact cent costs
+
 ## 1.6.1 - 2026-12-25
 
 - Detonators CLI test reads the weather observation code from the nested observation payload.
