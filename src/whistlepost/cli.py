@@ -27,6 +27,7 @@ from . import (
     handlers_assistance,
     handlers_auctions,
     handlers_audits,
+    handlers_ballast,
     handlers_billing,
     handlers_block,
     handlers_bothy,
@@ -232,6 +233,7 @@ _REGISTRARS = (
     handlers_gauging.register,
     handlers_recorders.register,
     handlers_detonators.register,
+    handlers_ballast.register,
 )
 
 
