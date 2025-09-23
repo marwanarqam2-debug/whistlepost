@@ -122,6 +122,7 @@ from . import (
     handlers_waste,
     handlers_water,
     handlers_weather,
+    handlers_wheelsets,
     handlers_yard,
 )
 from .errors import WhistlepostError
@@ -234,6 +235,7 @@ _REGISTRARS = (
     handlers_recorders.register,
     handlers_detonators.register,
     handlers_ballast.register,
+    handlers_wheelsets.register,
 )
 
 
