@@ -10089,6 +10089,391 @@ CREATE INDEX idx_ballast_job_costs_job
     ON ballast_job_costs(job_id, kind, incurred_on);
 """
 
+_MIGRATION_104 = """
+-- Wheelsets and tyres: the wheelset book.  A wheelset is a
+-- registered axle with its two wheels (tyred, solid or monobloc),
+-- its condemning limits recorded at registration, and a status
+-- machine (spare, fitted, restricted, quarantined, workshop,
+-- condemned, scrapped) that measurements, axle tests, bearing
+-- exams, lathe turnings and condemnations move it through.
+-- Fitting is a separate assignment ledger, so a wheelset's whole
+-- life under locomotives, carriages and wagons -- and every swap
+-- between vehicles -- is history, while partial unique indexes
+-- guarantee one open assignment per wheelset and one open
+-- wheelset per host position.  Profile measurements are stored
+-- per side in integer tenths of a millimetre (no floats); the
+-- verdict and the breaches behind it are derived from the
+-- wheelset's own limits at recording time and kept on the row.
+-- Restrictions raised by a measurement, an ultrasonic axle test
+-- or a bearing exam stay open until the work that clears that
+-- source is recorded.  Money is integer USD cents; mileage is
+-- integer metres; dates are ISO text so due comparisons are
+-- lexicographic.
+CREATE TABLE wheelset_units (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    serial TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('driving', 'coupled', 'pony', 'trailing', 'tender',
+         'carriage', 'wagon')),
+    tyre_kind TEXT NOT NULL CHECK (tyre_kind IN
+        ('tyred', 'solid', 'monobloc')),
+    manufacturer TEXT NOT NULL DEFAULT '',
+    built_year INTEGER CHECK (built_year BETWEEN 1800 AND 2100),
+    acquired_on TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    nominal_diameter_tenths INTEGER NOT NULL
+        CHECK (nominal_diameter_tenths BETWEEN 3000 AND 22000),
+    min_diameter_tenths INTEGER NOT NULL
+        CHECK (min_diameter_tenths BETWEEN 2500 AND 22000),
+    current_diameter_tenths INTEGER NOT NULL
+        CHECK (current_diameter_tenths BETWEEN 2500 AND 23000),
+    flange_thickness_min_tenths INTEGER NOT NULL DEFAULT 220
+        CHECK (flange_thickness_min_tenths BETWEEN 100 AND 400),
+    flange_height_max_tenths INTEGER NOT NULL DEFAULT 360
+        CHECK (flange_height_max_tenths BETWEEN 200 AND 500),
+    tread_hollow_max_tenths INTEGER NOT NULL DEFAULT 50
+        CHECK (tread_hollow_max_tenths BETWEEN 10 AND 200),
+    back_to_back_min_tenths INTEGER NOT NULL DEFAULT 13570
+        CHECK (back_to_back_min_tenths BETWEEN 10000 AND 16000),
+    back_to_back_max_tenths INTEGER NOT NULL DEFAULT 13650
+        CHECK (back_to_back_max_tenths BETWEEN 10000 AND 16000),
+    diameter_diff_max_tenths INTEGER NOT NULL DEFAULT 20
+        CHECK (diameter_diff_max_tenths BETWEEN 5 AND 100),
+    measurement_interval_days INTEGER NOT NULL DEFAULT 180
+        CHECK (measurement_interval_days BETWEEN 7 AND 730),
+    status TEXT NOT NULL DEFAULT 'spare' CHECK (status IN
+        ('spare', 'fitted', 'restricted', 'quarantined',
+         'workshop', 'condemned', 'scrapped')),
+    mileage_m INTEGER NOT NULL DEFAULT 0 CHECK (mileage_m >= 0),
+    purchase_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (purchase_cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (min_diameter_tenths < nominal_diameter_tenths),
+    CHECK (current_diameter_tenths >= min_diameter_tenths),
+    CHECK (current_diameter_tenths
+        <= nominal_diameter_tenths + 100),
+    CHECK (back_to_back_min_tenths < back_to_back_max_tenths)
+);
+CREATE TABLE wheelset_assignments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    host_kind TEXT NOT NULL
+        CHECK (host_kind IN ('locomotive', 'vehicle')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    position TEXT NOT NULL,
+    fitted_on TEXT NOT NULL,
+    fitted_by_id INTEGER NOT NULL REFERENCES people(id),
+    fitted_mileage_m INTEGER NOT NULL CHECK (fitted_mileage_m >= 0),
+    removed_on TEXT,
+    removed_by_id INTEGER REFERENCES people(id),
+    removed_mileage_m INTEGER CHECK (removed_mileage_m >= 0),
+    removal_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((host_kind = 'locomotive')
+        = (locomotive_id IS NOT NULL)),
+    CHECK ((host_kind = 'vehicle') = (vehicle_id IS NOT NULL)),
+    CHECK ((removed_on IS NULL)
+        = (removed_by_id IS NULL
+           AND removed_mileage_m IS NULL)),
+    CHECK (removed_on IS NULL OR removed_on >= fitted_on),
+    CHECK (removed_mileage_m IS NULL
+        OR removed_mileage_m >= fitted_mileage_m),
+    CHECK (removed_on IS NULL OR removal_reason <> '')
+);
+CREATE UNIQUE INDEX idx_wheelset_assignment_open_wheelset
+    ON wheelset_assignments(wheelset_id)
+    WHERE removed_on IS NULL;
+CREATE UNIQUE INDEX idx_wheelset_assignment_open_loco_pos
+    ON wheelset_assignments(locomotive_id, position)
+    WHERE removed_on IS NULL AND locomotive_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_wheelset_assignment_open_vehicle_pos
+    ON wheelset_assignments(vehicle_id, position)
+    WHERE removed_on IS NULL AND vehicle_id IS NOT NULL;
+CREATE TABLE wheelset_measurements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    measured_on TEXT NOT NULL,
+    measured_by_id INTEGER NOT NULL REFERENCES people(id),
+    mileage_m INTEGER NOT NULL CHECK (mileage_m >= 0),
+    left_diameter_tenths INTEGER NOT NULL
+        CHECK (left_diameter_tenths BETWEEN 2500 AND 23000),
+    right_diameter_tenths INTEGER NOT NULL
+        CHECK (right_diameter_tenths BETWEEN 2500 AND 23000),
+    left_flange_thickness_tenths INTEGER NOT NULL
+        CHECK (left_flange_thickness_tenths BETWEEN 50 AND 500),
+    right_flange_thickness_tenths INTEGER NOT NULL
+        CHECK (right_flange_thickness_tenths BETWEEN 50 AND 500),
+    left_flange_height_tenths INTEGER NOT NULL
+        CHECK (left_flange_height_tenths BETWEEN 100 AND 600),
+    right_flange_height_tenths INTEGER NOT NULL
+        CHECK (right_flange_height_tenths BETWEEN 100 AND 600),
+    left_tread_hollow_tenths INTEGER NOT NULL
+        CHECK (left_tread_hollow_tenths BETWEEN 0 AND 300),
+    right_tread_hollow_tenths INTEGER NOT NULL
+        CHECK (right_tread_hollow_tenths BETWEEN 0 AND 300),
+    back_to_back_tenths INTEGER NOT NULL
+        CHECK (back_to_back_tenths BETWEEN 10000 AND 16000),
+    verdict TEXT NOT NULL CHECK (verdict IN
+        ('pass', 'monitor', 'restricted', 'quarantined',
+         'condemned')),
+    breaches TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE wheelset_restrictions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('monitor', 'speed_limit', 'withdrawn', 'quarantine')),
+    source_kind TEXT NOT NULL CHECK (source_kind IN
+        ('measurement', 'axle_test', 'bearing_exam', 'manual')),
+    source_code TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL,
+    max_speed_kmh INTEGER CHECK (max_speed_kmh BETWEEN 5 AND 160),
+    raised_on TEXT NOT NULL,
+    raised_by_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'cleared')),
+    cleared_on TEXT,
+    cleared_by_id INTEGER REFERENCES people(id),
+    clearance TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'speed_limit') = (max_speed_kmh IS NOT NULL)),
+    CHECK ((status = 'cleared')
+        = (cleared_on IS NOT NULL AND cleared_by_id IS NOT NULL
+           AND clearance <> '')),
+    CHECK (cleared_on IS NULL OR cleared_on >= raised_on)
+);
+CREATE TABLE wheelset_turnings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    lathe TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    target_diameter_tenths INTEGER NOT NULL
+        CHECK (target_diameter_tenths BETWEEN 2500 AND 23000),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'in_progress', 'completed', 'cancelled')),
+    planned_on TEXT NOT NULL,
+    planned_by_id INTEGER NOT NULL REFERENCES people(id),
+    started_on TEXT,
+    operator_id INTEGER REFERENCES people(id),
+    completed_on TEXT,
+    before_diameter_tenths INTEGER
+        CHECK (before_diameter_tenths BETWEEN 2500 AND 23000),
+    after_diameter_tenths INTEGER
+        CHECK (after_diameter_tenths BETWEEN 2500 AND 23000),
+    after_flange_thickness_tenths INTEGER
+        CHECK (after_flange_thickness_tenths BETWEEN 50 AND 500),
+    after_flange_height_tenths INTEGER
+        CHECK (after_flange_height_tenths BETWEEN 100 AND 600),
+    after_tread_hollow_tenths INTEGER
+        CHECK (after_tread_hollow_tenths BETWEEN 0 AND 300),
+    after_back_to_back_tenths INTEGER
+        CHECK (after_back_to_back_tenths BETWEEN 10000 AND 16000),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (status <> 'planned'
+        OR (started_on IS NULL AND operator_id IS NULL
+            AND before_diameter_tenths IS NULL)),
+    CHECK (status NOT IN ('in_progress', 'completed')
+        OR (started_on IS NOT NULL AND operator_id IS NOT NULL
+            AND before_diameter_tenths IS NOT NULL)),
+    CHECK ((status = 'completed')
+        = (completed_on IS NOT NULL
+           AND after_diameter_tenths IS NOT NULL
+           AND after_flange_thickness_tenths IS NOT NULL
+           AND after_flange_height_tenths IS NOT NULL
+           AND after_tread_hollow_tenths IS NOT NULL
+           AND after_back_to_back_tenths IS NOT NULL)),
+    CHECK (status <> 'cancelled' OR cancel_reason <> ''),
+    CHECK (started_on IS NULL OR started_on >= planned_on),
+    CHECK (completed_on IS NULL OR completed_on >= started_on),
+    CHECK (after_diameter_tenths IS NULL
+        OR after_diameter_tenths < before_diameter_tenths)
+);
+CREATE TABLE wheelset_axle_tests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    method TEXT NOT NULL CHECK (method IN
+        ('ultrasonic', 'magnetic_particle', 'dye_penetrant')),
+    tested_on TEXT NOT NULL,
+    tester_id INTEGER NOT NULL REFERENCES people(id),
+    result TEXT NOT NULL
+        CHECK (result IN ('pass', 'monitor', 'fail')),
+    defect_location TEXT NOT NULL DEFAULT '',
+    defect_depth_tenths INTEGER
+        CHECK (defect_depth_tenths BETWEEN 1 AND 2000),
+    defect_length_tenths INTEGER
+        CHECK (defect_length_tenths BETWEEN 1 AND 5000),
+    next_due_on TEXT,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result = 'pass'
+        OR (defect_location <> ''
+            AND defect_depth_tenths IS NOT NULL)),
+    CHECK ((result = 'fail') = (next_due_on IS NULL)),
+    CHECK (next_due_on IS NULL OR next_due_on > tested_on)
+);
+CREATE TABLE wheelset_bearing_exams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    bearing_kind TEXT NOT NULL
+        CHECK (bearing_kind IN ('plain', 'roller')),
+    side TEXT NOT NULL CHECK (side IN ('left', 'right', 'both')),
+    examined_on TEXT NOT NULL,
+    examiner_id INTEGER NOT NULL REFERENCES people(id),
+    clearance_tenths INTEGER NOT NULL
+        CHECK (clearance_tenths BETWEEN 0 AND 500),
+    clearance_limit_tenths INTEGER NOT NULL
+        CHECK (clearance_limit_tenths BETWEEN 1 AND 500),
+    lubricant TEXT NOT NULL DEFAULT '',
+    result TEXT NOT NULL CHECK (result IN
+        ('pass', 'adjust', 'replace', 'fail')),
+    next_due_on TEXT,
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((result = 'fail') = (next_due_on IS NULL)),
+    CHECK (next_due_on IS NULL OR next_due_on > examined_on),
+    CHECK (result <> 'pass'
+        OR clearance_tenths <= clearance_limit_tenths)
+);
+CREATE TABLE wheelset_swaps (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    host_kind TEXT NOT NULL
+        CHECK (host_kind IN ('locomotive', 'vehicle')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    position TEXT NOT NULL,
+    out_wheelset_id INTEGER NOT NULL
+        REFERENCES wheelset_units(id),
+    in_wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    out_assignment_id INTEGER NOT NULL
+        REFERENCES wheelset_assignments(id),
+    in_assignment_id INTEGER NOT NULL
+        REFERENCES wheelset_assignments(id),
+    swapped_on TEXT NOT NULL,
+    swapped_by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL,
+    mileage_m INTEGER NOT NULL CHECK (mileage_m >= 0),
+    cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((host_kind = 'locomotive')
+        = (locomotive_id IS NOT NULL)),
+    CHECK ((host_kind = 'vehicle') = (vehicle_id IS NOT NULL)),
+    CHECK (out_wheelset_id <> in_wheelset_id)
+);
+CREATE TABLE wheelset_mileage_entries (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    assignment_id INTEGER REFERENCES wheelset_assignments(id),
+    recorded_on TEXT NOT NULL,
+    recorded_by_id INTEGER NOT NULL REFERENCES people(id),
+    delta_m INTEGER NOT NULL CHECK (delta_m BETWEEN 1 AND 10000000),
+    odometer_m INTEGER NOT NULL CHECK (odometer_m >= 0),
+    source TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE wheelset_costs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('purchase', 'turning', 'axle_test', 'bearing_exam',
+         'swap', 'transport', 'tyre', 'scrap_proceeds', 'other')),
+    incurred_on TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    source_code TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    recorded_by_id INTEGER NOT NULL REFERENCES people(id),
+    created_at TEXT NOT NULL,
+    CHECK (kind = 'scrap_proceeds' OR amount_cents >= 0),
+    CHECK (kind <> 'scrap_proceeds' OR amount_cents <= 0)
+);
+CREATE UNIQUE INDEX idx_wheelset_cost_source
+    ON wheelset_costs(kind, source_code)
+    WHERE source_code <> '';
+CREATE TABLE wheelset_condemnations (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    wheelset_id INTEGER NOT NULL REFERENCES wheelset_units(id),
+    condemned_on TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    authorised_by_id INTEGER NOT NULL REFERENCES people(id),
+    witness_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'condemned' CHECK (status IN
+        ('condemned', 'disposed')),
+    disposal_method TEXT CHECK (disposal_method IN
+        ('cut_up', 'scrap_merchant', 'sold', 'museum',
+         'return_to_supplier')),
+    disposed_on TEXT,
+    disposed_by_id INTEGER REFERENCES people(id),
+    disposal_witness_id INTEGER REFERENCES people(id),
+    certificate_ref TEXT NOT NULL DEFAULT '',
+    proceeds_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (proceeds_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (authorised_by_id <> witness_id),
+    CHECK ((status = 'disposed')
+        = (disposed_on IS NOT NULL AND disposed_by_id IS NOT NULL
+           AND disposal_witness_id IS NOT NULL
+           AND disposal_method IS NOT NULL
+           AND certificate_ref <> '')),
+    CHECK (disposed_by_id IS NULL
+        OR disposed_by_id <> disposal_witness_id),
+    CHECK (disposed_on IS NULL OR disposed_on >= condemned_on)
+);
+CREATE UNIQUE INDEX idx_wheelset_condemnation_live
+    ON wheelset_condemnations(wheelset_id)
+    WHERE status = 'condemned';
+CREATE INDEX idx_wheelset_units_status
+    ON wheelset_units(status, kind);
+CREATE INDEX idx_wheelset_assignments_wheelset
+    ON wheelset_assignments(wheelset_id, fitted_on, id);
+CREATE INDEX idx_wheelset_assignments_loco
+    ON wheelset_assignments(locomotive_id, removed_on);
+CREATE INDEX idx_wheelset_assignments_vehicle
+    ON wheelset_assignments(vehicle_id, removed_on);
+CREATE INDEX idx_wheelset_measurements_wheelset
+    ON wheelset_measurements(wheelset_id, measured_on, id);
+CREATE INDEX idx_wheelset_restrictions_wheelset
+    ON wheelset_restrictions(wheelset_id, status, raised_on);
+CREATE INDEX idx_wheelset_turnings_wheelset
+    ON wheelset_turnings(wheelset_id, status, planned_on);
+CREATE INDEX idx_wheelset_axle_tests_wheelset
+    ON wheelset_axle_tests(wheelset_id, tested_on, id);
+CREATE INDEX idx_wheelset_bearing_exams_wheelset
+    ON wheelset_bearing_exams(wheelset_id, examined_on, id);
+CREATE INDEX idx_wheelset_swaps_out
+    ON wheelset_swaps(out_wheelset_id, swapped_on);
+CREATE INDEX idx_wheelset_swaps_in
+    ON wheelset_swaps(in_wheelset_id, swapped_on);
+CREATE INDEX idx_wheelset_mileage_wheelset
+    ON wheelset_mileage_entries(wheelset_id, recorded_on, id);
+CREATE INDEX idx_wheelset_costs_wheelset
+    ON wheelset_costs(wheelset_id, incurred_on, id);
+CREATE INDEX idx_wheelset_condemnations_wheelset
+    ON wheelset_condemnations(wheelset_id, status);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -10193,6 +10578,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (101, _MIGRATION_101),
     (102, _MIGRATION_102),
     (103, _MIGRATION_103),
+    (104, _MIGRATION_104),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -10595,5 +10981,16 @@ TABLES: tuple[str, ...] = (
     "ballast_spoil_loads",
     "ballast_stocktakes",
     "ballast_job_costs",
+    "wheelset_units",
+    "wheelset_assignments",
+    "wheelset_measurements",
+    "wheelset_restrictions",
+    "wheelset_turnings",
+    "wheelset_axle_tests",
+    "wheelset_bearing_exams",
+    "wheelset_swaps",
+    "wheelset_mileage_entries",
+    "wheelset_costs",
+    "wheelset_condemnations",
     "audit_log",
 )
