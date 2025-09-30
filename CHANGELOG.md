@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 - 2026-12-25
+
+- Wheelsets and tyres: profile measurements judged against condemning limits, restrictions, fitting and atomic swaps
+- Lathe turning, ultrasonic axle tests, bearing exams, wear-rate forecasts and condemnation with witness
+
 ## 1.7.0 - 2026-12-25
 
 - Ballast and sleeper renewal: approved sources, weighbridge deliveries, ledger stockpiles, renewal jobs with possession and profile gates

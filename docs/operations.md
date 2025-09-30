@@ -725,3 +725,8 @@ Disposal needs a station-master authoriser and a different witness; a stocktake 
 
 Ballast renewal is ledger-based: pile and job balances are sums over movements, never counters.
 A renewal job completes only when placed and installed quantities, tamping passes, spoil remainder, after-profile tolerances and settlement all pass, signed off by someone other than the supervisor.
+
+## Wheelsets and tyres
+
+Wheelset profile dimensions are integer tenths of a millimetre; a measurement is judged pass, monitor, restricted, quarantined or condemned against the set's own limits.
+A condemned or quarantined set cannot be fitted, turning cannot go below minimum diameter, and restrictions clear only through the answering work.
