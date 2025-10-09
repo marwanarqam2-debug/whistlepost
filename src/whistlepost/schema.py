@@ -10474,6 +10474,579 @@ CREATE INDEX idx_wheelset_condemnations_wheelset
     ON wheelset_condemnations(wheelset_id, status);
 """
 
+_MIGRATION_105 = """
+-- Winter operations: snow and ice.  A season readiness plan
+-- carries the checklist (ploughs, points heaters, de-icer,
+-- water columns, standby crew, icicle inspections) and the
+-- thresholds the rest of the book obeys: the snow depth that
+-- suspends a section, the lower depth it may reopen at, and
+-- the forecast temperature / snowfall that triggers standby.
+-- Salt and de-icer live in named stores whose balance is
+-- always SUM(delta) over winter_deicer_movements, never a
+-- counter; an issue that would take the ledger negative is
+-- refused inside the transaction that re-reads it.  Snowploughs
+-- carry blade exams, points heaters carry tests and faults
+-- (a fault is worked by manual clearing until repaired),
+-- water points freeze and thaw, forecasts trigger standby
+-- rosters of competent crew, clearance runs record the depth
+-- before and after each pass over a section, icicle
+-- inspections guard cuttings and tunnels, and a section
+-- suspension reopens only on a measured depth at or below
+-- the reopening threshold after a completed clearance run.
+-- Depths are integer millimetres, temperatures integer
+-- tenths of a degree Celsius, quantities whole kilograms or
+-- litres, money integer cents, moments ISO text
+-- 'YYYY-MM-DDTHH:MM' so windows compare lexicographically.
+CREATE TABLE winter_plans (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    season_label TEXT NOT NULL,
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    coordinator_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN
+        ('draft', 'ready', 'active', 'closed', 'cancelled')),
+    suspend_depth_mm INTEGER NOT NULL DEFAULT 200
+        CHECK (suspend_depth_mm BETWEEN 10 AND 5000),
+    reopen_depth_mm INTEGER NOT NULL DEFAULT 100
+        CHECK (reopen_depth_mm BETWEEN 0 AND 5000),
+    trigger_temp_c_x10 INTEGER NOT NULL DEFAULT -20
+        CHECK (trigger_temp_c_x10 BETWEEN -300 AND 100),
+    trigger_snow_mm INTEGER NOT NULL DEFAULT 50
+        CHECK (trigger_snow_mm BETWEEN 1 AND 5000),
+    budget_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (budget_cents >= 0),
+    ready_at TEXT,
+    ready_by_id INTEGER REFERENCES people(id),
+    closed_at TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_on > starts_on),
+    CHECK (reopen_depth_mm < suspend_depth_mm),
+    CHECK (status NOT IN ('ready', 'active', 'closed')
+        OR ready_at IS NOT NULL),
+    CHECK ((status IN ('closed', 'cancelled'))
+        = (closed_at IS NOT NULL)),
+    CHECK (status NOT IN ('closed', 'cancelled')
+        OR close_reason <> '')
+);
+CREATE TABLE winter_plan_items (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER NOT NULL REFERENCES winter_plans(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('snowplough', 'points_heater', 'deicer_stock',
+         'water_column', 'crew_standby', 'icicle_inspection',
+         'salt_bin', 'shovels', 'other')),
+    description TEXT NOT NULL,
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    owner_id INTEGER NOT NULL REFERENCES people(id),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN
+        ('pending', 'done', 'waived', 'failed')),
+    completed_at TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    evidence TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    UNIQUE (plan_id, kind, description),
+    CHECK (station_id IS NULL OR section_id IS NULL),
+    CHECK ((status IN ('done', 'waived', 'failed'))
+        = (completed_at IS NOT NULL
+           AND completed_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('done', 'waived') OR evidence <> '')
+);
+CREATE TABLE winter_ploughs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('loco_mounted', 'wagon', 'rotary', 'hand')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    home_station_id INTEGER NOT NULL REFERENCES stations(id),
+    blade_width_mm INTEGER NOT NULL
+        CHECK (blade_width_mm BETWEEN 100 AND 6000),
+    max_depth_mm INTEGER NOT NULL
+        CHECK (max_depth_mm BETWEEN 10 AND 5000),
+    exam_due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'maintenance' CHECK (status IN
+        ('serviceable', 'maintenance', 'defective', 'withdrawn')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'loco_mounted' OR locomotive_id IS NOT NULL),
+    CHECK (kind <> 'wagon' OR vehicle_id IS NOT NULL),
+    CHECK (locomotive_id IS NULL OR vehicle_id IS NULL)
+);
+CREATE TABLE winter_plough_exams (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plough_id INTEGER NOT NULL REFERENCES winter_ploughs(id),
+    examined_at TEXT NOT NULL,
+    examiner_id INTEGER NOT NULL REFERENCES people(id),
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    blade_wear_mm INTEGER NOT NULL DEFAULT 0
+        CHECK (blade_wear_mm BETWEEN 0 AND 500),
+    next_due_on TEXT,
+    findings TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((result = 'pass') = (next_due_on IS NOT NULL)),
+    CHECK (next_due_on IS NULL
+        OR next_due_on > substr(examined_at, 1, 10)),
+    CHECK (result <> 'fail' OR findings <> '')
+);
+CREATE TABLE winter_heaters (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    points_label TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('electric', 'gas')),
+    installed_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'working' CHECK (status IN
+        ('working', 'faulty', 'isolated', 'decommissioned')),
+    last_test_at TEXT,
+    last_test_result TEXT
+        CHECK (last_test_result IN ('pass', 'fail')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (station_id, points_label),
+    CHECK ((last_test_at IS NULL) = (last_test_result IS NULL))
+);
+CREATE TABLE winter_heater_tests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    heater_id INTEGER NOT NULL REFERENCES winter_heaters(id),
+    tested_at TEXT NOT NULL,
+    tester_id INTEGER NOT NULL REFERENCES people(id),
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    rail_temp_c_x10 INTEGER
+        CHECK (rail_temp_c_x10 BETWEEN -300 AND 500),
+    findings TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (result <> 'fail' OR findings <> '')
+);
+CREATE TABLE winter_heater_faults (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    heater_id INTEGER NOT NULL REFERENCES winter_heaters(id),
+    reported_at TEXT NOT NULL,
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    fault_kind TEXT NOT NULL CHECK (fault_kind IN
+        ('no_heat', 'intermittent', 'damaged', 'power_loss',
+         'gas_supply', 'other')),
+    severity TEXT NOT NULL DEFAULT 'major'
+        CHECK (severity IN ('minor', 'major', 'serious')),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN
+        ('open', 'manual_clearing', 'repaired', 'isolated')),
+    manual_cleared_at TEXT,
+    manual_cleared_by_id INTEGER REFERENCES people(id),
+    manual_clearings INTEGER NOT NULL DEFAULT 0
+        CHECK (manual_clearings >= 0),
+    repaired_at TEXT,
+    repaired_by_id INTEGER REFERENCES people(id),
+    repair_notes TEXT NOT NULL DEFAULT '',
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((manual_clearings > 0)
+        = (manual_cleared_at IS NOT NULL
+           AND manual_cleared_by_id IS NOT NULL)),
+    CHECK (manual_cleared_at IS NULL
+        OR manual_cleared_at >= reported_at),
+    CHECK ((status = 'repaired')
+        = (repaired_at IS NOT NULL
+           AND repaired_by_id IS NOT NULL)),
+    CHECK (repaired_at IS NULL OR repaired_at >= reported_at),
+    CHECK (status <> 'repaired' OR repair_notes <> '')
+);
+CREATE TABLE winter_water_points (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('water_column', 'pipe', 'tank', 'trough')),
+    location TEXT NOT NULL,
+    lagged INTEGER NOT NULL DEFAULT 0 CHECK (lagged IN (0, 1)),
+    status TEXT NOT NULL DEFAULT 'in_service' CHECK (status IN
+        ('in_service', 'frozen', 'thawing', 'isolated')),
+    last_checked_at TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (station_id, kind, location)
+);
+CREATE TABLE winter_freeze_events (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    water_point_id INTEGER NOT NULL
+        REFERENCES winter_water_points(id),
+    reported_at TEXT NOT NULL,
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    temp_c_x10 INTEGER NOT NULL
+        CHECK (temp_c_x10 BETWEEN -300 AND 100),
+    severity TEXT NOT NULL DEFAULT 'major'
+        CHECK (severity IN ('minor', 'major', 'serious')),
+    status TEXT NOT NULL DEFAULT 'frozen' CHECK (status IN
+        ('frozen', 'thawing', 'restored', 'isolated')),
+    thaw_method TEXT NOT NULL DEFAULT '' CHECK (thaw_method IN
+        ('', 'steam_lance', 'hot_water', 'lagging_repair',
+         'drain_down', 'other')),
+    restored_at TEXT,
+    restored_by_id INTEGER REFERENCES people(id),
+    burst INTEGER NOT NULL DEFAULT 0 CHECK (burst IN (0, 1)),
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'restored')
+        = (restored_at IS NOT NULL
+           AND restored_by_id IS NOT NULL)),
+    CHECK (restored_at IS NULL OR restored_at >= reported_at),
+    CHECK (status NOT IN ('thawing', 'restored')
+        OR thaw_method <> '')
+);
+CREATE TABLE winter_deicer_stores (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    keeper_id INTEGER NOT NULL REFERENCES people(id),
+    material TEXT NOT NULL CHECK (material IN
+        ('rock_salt', 'deicer_fluid', 'grit', 'sand')),
+    unit TEXT NOT NULL CHECK (unit IN ('kg', 'litre')),
+    min_level INTEGER NOT NULL DEFAULT 500
+        CHECK (min_level BETWEEN 0 AND 1000000),
+    capacity INTEGER NOT NULL DEFAULT 10000
+        CHECK (capacity BETWEEN 1 AND 10000000),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'closed')),
+    closed_at TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (min_level <= capacity),
+    CHECK (material <> 'deicer_fluid' OR unit = 'litre'),
+    CHECK (material = 'deicer_fluid' OR unit = 'kg'),
+    CHECK ((status = 'closed') = (closed_at IS NOT NULL)),
+    CHECK (status <> 'closed' OR close_reason <> '')
+);
+CREATE TABLE winter_forecasts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER REFERENCES winter_plans(id),
+    source TEXT NOT NULL,
+    issued_at TEXT NOT NULL,
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    min_temp_c_x10 INTEGER NOT NULL
+        CHECK (min_temp_c_x10 BETWEEN -300 AND 500),
+    snow_mm INTEGER NOT NULL DEFAULT 0
+        CHECK (snow_mm BETWEEN 0 AND 5000),
+    ice_risk TEXT NOT NULL DEFAULT 'low' CHECK (ice_risk IN
+        ('low', 'moderate', 'high', 'severe')),
+    wind_kmh INTEGER NOT NULL DEFAULT 0
+        CHECK (wind_kmh BETWEEN 0 AND 250),
+    status TEXT NOT NULL DEFAULT 'issued' CHECK (status IN
+        ('issued', 'superseded', 'expired')),
+    superseded_by_id INTEGER REFERENCES winter_forecasts(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (valid_to > valid_from),
+    CHECK (valid_from >= issued_at),
+    CHECK ((status = 'superseded')
+        = (superseded_by_id IS NOT NULL))
+);
+CREATE TABLE winter_standby (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER NOT NULL REFERENCES winter_plans(id),
+    forecast_id INTEGER NOT NULL REFERENCES winter_forecasts(id),
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    coordinator_id INTEGER NOT NULL REFERENCES people(id),
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'rostered' CHECK (status IN
+        ('rostered', 'confirmed', 'stood_down', 'cancelled')),
+    stood_down_at TEXT,
+    stood_down_by_id INTEGER REFERENCES people(id),
+    stand_down_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (ends_at > starts_at),
+    CHECK ((status IN ('stood_down', 'cancelled'))
+        = (stood_down_at IS NOT NULL
+           AND stood_down_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('stood_down', 'cancelled')
+        OR stand_down_reason <> '')
+);
+CREATE TABLE winter_standby_crew (
+    id INTEGER PRIMARY KEY,
+    standby_id INTEGER NOT NULL REFERENCES winter_standby(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    role TEXT NOT NULL CHECK (role IN
+        ('driver', 'fireman', 'guard', 'signalman', 'shunter',
+         'station_master', 'fitter')),
+    status TEXT NOT NULL DEFAULT 'rostered' CHECK (status IN
+        ('rostered', 'confirmed', 'unavailable', 'stood_down')),
+    called_at TEXT,
+    reported_at TEXT,
+    minutes_worked INTEGER NOT NULL DEFAULT 0
+        CHECK (minutes_worked BETWEEN 0 AND 10080),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (standby_id, person_id),
+    CHECK (reported_at IS NULL OR called_at IS NOT NULL),
+    CHECK (reported_at IS NULL OR reported_at >= called_at)
+);
+CREATE TABLE winter_snow_readings (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    measured_at TEXT NOT NULL,
+    measured_by_id INTEGER NOT NULL REFERENCES people(id),
+    depth_mm INTEGER NOT NULL CHECK (depth_mm BETWEEN 0 AND 5000),
+    drift_mm INTEGER NOT NULL DEFAULT 0
+        CHECK (drift_mm BETWEEN 0 AND 10000),
+    temp_c_x10 INTEGER CHECK (temp_c_x10 BETWEEN -300 AND 500),
+    method TEXT NOT NULL DEFAULT 'probe'
+        CHECK (method IN ('probe', 'observation', 'plough_report')),
+    weather_observation_id INTEGER
+        REFERENCES weather_observations(id),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NULL) <> (section_id IS NULL)),
+    CHECK (drift_mm >= depth_mm OR drift_mm = 0)
+);
+CREATE TABLE winter_clearance_runs (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER REFERENCES winter_plans(id),
+    section_id INTEGER NOT NULL REFERENCES sections(id),
+    plough_id INTEGER NOT NULL REFERENCES winter_ploughs(id),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    driver_id INTEGER NOT NULL REFERENCES people(id),
+    guard_id INTEGER REFERENCES people(id),
+    standby_id INTEGER REFERENCES winter_standby(id),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN
+        ('planned', 'running', 'completed', 'abandoned',
+         'cancelled')),
+    planned_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT,
+    depth_before_mm INTEGER NOT NULL
+        CHECK (depth_before_mm BETWEEN 0 AND 5000),
+    depth_after_mm INTEGER
+        CHECK (depth_after_mm BETWEEN 0 AND 5000),
+    passes INTEGER NOT NULL DEFAULT 0
+        CHECK (passes BETWEEN 0 AND 50),
+    result TEXT CHECK (result IN ('cleared', 'partial', 'failed')),
+    deicer_store_id INTEGER REFERENCES winter_deicer_stores(id),
+    deicer_quantity INTEGER NOT NULL DEFAULT 0
+        CHECK (deicer_quantity BETWEEN 0 AND 1000000),
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents >= 0),
+    abandon_reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (driver_id <> guard_id OR guard_id IS NULL),
+    CHECK ((status IN ('running', 'completed', 'abandoned'))
+        = (started_at IS NOT NULL)),
+    CHECK ((status IN ('completed', 'abandoned'))
+        = (finished_at IS NOT NULL)),
+    CHECK (started_at IS NULL OR started_at >= planned_at),
+    CHECK (finished_at IS NULL OR finished_at >= started_at),
+    CHECK ((status = 'completed')
+        = (depth_after_mm IS NOT NULL AND result IS NOT NULL
+           AND passes >= 1)),
+    CHECK (status <> 'completed'
+        OR depth_after_mm <= depth_before_mm),
+    CHECK (result <> 'cleared' OR depth_after_mm < depth_before_mm),
+    CHECK ((deicer_quantity > 0) = (deicer_store_id IS NOT NULL)),
+    CHECK (status NOT IN ('abandoned', 'cancelled')
+        OR abandon_reason <> '')
+);
+CREATE TABLE winter_deicer_movements (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    store_id INTEGER NOT NULL REFERENCES winter_deicer_stores(id),
+    other_store_id INTEGER REFERENCES winter_deicer_stores(id),
+    run_id INTEGER REFERENCES winter_clearance_runs(id),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('receipt', 'issue', 'return', 'spoilage',
+         'transfer_out', 'transfer_in', 'stocktake_adjustment')),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 1000000),
+    delta INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (unit_cost_cents >= 0),
+    at TEXT NOT NULL,
+    by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (delta BETWEEN -quantity AND quantity),
+    CHECK (kind NOT IN ('receipt', 'return', 'transfer_in')
+        OR delta = quantity),
+    CHECK (kind NOT IN ('issue', 'spoilage', 'transfer_out')
+        OR delta = -quantity),
+    CHECK (kind <> 'stocktake_adjustment'
+        OR delta IN (quantity, -quantity)),
+    CHECK (kind NOT IN ('transfer_out', 'transfer_in')
+        OR other_store_id IS NOT NULL),
+    CHECK (other_store_id IS NULL OR other_store_id <> store_id),
+    CHECK (kind NOT IN ('spoilage', 'stocktake_adjustment')
+        OR reason <> '')
+);
+CREATE TABLE winter_ice_inspections (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    location_kind TEXT NOT NULL CHECK (location_kind IN
+        ('cutting', 'tunnel', 'bridge', 'platform', 'points')),
+    location TEXT NOT NULL,
+    inspected_at TEXT NOT NULL,
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    icicle_max_mm INTEGER NOT NULL DEFAULT 0
+        CHECK (icicle_max_mm BETWEEN 0 AND 5000),
+    ice_on_rail INTEGER NOT NULL DEFAULT 0
+        CHECK (ice_on_rail IN (0, 1)),
+    risk TEXT NOT NULL CHECK (risk IN
+        ('low', 'moderate', 'high')),
+    action TEXT NOT NULL DEFAULT 'monitor' CHECK (action IN
+        ('none', 'knocked_down', 'monitor', 'close_section')),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN
+        ('open', 'monitoring', 'cleared')),
+    next_due_at TEXT,
+    cleared_at TEXT,
+    cleared_by_id INTEGER REFERENCES people(id),
+    cost_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (cost_cents >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((station_id IS NULL) <> (section_id IS NULL)),
+    CHECK (risk <> 'high' OR action <> 'none'),
+    CHECK ((status = 'cleared')
+        = (cleared_at IS NOT NULL AND cleared_by_id IS NOT NULL)),
+    CHECK (cleared_at IS NULL OR cleared_at >= inspected_at),
+    CHECK (next_due_at IS NULL OR next_due_at > inspected_at)
+);
+CREATE TABLE winter_suspensions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER REFERENCES winter_plans(id),
+    section_id INTEGER REFERENCES sections(id),
+    decided_by_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL CHECK (reason IN
+        ('snow_depth', 'drifting', 'ice', 'frozen_points',
+         'icicles', 'other')),
+    depth_mm INTEGER NOT NULL CHECK (depth_mm BETWEEN 0 AND 5000),
+    suspended_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'suspended' CHECK (status IN
+        ('suspended', 'reopened', 'cancelled')),
+    reopened_at TEXT,
+    reopened_by_id INTEGER REFERENCES people(id),
+    reopen_depth_mm INTEGER
+        CHECK (reopen_depth_mm BETWEEN 0 AND 5000),
+    clearance_run_id INTEGER REFERENCES winter_clearance_runs(id),
+    speed_limit_kmh INTEGER
+        CHECK (speed_limit_kmh BETWEEN 5 AND 160),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'reopened')
+        = (reopened_at IS NOT NULL
+           AND reopened_by_id IS NOT NULL
+           AND reopen_depth_mm IS NOT NULL)),
+    CHECK (reopened_at IS NULL OR reopened_at > suspended_at),
+    CHECK (status <> 'reopened'
+        OR reopen_depth_mm <= depth_mm)
+);
+CREATE TABLE winter_reviews (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER NOT NULL REFERENCES winter_plans(id),
+    chair_id INTEGER NOT NULL REFERENCES people(id),
+    event_from TEXT NOT NULL,
+    event_to TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'finalised')),
+    findings TEXT NOT NULL DEFAULT '',
+    finalised_at TEXT,
+    finalised_by_id INTEGER REFERENCES people(id),
+    created_at TEXT NOT NULL,
+    CHECK (event_to > event_from),
+    CHECK ((status = 'finalised')
+        = (finalised_at IS NOT NULL
+           AND finalised_by_id IS NOT NULL)),
+    CHECK (status <> 'finalised' OR findings <> '')
+);
+CREATE TABLE winter_review_actions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    review_id INTEGER NOT NULL REFERENCES winter_reviews(id),
+    title TEXT NOT NULL,
+    owner_id INTEGER NOT NULL REFERENCES people(id),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'done', 'waived')),
+    completed_at TEXT,
+    completed_by_id INTEGER REFERENCES people(id),
+    completion TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status IN ('done', 'waived'))
+        = (completed_at IS NOT NULL
+           AND completed_by_id IS NOT NULL)),
+    CHECK (status NOT IN ('done', 'waived') OR completion <> '')
+);
+CREATE INDEX idx_winter_plans_status
+    ON winter_plans(status, starts_on);
+CREATE INDEX idx_winter_plan_items_plan
+    ON winter_plan_items(plan_id, status, due_on);
+CREATE INDEX idx_winter_ploughs_status
+    ON winter_ploughs(status, exam_due_on);
+CREATE INDEX idx_winter_plough_exams_plough
+    ON winter_plough_exams(plough_id, examined_at);
+CREATE INDEX idx_winter_heaters_station
+    ON winter_heaters(station_id, status);
+CREATE INDEX idx_winter_heater_faults_heater
+    ON winter_heater_faults(heater_id, status);
+CREATE INDEX idx_winter_water_points_station
+    ON winter_water_points(station_id, status);
+CREATE INDEX idx_winter_freeze_events_point
+    ON winter_freeze_events(water_point_id, status);
+CREATE INDEX idx_winter_deicer_stores_station
+    ON winter_deicer_stores(station_id, status);
+CREATE INDEX idx_winter_deicer_movements_store
+    ON winter_deicer_movements(store_id, at, id);
+CREATE INDEX idx_winter_forecasts_valid
+    ON winter_forecasts(status, valid_from, valid_to);
+CREATE INDEX idx_winter_standby_window
+    ON winter_standby(status, starts_at, ends_at);
+CREATE INDEX idx_winter_standby_crew_person
+    ON winter_standby_crew(person_id, status);
+CREATE INDEX idx_winter_snow_readings_section
+    ON winter_snow_readings(section_id, measured_at, id);
+CREATE INDEX idx_winter_snow_readings_station
+    ON winter_snow_readings(station_id, measured_at, id);
+CREATE INDEX idx_winter_clearance_runs_section
+    ON winter_clearance_runs(section_id, status, planned_at);
+CREATE INDEX idx_winter_clearance_runs_plough
+    ON winter_clearance_runs(plough_id, status);
+CREATE INDEX idx_winter_ice_inspections_section
+    ON winter_ice_inspections(section_id, status, risk);
+CREATE INDEX idx_winter_suspensions_section
+    ON winter_suspensions(section_id, status);
+CREATE INDEX idx_winter_reviews_plan
+    ON winter_reviews(plan_id, status);
+CREATE INDEX idx_winter_review_actions_review
+    ON winter_review_actions(review_id, status, due_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -10579,6 +11152,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (102, _MIGRATION_102),
     (103, _MIGRATION_103),
     (104, _MIGRATION_104),
+    (105, _MIGRATION_105),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -10992,5 +11566,25 @@ TABLES: tuple[str, ...] = (
     "wheelset_mileage_entries",
     "wheelset_costs",
     "wheelset_condemnations",
+    "winter_plans",
+    "winter_plan_items",
+    "winter_ploughs",
+    "winter_plough_exams",
+    "winter_heaters",
+    "winter_heater_tests",
+    "winter_heater_faults",
+    "winter_water_points",
+    "winter_freeze_events",
+    "winter_deicer_stores",
+    "winter_forecasts",
+    "winter_standby",
+    "winter_standby_crew",
+    "winter_snow_readings",
+    "winter_clearance_runs",
+    "winter_deicer_movements",
+    "winter_ice_inspections",
+    "winter_suspensions",
+    "winter_reviews",
+    "winter_review_actions",
     "audit_log",
 )
