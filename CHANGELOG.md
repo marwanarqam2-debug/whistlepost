@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1 - 2026-12-25
+
+- Quality: one shared copy of person-code, month-addition and moment helpers
+  (lookups/values) instead of per-domain re-implementations
+
 ## 1.9.0 - 2026-12-25
 
 - Winter operations: readiness plans derived from ploughs, heaters, water points and de-icer stock
