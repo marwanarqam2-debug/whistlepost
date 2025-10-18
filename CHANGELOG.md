@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 - 2026-12-25
+
+- Winter operations: readiness plans derived from ploughs, heaters, water points and de-icer stock
+- Forecast-triggered standby, snow clearance runs, suspension and reopening gates, post-event reviews
+
 ## 1.8.0 - 2026-12-25
 
 - Wheelsets and tyres: profile measurements judged against condemning limits, restrictions, fitting and atomic swaps
