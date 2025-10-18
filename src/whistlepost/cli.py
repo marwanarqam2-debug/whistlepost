@@ -30,6 +30,7 @@ from . import (
     handlers_ballast,
     handlers_billing,
     handlers_block,
+    handlers_boardpack,
     handlers_bothy,
     handlers_budgets,
     handlers_camping,
@@ -238,6 +239,7 @@ _REGISTRARS = (
     handlers_ballast.register,
     handlers_wheelsets.register,
     handlers_winterops.register,
+    handlers_boardpack.register,
 )
 
 
