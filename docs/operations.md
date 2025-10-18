@@ -730,3 +730,8 @@ A renewal job completes only when placed and installed quantities, tamping passe
 
 Wheelset profile dimensions are integer tenths of a millimetre; a measurement is judged pass, monitor, restricted, quarantined or condemned against the set's own limits.
 A condemned or quarantined set cannot be fitted, turning cannot go below minimum diameter, and restrictions clear only through the answering work.
+
+## Winter operations
+
+Winter readiness is derived, never declared: checklist settled, a serviceable in-date plough, de-icer at or above minimum, no open heater fault and no frozen water point.
+A section reopens only on a fresh reading at or below the reopen threshold after a completed clearance run, with no open high-risk ice inspection.
