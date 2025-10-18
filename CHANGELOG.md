@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 - 2026-12-25
+
+- Board pack: any period folded across operations, passengers, retail,
+  membership, charters, invoicing, safety, maintenance, people and fleet,
+  with previous-period deltas and an attention list (`board pack`)
+
 ## 1.9.1 - 2026-12-25
 
 - Quality: one shared copy of person-code, month-addition and moment helpers
