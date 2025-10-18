@@ -65,6 +65,8 @@ from .values import (
     require_int_range,
     require_text,
 )
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 
 Ref = str | int
 
@@ -194,14 +196,6 @@ def parse_moment(text: str) -> datetime:
 
 def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
-
-
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
 
 
 def estimated_ballast_kg(length_m: int, depth_mm: int) -> int:

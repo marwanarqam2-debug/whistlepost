@@ -31,10 +31,10 @@ from typing import Any
 
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
-from .membership import add_months
 from .mutations import check_transition, require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import (
+    add_months,
     format_money,
     normalize_code,
     require_int_range,

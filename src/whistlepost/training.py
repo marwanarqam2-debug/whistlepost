@@ -33,10 +33,10 @@ from .errors import (
     conflict_or_validation,
 )
 from .line import get_station
-from .membership import add_months
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import (
+    add_months,
     format_time,
     normalize_code,
     require_int_range,

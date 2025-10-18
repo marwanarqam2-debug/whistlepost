@@ -63,6 +63,7 @@ from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .incidents import get_incident, report_incident
 from .line import get_section, get_station, sections_between
+from .lookups import person_code as _person_code
 from .maintenance import get_defect, report_defect
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness, open_blocking_defects
@@ -82,6 +83,8 @@ from .values import (
     require_int_range,
     require_text,
 )
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 
 RECORDER_TYPES = ("otmr", "event_recorder", "speed_recorder", "combined")
 UNIT_STATUSES: dict[str, tuple[str, ...]] = {
@@ -178,14 +181,6 @@ def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
 
 
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
-
-
 def _minutes_between(start: Any, end: Any) -> int:
     if start is None or end is None:
         return 0
@@ -234,12 +229,6 @@ def _rows(
         f" ORDER BY {safe_order}",
         (parent_id,),
     )
-
-
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
 
 
 def _loco_number(store: Store, loco_id: Any) -> str | None:

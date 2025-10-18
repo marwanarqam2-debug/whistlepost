@@ -17,7 +17,6 @@ treasurer can claim it.
 
 from __future__ import annotations
 
-import calendar
 import re
 from datetime import date
 from typing import Any
@@ -25,20 +24,17 @@ from typing import Any
 from .errors import ConflictError, NotFoundError, ValidationError
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, now_iso
-from .values import format_money, normalize_code, require_int_range, require_text
+from .values import (
+    add_months,
+    format_money,
+    normalize_code,
+    require_int_range,
+    require_text,
+)
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PURPOSES = ("general", "locomotive", "track", "station", "appeal")
 GIFT_AID_PERCENT = 25
-
-
-def add_months(start: date, months: int) -> date:
-    """Calendar month addition, clamping the day (31 Jan + 1mo)."""
-    total = start.year * 12 + (start.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    day = min(start.day, calendar.monthrange(year, month)[1])
-    return date(year, month, day)
 
 
 def _type_view(row: dict[str, Any]) -> dict[str, Any]:

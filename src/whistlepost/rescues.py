@@ -69,6 +69,8 @@ from .values import (
     require_int_range,
     require_text,
 )
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 
 CAUSES = (
     "loco_failure",
@@ -159,14 +161,6 @@ def parse_moment(text: str) -> datetime:
 
 def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
-
-
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
 
 
 def _minutes_between(start: Any, end: Any) -> int:

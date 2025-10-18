@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from whistlepost.errors import ValidationError
@@ -9,8 +11,10 @@ from whistlepost.values import (
     format_tonnes,
     gradient_percent,
     normalize_code,
+    now_minute,
     parse_date,
     parse_km_metres,
+    parse_moment,
     parse_money_cents,
     parse_time_minutes,
     parse_tonnes_kg,
@@ -91,3 +95,11 @@ def test_require_choice() -> None:
     assert require_choice("oil", ("oil", "electric"), "power") == "oil"
     with pytest.raises(ValidationError, match="power must be one of oil, electric"):
         require_choice("steam", ("oil", "electric"), "power")
+
+
+def test_moment_helpers() -> None:
+    assert parse_moment("2026-12-25T09:30:00") == datetime(2026, 12, 25, 9, 30)
+    injected = datetime(2026, 1, 2, 3, 4)
+    assert now_minute(injected) is injected
+    current = now_minute(None)
+    assert current.second == 0 and current.microsecond == 0

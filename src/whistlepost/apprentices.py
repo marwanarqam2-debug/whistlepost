@@ -58,7 +58,6 @@ completion funding.
 
 from __future__ import annotations
 
-import calendar
 import sqlite3
 from datetime import date, timedelta
 from typing import Any
@@ -75,7 +74,13 @@ from .lookups import child_rows, person_code
 from .mutations import check_transition, require_actor
 from .store import Store, next_code, now_iso, parse_stored_date
 from .store import get_record as _get
-from .values import format_money, require_choice, require_int_range, require_text
+from .values import (
+    add_months,
+    format_money,
+    require_choice,
+    require_int_range,
+    require_text,
+)
 
 Ref = str | int
 
@@ -120,15 +125,6 @@ GATEWAY_WINDOW_MONTHS = 3
 GATEWAY_MIN_PROGRESS = 90
 RESIT_GAP_DAYS = 28
 REVIEW_DUE_SOON_DAYS = 14
-
-
-def add_months(day: date, months: int) -> date:
-    """Same day ``months`` later, clamped to the month's last day."""
-    total = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def planned_end(start: date, duration_months: int, break_days: int = 0) -> date:

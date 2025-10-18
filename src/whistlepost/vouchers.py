@@ -33,11 +33,16 @@ from .errors import (
     ValidationError,
     conflict_or_validation,
 )
-from .membership import add_months
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .tickets import get_booking
-from .values import format_money, normalize_code, require_int_range, require_text
+from .values import (
+    add_months,
+    format_money,
+    normalize_code,
+    require_int_range,
+    require_text,
+)
 
 VOUCHER_STATUSES = ("active", "exhausted", "expired", "cancelled")
 TARGET_KINDS = ("booking", "invoice")

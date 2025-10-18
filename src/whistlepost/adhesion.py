@@ -46,11 +46,14 @@ from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, sections_between
+from .lookups import person_code as _person_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness, open_blocking_defects
 from .store import Store, get_record, next_code, now_iso
 from .trains import get_service
 from .values import format_money, require_choice, require_int_range
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 
 CONDITIONS = ("leaf_mulch", "frost", "grease", "dew", "ice", "drizzle")
 SEVERITIES = ("minor", "moderate", "severe")
@@ -115,14 +118,6 @@ def parse_moment(text: str) -> datetime:
 
 def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
-
-
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
 
 
 def _minutes_between(start: Any, end: Any) -> int:
@@ -212,12 +207,6 @@ def _active_restrictions(store: Store, section_id: int) -> list[dict[str, Any]]:
         " AND status = 'active' ORDER BY valid_from, id",
         (section_id,),
     )
-
-
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
 
 
 def _loco_number(store: Store, loco_id: Any) -> str | None:

@@ -59,6 +59,7 @@ from .errors import (
     conflict_or_validation,
 )
 from .line import get_section, get_station
+from .lookups import person_code as _person_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle, locomotive_fitness
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
@@ -69,6 +70,8 @@ from .values import (
     require_int_range,
     require_text,
 )
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 from .weather import get_observation
 
 Ref = str | int
@@ -189,14 +192,6 @@ def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
 
 
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
-
-
 def format_temp(temp_c_x10: int | None) -> str | None:
     if temp_c_x10 is None:
         return None
@@ -267,12 +262,6 @@ def get_review(store: Store, ref: Ref) -> dict[str, Any]:
 
 def get_review_action(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "winter_review_actions", ref, "review action")
-
-
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
 
 
 def _station_code(store: Store, station_id: Any) -> str | None:

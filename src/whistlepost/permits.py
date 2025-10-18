@@ -26,10 +26,10 @@ from typing import Any
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section
-from .membership import add_months, get_member
+from .membership import get_member
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
-from .values import require_text
+from .values import add_months, require_text
 
 PERMIT_KINDS = ("day", "season")
 PERMIT_STATUSES = ("pending", "active", "cancelled")

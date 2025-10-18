@@ -54,6 +54,7 @@ from .crew import get_person, require_competency
 from .errors import ConflictError, ValidationError, conflict_or_validation
 from .incidents import report_incident
 from .line import get_section, get_station
+from .lookups import person_code as _person_code
 from .mutations import check_transition, require_actor
 from .signalling import get_asset
 from .stock import get_locomotive
@@ -65,6 +66,8 @@ from .values import (
     require_int_range,
     require_text,
 )
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 from .weather import get_observation
 
 Ref = str | int
@@ -164,14 +167,6 @@ def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
 
 
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
-
-
 def get_detonator_store(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "detonator_stores", ref, "detonator store")
 
@@ -202,12 +197,6 @@ def get_inspection(store: Store, ref: Ref) -> dict[str, Any]:
 
 def get_movement(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "detonator_movements", ref, "movement")
-
-
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
 
 
 def _require_active(person: dict[str, Any], what: str) -> None:

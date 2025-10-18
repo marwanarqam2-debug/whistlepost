@@ -58,7 +58,6 @@ enclosure currently up, and it warns about the rest.
 
 from __future__ import annotations
 
-import calendar
 from datetime import date, timedelta
 from typing import Any
 
@@ -69,7 +68,13 @@ from .stock import get_locomotive, get_vehicle
 from .store import Store, next_code, now_iso, parse_stored_date
 from .store import get_record as _get
 from .structures import get_structure
-from .values import format_money, require_choice, require_int_range, require_text
+from .values import (
+    add_months,
+    format_money,
+    require_choice,
+    require_int_range,
+    require_text,
+)
 
 Ref = str | int
 
@@ -153,15 +158,6 @@ _LOCATION_FK = {
     "vehicle": "vehicle_id",
     "structure": "structure_id",
 }
-
-
-def add_months(day: date, months: int) -> date:
-    """Same day ``months`` later, clamped to the month's last day."""
-    total = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def material_score(

@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import calendar
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from .errors import ValidationError
 
@@ -153,3 +154,13 @@ def add_months(day: date, months: int) -> date:
     month += 1
     last = calendar.monthrange(year, month)[1]
     return date(year, month, min(day.day, last))
+
+
+def parse_moment(text: Any) -> datetime:
+    """A stored naive local moment, read back from its ISO text."""
+    return datetime.fromisoformat(str(text))
+
+
+def now_minute(now: datetime | None) -> datetime:
+    """``now`` when injected (tests, backdating), else this minute."""
+    return now or datetime.now().replace(second=0, microsecond=0)

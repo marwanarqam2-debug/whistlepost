@@ -30,10 +30,15 @@ from typing import Any
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_station
-from .membership import add_months
 from .mutations import check_transition, require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
-from .values import normalize_code, require_choice, require_int_range, require_text
+from .values import (
+    add_months,
+    normalize_code,
+    require_choice,
+    require_int_range,
+    require_text,
+)
 
 KINDS = (
     "mobile_crane",

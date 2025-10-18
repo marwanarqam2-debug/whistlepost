@@ -52,7 +52,6 @@ card, with exclusivity rechecked; the predecessor becomes
 
 from __future__ import annotations
 
-import calendar
 import re
 from datetime import date, timedelta
 from typing import Any
@@ -76,6 +75,7 @@ from .store import (
 )
 from .structures import get_structure
 from .values import (
+    add_months,
     format_money,
     normalize_code,
     require_choice,
@@ -249,15 +249,6 @@ def add_years(day: date, years: int) -> date:
         return day.replace(year=day.year + years)
     except ValueError:
         return day.replace(year=day.year + years, day=28)
-
-
-def add_months(day: date, months: int) -> date:
-    """Same day ``months`` later, clamped to the month's last day."""
-    total = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def term_end(starts_on: date, years: int) -> date:

@@ -59,6 +59,7 @@ from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, get_station, sections_between
+from .lookups import person_code as _person_code
 from .maintenance import get_defect, report_defect
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle
@@ -71,6 +72,8 @@ from .values import (
     require_int_range,
     require_text,
 )
+from .values import now_minute as _now
+from .values import parse_moment as _moment
 
 PROFILE_STATUSES: dict[str, tuple[str, ...]] = {
     "draft": ("active", "withdrawn"),
@@ -147,14 +150,6 @@ def format_moment(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M")
 
 
-def _moment(text: Any) -> datetime:
-    return datetime.fromisoformat(str(text))
-
-
-def _now(now: datetime | None) -> datetime:
-    return now or datetime.now().replace(second=0, microsecond=0)
-
-
 def _minutes_between(start: Any, end: Any) -> int:
     if start is None or end is None:
         return 0
@@ -200,12 +195,6 @@ def _child_rows(
         f" ORDER BY {safe_order}",
         (parent_id,),
     )
-
-
-def _person_code(store: Store, person_id: Any) -> str | None:
-    if person_id is None:
-        return None
-    return str(get_person(store, int(person_id))["code"])
 
 
 def _require_active(person: dict[str, Any], what: str) -> None:
