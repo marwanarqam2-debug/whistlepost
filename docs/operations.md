@@ -735,3 +735,9 @@ A condemned or quarantined set cannot be fitted, turning cannot go below minimum
 
 Winter readiness is derived, never declared: checklist settled, a serviceable in-date plough, de-icer at or above minimum, no open heater fault and no frozen water point.
 A section reopens only on a fresh reading at or below the reopen threshold after a completed clearance run, with no open high-risk ice inspection.
+
+## Board pack
+
+`board pack --from DATE --to DATE` folds one period (up to a year) across every department from the source books at read time: services planned, ran, cancelled and unrecorded with arrival punctuality and delay causes; passengers and net ticket yield; retail; membership joins, lapses, payments and gift-aided donations; charter hire value and cancellation fees; invoices issued, cash received and overdue at period end; incidents by severity with unnotified notifiable cases; defect backlog movement and workshop cost; duty-shift fill rate; and fleet status with boiler certificates and exams falling due in 90 days.
+The previous period of the same length rides alongside with headline deltas, and an attention list names unnotified incidents, overdue invoices, unrecorded services, expiring certificates and unfilled duty places.
+Rates with a zero denominator are null, never a fabricated zero.
