@@ -1,0 +1,43 @@
+name: Release
+# A version tag is the release: build the sdist and wheel from the
+# tagged tree, prove the wheel installs and answers, and attach both
+# artefacts (with checksums) to the GitHub release for that tag.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Tag matches package version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          test "v$version" = "$GITHUB_REF_NAME"
+      - name: Build sdist and wheel
+        run: |
+          pip install build
+          python -m build
+      - name: Smoke-test the wheel in a clean environment
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install dist/*.whl
+          /tmp/smoke/bin/whistlepost --version
+          /tmp/smoke/bin/whistlepost --db /tmp/smoke.db init
+          /tmp/smoke/bin/whistlepost --db /tmp/smoke.db health
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS
+      - name: Publish release artefacts
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          generate_release_notes: true
