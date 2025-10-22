@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 - 2026-12-25
+
+- CI: tag-driven release workflow builds sdist and wheel, smoke-tests the
+  wheel in a clean environment and publishes artefacts with checksums
+
 ## 1.10.0 - 2026-12-25
 
 - Board pack: any period folded across operations, passengers, retail,
