@@ -24,6 +24,7 @@ from typing import Any
 from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import get_section, get_station, sections_between
+from .lookups import rows_by_id
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import get_service
@@ -61,10 +62,12 @@ def _occupation(row: dict[str, Any]) -> int | None:
     return int(row["cleared_min"]) - int(row["entered_min"])
 
 
-def _view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
-    section = get_section(store, int(row["section_id"]))
-    service = get_service(store, int(row["service_id"]))
-    signalman = get_person(store, int(row["signalman_id"]))
+def _view_from(
+    row: dict[str, Any],
+    section: dict[str, Any],
+    service: dict[str, Any],
+    signalman: dict[str, Any],
+) -> dict[str, Any]:
     occupation = _occupation(row)
     expected = expected_minutes(section)
     return {
@@ -91,6 +94,32 @@ def _view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         and occupation > OVERLONG_MULTIPLE * expected,
         "cancel_reason": row["cancel_reason"] or None,
     }
+
+
+def _views(store: Store, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Views for many movements with one query per referenced table.
+
+    The register list and the period report used to resolve the
+    section, service and signalman of every row separately -- three
+    queries per movement.  Batching keeps the payload identical at
+    a constant four queries however long the register is.
+    """
+    sections = rows_by_id(store, "sections", [int(r["section_id"]) for r in rows])
+    services = rows_by_id(store, "services", [int(r["service_id"]) for r in rows])
+    people = rows_by_id(store, "people", [int(r["signalman_id"]) for r in rows])
+    return [
+        _view_from(
+            row,
+            sections[int(row["section_id"])],
+            services[int(row["service_id"])],
+            people[int(row["signalman_id"])],
+        )
+        for row in rows
+    ]
+
+
+def _view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
+    return _views(store, [row])[0]
 
 
 def _live_movement(store: Store, section_id: int) -> dict[str, Any] | None:
@@ -367,17 +396,19 @@ def list_movements(
 ) -> list[dict[str, Any]]:
     if status is not None and status not in STATUSES:
         raise ValidationError(f"status must be one of {', '.join(STATUSES)}")
-    rows = store.all(
-        "SELECT * FROM block_movements ORDER BY operating_date, accepted_min, id"
-    )
+    sql = "SELECT * FROM block_movements WHERE 1 = 1"
+    params: list[Any] = []
     if on is not None:
-        rows = [r for r in rows if r["operating_date"] == on.isoformat()]
+        sql += " AND operating_date = ?"
+        params.append(on.isoformat())
     if section_ref is not None:
-        section = get_section(store, section_ref)
-        rows = [r for r in rows if int(r["section_id"]) == int(section["id"])]
+        sql += " AND section_id = ?"
+        params.append(get_section(store, section_ref)["id"])
     if status is not None:
-        rows = [r for r in rows if r["status"] == status]
-    return [_view(store, r) for r in rows]
+        sql += " AND status = ?"
+        params.append(status)
+    sql += " ORDER BY operating_date, accepted_min, id"
+    return _views(store, store.all(sql, tuple(params)))
 
 
 def block_report(store: Store, *, from_date: date, to_date: date) -> dict[str, Any]:
@@ -392,8 +423,7 @@ def block_report(store: Store, *, from_date: date, to_date: date) -> dict[str, A
     by_signalman: dict[str, dict[str, Any]] = {}
     irregularities: list[dict[str, Any]] = []
     occupations: list[int] = []
-    for row in rows:
-        view = _view(store, row)
+    for row, view in zip(rows, _views(store, rows), strict=True):
         bucket = by_section.setdefault(
             view["section"],
             {

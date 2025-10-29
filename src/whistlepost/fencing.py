@@ -38,6 +38,7 @@ from .crew import get_person
 from .errors import ConflictError, NotFoundError, ValidationError
 from .incidents import get_incident
 from .line import get_section, get_station
+from .lookups import rows_by_id
 from .mutations import check_transition, require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .values import normalize_code, require_int_range, require_text
@@ -95,7 +96,7 @@ def _verdict(
 
 def _last_inspection(store: Store, run_id: int) -> dict[str, Any] | None:
     return store.one(
-        "SELECT i.*, p.code AS inspector_code FROM boundary_inspections i"
+        "SELECT i.*, p.code AS inspector_code FROM boundary_inspections i"  # noqa: S608
         " JOIN people p ON p.id = i.inspector_id"
         " WHERE i.run_id = ? ORDER BY i.on_date DESC, i.id DESC",
         (run_id,),
@@ -104,7 +105,7 @@ def _last_inspection(store: Store, run_id: int) -> dict[str, Any] | None:
 
 def _open_breaches(store: Store, run_id: int) -> list[dict[str, Any]]:
     return store.all(
-        "SELECT b.*, p.code AS reported_by_code, i.code AS incident_code"
+        "SELECT b.*, p.code AS reported_by_code, i.code AS incident_code"  # noqa: S608
         " FROM boundary_breaches b"
         " JOIN people p ON p.id = b.reported_by_id"
         " LEFT JOIN incidents i ON i.id = b.incident_id"
@@ -130,14 +131,27 @@ def _breach_view(row: dict[str, Any], on: date) -> dict[str, Any]:
     }
 
 
-def _view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
-    if row["section_id"] is not None:
+def _view(
+    store: Store,
+    row: dict[str, Any],
+    on: date,
+    prefetched: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    # ``prefetched`` carries the place, last inspection, open breaches
+    # and renewal totals _views resolved for a whole list at once;
+    # without it the single-run view fetches its own, as before.
+    if prefetched is not None:
+        place = str(prefetched["place"])
+        length_m = int(prefetched["length_m"])
+        inspection = prefetched["inspection"]
+    elif row["section_id"] is not None:
         place = f"section {get_section(store, int(row['section_id']))['code']}"
         length_m = int(row["to_m"]) - int(row["from_m"])
+        inspection = _last_inspection(store, int(row["id"]))
     else:
         place = f"station {get_station(store, int(row['station_id']))['code']}"
         length_m = int(row["length_m"])
-    inspection = _last_inspection(store, int(row["id"]))
+        inspection = _last_inspection(store, int(row["id"]))
     interval = inspection_interval_days(row)
     base = (
         date.fromisoformat(str(inspection["on_date"]))
@@ -145,14 +159,19 @@ def _view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         else date.fromisoformat(str(row["registered_on"]))
     )
     due_on = base + timedelta(days=interval)
-    breaches = _open_breaches(store, int(row["id"]))
+    if prefetched is not None:
+        breaches = prefetched["breaches"]
+        renewal = prefetched["renewal"]
+    else:
+        breaches = _open_breaches(store, int(row["id"]))
+        renewal = store.one(
+            "SELECT MAX(completed_on) AS done,"
+            " COALESCE(SUM(metres), 0) AS metres,"
+            " COALESCE(SUM(cost_cents), 0) AS cost FROM boundary_renewals"
+            " WHERE run_id = ? AND status = 'completed'",
+            (row["id"],),
+        )
     unrepaired = [b for b in breaches if b["status"] == "open"]
-    renewal = store.one(
-        "SELECT MAX(completed_on) AS done, COALESCE(SUM(metres), 0) AS metres,"
-        " COALESCE(SUM(cost_cents), 0) AS cost FROM boundary_renewals"
-        " WHERE run_id = ? AND status = 'completed'",
-        (row["id"],),
-    )
     reasons: list[str] = []
     if row["status"] != "active":
         reasons.append(f"run is {row['status']}")
@@ -207,6 +226,86 @@ def _view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
         "secure": not reasons,
         "security_reasons": reasons,
     }
+
+
+def _views(store: Store, rows: list[dict[str, Any]], on: date) -> list[dict[str, Any]]:
+    """Views for many runs with a constant number of queries.
+
+    Each run's view needs its place, last inspection, open breaches
+    and renewal totals; resolving those per run made the list (and
+    the report built on it) four-plus queries per boundary.  Here
+    every ingredient is fetched for the whole list in one query and
+    grouped in memory, so the payload is identical at any size.
+    """
+    if not rows:
+        return []
+    run_ids = [int(r["id"]) for r in rows]
+    marks = ", ".join("?" for _ in run_ids)
+    params = tuple(run_ids)
+    sections = rows_by_id(
+        store,
+        "sections",
+        [int(r["section_id"]) for r in rows if r["section_id"] is not None],
+    )
+    stations = rows_by_id(
+        store,
+        "stations",
+        [int(r["station_id"]) for r in rows if r["station_id"] is not None],
+    )
+    inspections: dict[int, dict[str, Any]] = {}
+    for insp in store.all(
+        "SELECT i.*, p.code AS inspector_code FROM boundary_inspections i"  # noqa: S608
+        " JOIN people p ON p.id = i.inspector_id"
+        f" WHERE i.run_id IN ({marks})"
+        " ORDER BY i.run_id, i.on_date DESC, i.id DESC",
+        params,
+    ):
+        inspections.setdefault(int(insp["run_id"]), insp)
+    breaches: dict[int, list[dict[str, Any]]] = {}
+    for breach in store.all(
+        "SELECT b.*, p.code AS reported_by_code, i.code AS incident_code"  # noqa: S608
+        " FROM boundary_breaches b"
+        " JOIN people p ON p.id = b.reported_by_id"
+        " LEFT JOIN incidents i ON i.id = b.incident_id"
+        f" WHERE b.run_id IN ({marks}) AND b.status != 'repaired'"
+        " ORDER BY b.run_id, b.due_on, b.id",
+        params,
+    ):
+        breaches.setdefault(int(breach["run_id"]), []).append(breach)
+    renewals = {
+        int(r["run_id"]): r
+        for r in store.all(
+            "SELECT run_id, MAX(completed_on) AS done,"  # noqa: S608
+            " COALESCE(SUM(metres), 0) AS metres,"
+            " COALESCE(SUM(cost_cents), 0) AS cost FROM boundary_renewals"
+            f" WHERE run_id IN ({marks}) AND status = 'completed'"
+            " GROUP BY run_id",
+            params,
+        )
+    }
+    views = []
+    for row in rows:
+        if row["section_id"] is not None:
+            place = f"section {sections[int(row['section_id'])]['code']}"
+            length_m = int(row["to_m"]) - int(row["from_m"])
+        else:
+            place = f"station {stations[int(row['station_id'])]['code']}"
+            length_m = int(row["length_m"])
+        views.append(
+            _view(
+                store,
+                row,
+                on,
+                {
+                    "place": place,
+                    "length_m": length_m,
+                    "inspection": inspections.get(int(row["id"])),
+                    "breaches": breaches.get(int(row["id"]), []),
+                    "renewal": renewals.get(int(row["id"])),
+                },
+            )
+        )
+    return views
 
 
 def add_run(
@@ -790,7 +889,7 @@ def list_runs(
         sql += " AND station_id = ?"
         params.append(get_station(store, station_ref)["id"])
     sql += " ORDER BY COALESCE(from_m, 0), code"
-    return [_view(store, r, on) for r in store.all(sql, tuple(params))]
+    return _views(store, store.all(sql, tuple(params)), on)
 
 
 def show_run(store: Store, ref: str | int, *, on: date | None = None) -> dict[str, Any]:

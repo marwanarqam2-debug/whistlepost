@@ -39,3 +39,26 @@ def child_rows(
         f" ORDER BY {safe_order}",
         (parent_id,),
     )
+
+
+def rows_by_id(store: Store, table: str, ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Rows of ``table`` for ``ids`` in one query, keyed by id.
+
+    The batch counterpart to the per-row getters: list and report
+    views resolve every foreign key they display with a single
+    ``IN`` query per referenced table instead of one query per row
+    (the N+1 the block register and fencing list used to do).
+    ``table`` comes only from closed literals at the call sites and
+    is checked against the identifier allowlist; the ids themselves
+    are bound parameters, never interpolated.
+    """
+    wanted = sorted({int(i) for i in ids})
+    if not wanted:
+        return {}
+    safe_table = identifiers.table(table)
+    marks = ", ".join("?" for _ in wanted)
+    rows = store.all(
+        f"SELECT * FROM {safe_table} WHERE id IN ({marks})",  # noqa: S608
+        tuple(wanted),
+    )
+    return {int(row["id"]): row for row in rows}
