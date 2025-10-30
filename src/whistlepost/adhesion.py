@@ -42,10 +42,10 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, sections_between
+from .lookups import child_rows as _rows
 from .lookups import person_code as _person_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness, open_blocking_defects
@@ -172,21 +172,6 @@ def get_treatment(store: Store, ref: str | int) -> dict[str, Any]:
 
 def get_sander_check(store: Store, ref: str | int) -> dict[str, Any]:
     return get_record(store, "adhesion_sander_checks", ref, "sander check")
-
-
-def _rows(
-    store: Store, table: str, column: str, key: int, order: str
-) -> list[dict[str, Any]]:
-    # Table, column and order come only from closed literals at the
-    # call sites; the allowlist check fails loudly if that changes.
-    safe_table = identifiers.table(table)
-    safe_column = identifiers.column(column)
-    safe_order = ", ".join(identifiers.column(c.strip()) for c in order.split(","))
-    return store.all(
-        f"SELECT * FROM {safe_table} WHERE {safe_column} = ?"  # noqa: S608
-        f" ORDER BY {safe_order}",
-        (key,),
-    )
 
 
 def _restrictions(store: Store, report_id: int) -> list[dict[str, Any]]:

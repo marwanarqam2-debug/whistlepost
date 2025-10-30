@@ -58,11 +58,11 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .incidents import get_incident, report_incident
 from .line import get_section, get_station, sections_between
+from .lookups import child_rows as _rows
 from .lookups import person_code as _person_code
 from .maintenance import get_defect, report_defect
 from .mutations import check_transition, require_actor
@@ -214,21 +214,6 @@ def get_event(store: Store, ref: str | int) -> dict[str, Any]:
 
 def get_calibration(store: Store, ref: str | int) -> dict[str, Any]:
     return get_record(store, "recorder_calibrations", ref, "recorder calibration")
-
-
-def _rows(
-    store: Store, table: str, fk_column: str, parent_id: int, order: str
-) -> list[dict[str, Any]]:
-    # Table, column and order come only from closed literals at the
-    # call sites; the allowlist check fails loudly if that changes.
-    safe_table = identifiers.table(table)
-    safe_fk = identifiers.column(fk_column)
-    safe_order = ", ".join(identifiers.column(c.strip()) for c in order.split(","))
-    return store.all(
-        f"SELECT * FROM {safe_table} WHERE {safe_fk} = ?"  # noqa: S608
-        f" ORDER BY {safe_order}",
-        (parent_id,),
-    )
 
 
 def _loco_number(store: Store, loco_id: Any) -> str | None:

@@ -63,9 +63,9 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from . import identifiers
 from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
+from .lookups import child_rows
 from .lookups import person_code as _person_code
 from .maintenance import get_defect, report_defect
 from .mutations import check_transition, require_actor
@@ -182,28 +182,16 @@ def get_water_test(store: Store, ref: str | int) -> dict[str, Any]:
     return get_record(store, "washout_water_tests", ref, "water test")
 
 
-def _rows(store: Store, table: str, job_id: int, order: str) -> list[dict[str, Any]]:
-    # Table and order come only from closed literals at the call sites;
-    # the allowlist check fails loudly if that ever stops being true.
-    safe_table = identifiers.table(table)
-    safe_order = ", ".join(identifiers.column(c.strip()) for c in order.split(","))
-    return store.all(
-        f"SELECT * FROM {safe_table} WHERE job_id = ?"  # noqa: S608
-        f" ORDER BY {safe_order}",
-        (job_id,),
-    )
-
-
 def _stage_rows(store: Store, job_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "washout_stages", job_id, "at, id")
+    return child_rows(store, "washout_stages", "job_id", job_id, "at, id")
 
 
 def _finding_rows(store: Store, job_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "washout_findings", job_id, "found_at, id")
+    return child_rows(store, "washout_findings", "job_id", job_id, "found_at, id")
 
 
 def _cost_rows(store: Store, job_id: int) -> list[dict[str, Any]]:
-    return _rows(store, "washout_costs", job_id, "id")
+    return child_rows(store, "washout_costs", "job_id", job_id, "id")
 
 
 def _loco_number(store: Store, loco_id: Any) -> str:
