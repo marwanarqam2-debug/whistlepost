@@ -60,6 +60,7 @@ from . import (
     handlers_filming,
     handlers_fire,
     handlers_firstaid,
+    handlers_fleetcast,
     handlers_footplate,
     handlers_ftr,
     handlers_fuel,
@@ -240,6 +241,7 @@ _REGISTRARS = (
     handlers_wheelsets.register,
     handlers_winterops.register,
     handlers_boardpack.register,
+    handlers_fleetcast.register,
 )
 
 
