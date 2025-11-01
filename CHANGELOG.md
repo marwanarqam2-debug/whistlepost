@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.2 - 2026-12-25
+
+- Quality: block register and fencing list resolve foreign keys in batched queries (constant query count, trace-tested) instead of per-row lookups
+- Quality: the last three private _rows copies (adhesion, recorders, washouts) now use the shared lookups.child_rows
+
 ## 1.10.1 - 2026-12-25
 
 - CI: tag-driven release workflow builds sdist and wheel, smoke-tests the
