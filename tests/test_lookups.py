@@ -11,7 +11,6 @@ from datetime import date
 
 import pytest
 from conftest import ACTOR
-
 from test_block import accept, second_service
 from test_crew import qualified
 from test_fencing import add_runs, setup_people
