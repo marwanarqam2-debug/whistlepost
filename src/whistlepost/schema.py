@@ -11047,6 +11047,51 @@ CREATE INDEX idx_winter_review_actions_review
     ON winter_review_actions(review_id, status, due_on);
 """
 
+
+_MIGRATION_106 = """
+CREATE TABLE fleet_forecasts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    from_date TEXT NOT NULL,
+    weeks INTEGER NOT NULL CHECK (weeks BETWEEN 1 AND 26),
+    required_locomotives INTEGER NOT NULL
+        CHECK (required_locomotives BETWEEN 0 AND 50),
+    required_carriages INTEGER NOT NULL
+        CHECK (required_carriages BETWEEN 0 AND 200),
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'published', 'superseded', 'discarded')),
+    notes TEXT NOT NULL DEFAULT '',
+    published_at TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (required_locomotives > 0 OR required_carriages > 0),
+    CHECK ((status IN ('published', 'superseded'))
+        = (published_at IS NOT NULL))
+);
+CREATE TABLE fleet_forecast_lines (
+    id INTEGER PRIMARY KEY,
+    forecast_id INTEGER NOT NULL REFERENCES fleet_forecasts(id),
+    asset_kind TEXT NOT NULL CHECK (asset_kind IN ('locomotive', 'vehicle')),
+    locomotive_id INTEGER REFERENCES locomotives(id),
+    vehicle_id INTEGER REFERENCES vehicles(id),
+    asset_class TEXT NOT NULL
+        CHECK (asset_class IN ('locomotive', 'carriage', 'brake_van',
+            'wagon', 'van')),
+    week_start TEXT NOT NULL,
+    verdict TEXT NOT NULL
+        CHECK (verdict IN ('available', 'at_risk', 'unavailable')),
+    reasons TEXT NOT NULL DEFAULT '',
+    CHECK ((asset_kind = 'locomotive')
+        = (locomotive_id IS NOT NULL AND vehicle_id IS NULL)),
+    CHECK ((asset_kind = 'vehicle')
+        = (vehicle_id IS NOT NULL AND locomotive_id IS NULL)),
+    CHECK ((asset_kind = 'locomotive') = (asset_class = 'locomotive'))
+);
+CREATE INDEX idx_fleet_forecasts_status
+    ON fleet_forecasts(status, from_date);
+CREATE INDEX idx_fleet_forecast_lines_forecast
+    ON fleet_forecast_lines(forecast_id, week_start, verdict);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11153,6 +11198,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (103, _MIGRATION_103),
     (104, _MIGRATION_104),
     (105, _MIGRATION_105),
+    (106, _MIGRATION_106),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11586,5 +11632,7 @@ TABLES: tuple[str, ...] = (
     "winter_suspensions",
     "winter_reviews",
     "winter_review_actions",
+    "fleet_forecasts",
+    "fleet_forecast_lines",
     "audit_log",
 )
