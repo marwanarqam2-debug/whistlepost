@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 - 2026-12-25
+
+- Fleet forecast: boiler certificates, exam dates, open defects and workshop bookings folded into a per-asset weekly verdict (available/at risk/unavailable) against the timetable requirement, with shortfall weeks counted (schema v106)
+- Forecasts publish as frozen snapshots, superseding the previous forecast for the same horizon, and compare names every asset-week that drifted between two snapshots
+
 ## 1.10.2 - 2026-12-25
 
 - Quality: block register and fencing list resolve foreign keys in batched queries (constant query count, trace-tested) instead of per-row lookups
