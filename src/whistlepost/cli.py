@@ -97,6 +97,7 @@ from . import (
     handlers_readiness,
     handlers_reconciliation,
     handlers_recorders,
+    handlers_recruitment,
     handlers_rescues,
     handlers_retail,
     handlers_safeguarding,
@@ -242,6 +243,7 @@ _REGISTRARS = (
     handlers_winterops.register,
     handlers_boardpack.register,
     handlers_fleetcast.register,
+    handlers_recruitment.register,
 )
 
 
