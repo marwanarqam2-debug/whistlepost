@@ -11092,6 +11092,66 @@ CREATE INDEX idx_fleet_forecast_lines_forecast
     ON fleet_forecast_lines(forecast_id, week_start, verdict);
 """
 
+
+_MIGRATION_107 = """
+CREATE TABLE recruitment_campaigns (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    target_role TEXT NOT NULL,
+    target_count INTEGER NOT NULL CHECK (target_count BETWEEN 1 AND 200),
+    opens_on TEXT NOT NULL,
+    closes_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'open', 'closed', 'cancelled')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (closes_on > opens_on)
+);
+CREATE TABLE recruitment_applicants (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    campaign_id INTEGER NOT NULL REFERENCES recruitment_campaigns(id),
+    name TEXT NOT NULL,
+    contact TEXT NOT NULL,
+    source TEXT NOT NULL
+        CHECK (source IN ('word_of_mouth', 'website', 'open_day',
+            'member', 'social', 'press', 'other')),
+    stage TEXT NOT NULL DEFAULT 'applied'
+        CHECK (stage IN ('applied', 'screened', 'induction', 'trial',
+            'waitlisted', 'accepted', 'rejected', 'withdrawn')),
+    applied_on TEXT NOT NULL,
+    stage_changed_on TEXT NOT NULL,
+    person_id INTEGER REFERENCES people(id),
+    decision_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (stage_changed_on >= applied_on),
+    CHECK ((stage = 'accepted') = (person_id IS NOT NULL)),
+    CHECK (stage NOT IN ('rejected', 'withdrawn')
+        OR decision_reason <> '')
+);
+CREATE TABLE recruitment_events (
+    id INTEGER PRIMARY KEY,
+    applicant_id INTEGER NOT NULL REFERENCES recruitment_applicants(id),
+    from_stage TEXT
+        CHECK (from_stage IN ('applied', 'screened', 'induction',
+            'trial', 'waitlisted', 'accepted', 'rejected', 'withdrawn')),
+    to_stage TEXT NOT NULL
+        CHECK (to_stage IN ('applied', 'screened', 'induction',
+            'trial', 'waitlisted', 'accepted', 'rejected', 'withdrawn')),
+    on_date TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((from_stage IS NULL) = (to_stage = 'applied'))
+);
+CREATE INDEX idx_recruitment_campaigns_status
+    ON recruitment_campaigns(status, opens_on);
+CREATE INDEX idx_recruitment_applicants_campaign
+    ON recruitment_applicants(campaign_id, stage, applied_on);
+CREATE INDEX idx_recruitment_events_applicant
+    ON recruitment_events(applicant_id, on_date, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11199,6 +11259,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (104, _MIGRATION_104),
     (105, _MIGRATION_105),
     (106, _MIGRATION_106),
+    (107, _MIGRATION_107),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11634,5 +11695,8 @@ TABLES: tuple[str, ...] = (
     "winter_review_actions",
     "fleet_forecasts",
     "fleet_forecast_lines",
+    "recruitment_campaigns",
+    "recruitment_applicants",
+    "recruitment_events",
     "audit_log",
 )
