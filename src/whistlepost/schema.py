@@ -11152,6 +11152,46 @@ CREATE INDEX idx_recruitment_events_applicant
     ON recruitment_events(applicant_id, on_date, id);
 """
 
+_MIGRATION_108 = """
+CREATE TABLE retention_awards (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    milestone_years INTEGER NOT NULL
+        CHECK (milestone_years IN (1, 5, 10, 15, 20, 25, 30, 40, 50)),
+    awarded_on TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (person_id, milestone_years)
+);
+CREATE TABLE retention_checkins (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('check_in', 'return_plan', 'mentor', 'exit_interview')),
+    outcome TEXT NOT NULL CHECK (outcome IN
+        ('continuing', 'reduced_hours', 'returning', 'undecided',
+         'leaving', 'left')),
+    on_date TEXT NOT NULL,
+    mentor_id INTEGER REFERENCES people(id),
+    follow_up_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'mentor') = (mentor_id IS NOT NULL)),
+    CHECK (mentor_id IS NULL OR mentor_id <> person_id),
+    CHECK (follow_up_on IS NULL OR follow_up_on >= on_date),
+    CHECK (kind <> 'return_plan' OR follow_up_on IS NOT NULL)
+);
+CREATE INDEX idx_retention_awards_person
+    ON retention_awards(person_id, milestone_years);
+CREATE INDEX idx_retention_checkins_person
+    ON retention_checkins(person_id, on_date);
+CREATE INDEX idx_retention_checkins_follow_up
+    ON retention_checkins(follow_up_on) WHERE follow_up_on IS NOT NULL;
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11260,6 +11300,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (105, _MIGRATION_105),
     (106, _MIGRATION_106),
     (107, _MIGRATION_107),
+    (108, _MIGRATION_108),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11698,5 +11739,7 @@ TABLES: tuple[str, ...] = (
     "recruitment_campaigns",
     "recruitment_applicants",
     "recruitment_events",
+    "retention_awards",
+    "retention_checkins",
     "audit_log",
 )
