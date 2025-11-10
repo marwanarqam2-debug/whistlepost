@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 - 2026-12-25
+
+- Volunteer recruitment: role-targeted campaigns with a screened, inducted and trialled applicant funnel, every stage change evented (schema v107)
+- Acceptance joins the crew book in the same transaction, a filled campaign waitlists instead of over-recruiting, closing with undecided applicants refuses or withdraws them on the record, and the report derives funnel conversion, source yield, median days to acceptance and stale applicants
+
 ## 1.11.0 - 2026-12-25
 
 - Fleet forecast: boiler certificates, exam dates, open defects and workshop bookings folded into a per-asset weekly verdict (available/at risk/unavailable) against the timetable requirement, with shortfall weeks counted (schema v106)
