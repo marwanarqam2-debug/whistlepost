@@ -100,6 +100,7 @@ from . import (
     handlers_recruitment,
     handlers_rescues,
     handlers_retail,
+    handlers_retention,
     handlers_safeguarding,
     handlers_seats,
     handlers_shifts,
@@ -244,6 +245,7 @@ _REGISTRARS = (
     handlers_boardpack.register,
     handlers_fleetcast.register,
     handlers_recruitment.register,
+    handlers_retention.register,
 )
 
 
