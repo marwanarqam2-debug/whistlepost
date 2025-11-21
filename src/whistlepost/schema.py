@@ -11192,6 +11192,43 @@ CREATE INDEX idx_retention_checkins_follow_up
 """
 
 
+_MIGRATION_109 = """
+CREATE TABLE lifecycle_funds (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    target_cents INTEGER NOT NULL CHECK (target_cents > 0),
+    cycle_start_on TEXT NOT NULL,
+    interval_months INTEGER NOT NULL
+        CHECK (interval_months BETWEEN 6 AND 240),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'closed')),
+    closed_on TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
+    CHECK (status <> 'closed' OR close_reason <> '')
+);
+CREATE UNIQUE INDEX idx_lifecycle_fund_active
+    ON lifecycle_funds(locomotive_id) WHERE status = 'active';
+CREATE TABLE lifecycle_movements (
+    id INTEGER PRIMARY KEY,
+    fund_id INTEGER NOT NULL REFERENCES lifecycle_funds(id),
+    kind TEXT NOT NULL CHECK (kind IN ('contribution', 'release')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    on_date TEXT NOT NULL,
+    project_id INTEGER REFERENCES overhaul_projects(id),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((kind = 'release') = (project_id IS NOT NULL))
+);
+CREATE INDEX idx_lifecycle_movements_fund
+    ON lifecycle_movements(fund_id, on_date, id);
+CREATE INDEX idx_lifecycle_movements_project
+    ON lifecycle_movements(project_id) WHERE project_id IS NOT NULL;
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11301,6 +11338,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (106, _MIGRATION_106),
     (107, _MIGRATION_107),
     (108, _MIGRATION_108),
+    (109, _MIGRATION_109),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11741,5 +11779,7 @@ TABLES: tuple[str, ...] = (
     "recruitment_events",
     "retention_awards",
     "retention_checkins",
+    "lifecycle_funds",
+    "lifecycle_movements",
     "audit_log",
 )
