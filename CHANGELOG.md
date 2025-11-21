@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 - 2026-12-25
+
+- Volunteer retention: activity derived from completed duty shifts and rostered train turns into per-person standing (active/quiet/never active), an at-risk chase list that spares anyone with a turn booked, and cohort retention by joining year (schema v108)
+- Long-service awards present once per milestone after its anniversary, and check-ins record return plans, mentor pairings and exit interviews with follow-up dates that surface when overdue
+
 ## 1.12.0 - 2026-12-25
 
 - Volunteer recruitment: role-targeted campaigns with a screened, inducted and trialled applicant funnel, every stage change evented (schema v107)
