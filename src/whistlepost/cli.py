@@ -76,6 +76,7 @@ from . import (
     handlers_keys,
     handlers_lamps,
     handlers_legacies,
+    handlers_lifecycle,
     handlers_lifting,
     handlers_line,
     handlers_lost,
@@ -246,6 +247,7 @@ _REGISTRARS = (
     handlers_fleetcast.register,
     handlers_recruitment.register,
     handlers_retention.register,
+    handlers_lifecycle.register,
 )
 
 
