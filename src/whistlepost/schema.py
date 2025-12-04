@@ -11229,6 +11229,45 @@ CREATE INDEX idx_lifecycle_movements_project
 """
 
 
+_MIGRATION_110 = """
+CREATE TABLE fare_reviews (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    baseline_from TEXT NOT NULL,
+    baseline_to TEXT NOT NULL,
+    elasticity_x100 INTEGER NOT NULL
+        CHECK (elasticity_x100 BETWEEN -300 AND 0),
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'approved', 'applied', 'rejected')),
+    applied_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (baseline_to >= baseline_from),
+    CHECK ((status = 'applied') = (applied_on IS NOT NULL))
+);
+CREATE TABLE fare_review_lines (
+    id INTEGER PRIMARY KEY,
+    review_id INTEGER NOT NULL REFERENCES fare_reviews(id),
+    fare_id INTEGER NOT NULL REFERENCES fares(id),
+    current_cents INTEGER NOT NULL CHECK (current_cents >= 0),
+    proposed_cents INTEGER NOT NULL CHECK (proposed_cents >= 0),
+    baseline_bookings INTEGER NOT NULL DEFAULT 0
+        CHECK (baseline_bookings >= 0),
+    baseline_passengers INTEGER NOT NULL DEFAULT 0
+        CHECK (baseline_passengers >= 0),
+    baseline_revenue_cents INTEGER NOT NULL DEFAULT 0
+        CHECK (baseline_revenue_cents >= 0),
+    UNIQUE (review_id, fare_id),
+    CHECK (proposed_cents <> current_cents)
+);
+CREATE INDEX idx_fare_reviews_status
+    ON fare_reviews(status, baseline_from);
+CREATE INDEX idx_fare_review_lines_review
+    ON fare_review_lines(review_id, id);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11339,6 +11378,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (107, _MIGRATION_107),
     (108, _MIGRATION_108),
     (109, _MIGRATION_109),
+    (110, _MIGRATION_110),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11781,5 +11821,7 @@ TABLES: tuple[str, ...] = (
     "retention_checkins",
     "lifecycle_funds",
     "lifecycle_movements",
+    "fare_reviews",
+    "fare_review_lines",
     "audit_log",
 )
