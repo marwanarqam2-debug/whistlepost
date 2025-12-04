@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0 - 2026-12-25
+
+- Locomotive lifecycle cost: fuel issues, completed workshop jobs, overhaul spend, steamings and completed services folded per locomotive into period cost, cost per kilometre and cost per steaming, with a fleet league table (schema v109)
+- Overhaul sinking funds: one active fund per locomotive with straight-line pace against its cycle, releases paid only against real overhaul-project spend on the same engine, and closing only at a zero balance
+
 ## 1.13.0 - 2026-12-25
 
 - Volunteer retention: activity derived from completed duty shifts and rostered train turns into per-person standing (active/quiet/never active), an at-risk chase list that spares anyone with a turn booked, and cohort retention by joining year (schema v108)
