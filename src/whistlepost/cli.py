@@ -54,6 +54,7 @@ from . import (
     handlers_energy,
     handlers_events,
     handlers_expenses,
+    handlers_farereview,
     handlers_feedback,
     handlers_feeders,
     handlers_fencing,
@@ -248,6 +249,7 @@ _REGISTRARS = (
     handlers_recruitment.register,
     handlers_retention.register,
     handlers_lifecycle.register,
+    handlers_farereview.register,
 )
 
 
