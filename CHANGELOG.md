@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.0 - 2026-12-25
+
+- Fare reviews: a baseline window frozen from paid and checked-in bookings, proposals projected with a stated demand elasticity and a sensitivity table, and a 50% single-review guardrail per fare (schema v110)
+- Only an approved review applies, applying refuses a stale snapshot (fare repriced or retired since drafting), and sold tickets keep their snapshot prices
+
 ## 1.14.0 - 2026-12-25
 
 - Locomotive lifecycle cost: fuel issues, completed workshop jobs, overhaul spend, steamings and completed services folded per locomotive into period cost, cost per kilometre and cost per steaming, with a fleet league table (schema v109)
