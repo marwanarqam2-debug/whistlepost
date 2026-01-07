@@ -768,3 +768,8 @@ An overhaul fund (`lifecycle fund add LOCO --target AMOUNT --from DATE --months 
 
 A fare review (`farereview create TITLE --from DATE --to DATE --propose CODE=AMOUNT [--propose ...] --elasticity -0.40`) freezes a baseline window from the booking book -- paid and checked-in passengers, bookings and gross per fare -- and prices each proposal against it with a stated demand elasticity, projecting passengers and revenue per line plus a sensitivity table at other elasticities. No fare may move more than half in one review, and a proposal must actually change the price.
 A draft is approved or rejected; only an approved review applies (`farereview apply FRV`), and applying refuses if any fare was repriced or retired since the snapshot, so a stale review is remade rather than forced. Applying writes through the ordinary fare-price path, so sold tickets keep their snapshot prices.
+
+## Departure boards and journeys
+
+`departures board STATION --on DATE` derives the public board from the service book: every train calling at the station, intermediate times interpolated by distance between the booked endpoints, cancelled trains kept on the board and marked. `departures next STATION --after HH:MM` lists the next catchable trains, and `departures day` prints the whole day's calling patterns.
+`departures journey FROM TO --on DATE [--after HH:MM] [--min-connection N]` offers direct and one-change options earliest-arrival first, honouring the minimum connection time at the change station. Nothing here writes; if the board is wrong, the service book is wrong.
