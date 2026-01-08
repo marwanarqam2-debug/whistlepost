@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.0 - 2026-12-25
+
+- Departure boards and journey planning derived from the service book: station boards with distance-interpolated intermediate calls, cancelled trains kept on the board, next catchable trains, and the whole day's calling patterns
+- Journey options direct or with one change, earliest arrival first, honouring a minimum connection time at the change station
+
 ## 1.15.0 - 2026-12-25
 
 - Fare reviews: a baseline window frozen from paid and checked-in bookings, proposals projected with a stated demand elasticity and a sensitivity table, and a 50% single-review guardrail per fare (schema v110)
