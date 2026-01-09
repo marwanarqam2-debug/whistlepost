@@ -104,6 +104,7 @@ from . import (
     handlers_rescues,
     handlers_retail,
     handlers_retention,
+    handlers_risks,
     handlers_safeguarding,
     handlers_seats,
     handlers_shifts,
@@ -252,6 +253,7 @@ _REGISTRARS = (
     handlers_lifecycle.register,
     handlers_farereview.register,
     handlers_departures.register,
+    handlers_risks.register,
 )
 
 
