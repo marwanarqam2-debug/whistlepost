@@ -773,3 +773,8 @@ A draft is approved or rejected; only an approved review applies (`farereview ap
 
 `departures board STATION --on DATE` derives the public board from the service book: every train calling at the station, intermediate times interpolated by distance between the booked endpoints, cancelled trains kept on the board and marked. `departures next STATION --after HH:MM` lists the next catchable trains, and `departures day` prints the whole day's calling patterns.
 `departures journey FROM TO --on DATE [--after HH:MM] [--min-connection N]` offers direct and one-change options earliest-arrival first, honouring the minimum connection time at the change station. Nothing here writes; if the board is wrong, the service book is wrong.
+
+## Risk register
+
+A hazard (`risks add TITLE --category KIND --likelihood N --severity N --owner CODE --review-due DATE [--station CODE|--section CODE]`) is scored on the five-by-five matrix and banded low, medium, high or extreme; categories match the incident book's kinds so the two read against each other. Controls (`risks control RSK --kind elimination|engineering|administrative|ppe`) record what stands between the hazard and harm, and a review (`risks review RSK --reviewer CODE --likelihood N --severity N --decision continue|escalate|accept|close`) re-scores the residual risk and moves the review date on.
+A hazard whose residual band is high or extreme cannot close; it must be mitigated further or formally accepted with a reason. `risks report` ranks live hazards by residual score, lists overdue reviews, and sets incident counts per category over the last year beside the hazards, flagging categories with incidents but no live hazard.
