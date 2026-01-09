@@ -11268,6 +11268,60 @@ CREATE INDEX idx_fare_review_lines_review
 """
 
 
+_MIGRATION_111 = """
+CREATE TABLE risk_hazards (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN
+        ('derailment', 'collision', 'spad', 'near_miss',
+         'level_crossing', 'trespass', 'passenger_injury',
+         'staff_injury', 'fire', 'infrastructure_failure', 'other')),
+    station_id INTEGER REFERENCES stations(id),
+    section_id INTEGER REFERENCES sections(id),
+    owner_id INTEGER NOT NULL REFERENCES people(id),
+    likelihood INTEGER NOT NULL CHECK (likelihood BETWEEN 1 AND 5),
+    severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'mitigating', 'accepted', 'closed')),
+    review_due_on TEXT NOT NULL,
+    accepted_reason TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (station_id IS NULL OR section_id IS NULL),
+    CHECK (status <> 'accepted' OR accepted_reason <> '')
+);
+CREATE TABLE risk_controls (
+    id INTEGER PRIMARY KEY,
+    hazard_id INTEGER NOT NULL REFERENCES risk_hazards(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('elimination', 'engineering', 'administrative', 'ppe')),
+    description TEXT NOT NULL,
+    added_on TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE risk_reviews (
+    id INTEGER PRIMARY KEY,
+    hazard_id INTEGER NOT NULL REFERENCES risk_hazards(id),
+    reviewer_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    residual_likelihood INTEGER NOT NULL
+        CHECK (residual_likelihood BETWEEN 1 AND 5),
+    residual_severity INTEGER NOT NULL
+        CHECK (residual_severity BETWEEN 1 AND 5),
+    decision TEXT NOT NULL
+        CHECK (decision IN ('continue', 'escalate', 'accept', 'close')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_risk_hazards_status
+    ON risk_hazards(status, review_due_on);
+CREATE INDEX idx_risk_controls_hazard ON risk_controls(hazard_id, id);
+CREATE INDEX idx_risk_reviews_hazard
+    ON risk_reviews(hazard_id, on_date, id);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11379,6 +11433,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (108, _MIGRATION_108),
     (109, _MIGRATION_109),
     (110, _MIGRATION_110),
+    (111, _MIGRATION_111),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11823,5 +11878,8 @@ TABLES: tuple[str, ...] = (
     "lifecycle_movements",
     "fare_reviews",
     "fare_review_lines",
+    "risk_hazards",
+    "risk_controls",
+    "risk_reviews",
     "audit_log",
 )
