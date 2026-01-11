@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0 - 2026-12-25
+
+- Risk register: hazards scored five-by-five with incident-book categories, controls by kind, and reviews that re-score residual risk and move the review date on (schema v111)
+- A high or extreme residual risk cannot close -- mitigate or accept by name -- and the report flags overdue reviews and incident categories with no live hazard
+
 ## 1.16.0 - 2026-12-25
 
 - Departure boards and journey planning derived from the service book: station boards with distance-interpolated intermediate calls, cancelled trains kept on the board, next catchable trains, and the whole day's calling patterns
