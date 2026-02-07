@@ -113,6 +113,7 @@ from . import (
     handlers_steamings,
     handlers_stock,
     handlers_structures,
+    handlers_succession,
     handlers_telegraph,
     handlers_tenancies,
     handlers_tickets,
@@ -254,6 +255,7 @@ _REGISTRARS = (
     handlers_farereview.register,
     handlers_departures.register,
     handlers_risks.register,
+    handlers_succession.register,
 )
 
 
