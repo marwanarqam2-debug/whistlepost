@@ -11322,6 +11322,35 @@ CREATE INDEX idx_risk_reviews_hazard
 """
 
 
+_MIGRATION_112 = """
+CREATE TABLE succession_plans (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL CHECK (role IN
+        ('driver', 'fireman', 'guard', 'signalman', 'shunter',
+         'ticket_inspector', 'station_master', 'fitter',
+         'structures_examiner', 'signalling_technician',
+         'drone_pilot')),
+    candidate_id INTEGER NOT NULL REFERENCES people(id),
+    mentor_id INTEGER NOT NULL REFERENCES people(id),
+    target_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'in_training', 'ready',
+                          'abandoned')),
+    notes TEXT NOT NULL DEFAULT '',
+    closed_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK (candidate_id <> mentor_id),
+    CHECK ((status IN ('ready', 'abandoned')) = (closed_on IS NOT NULL))
+);
+CREATE UNIQUE INDEX idx_succession_live_plan
+    ON succession_plans(candidate_id, role)
+    WHERE status IN ('planned', 'in_training');
+CREATE INDEX idx_succession_plans_role
+    ON succession_plans(role, status, target_on);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11434,6 +11463,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (109, _MIGRATION_109),
     (110, _MIGRATION_110),
     (111, _MIGRATION_111),
+    (112, _MIGRATION_112),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11881,5 +11911,6 @@ TABLES: tuple[str, ...] = (
     "risk_hazards",
     "risk_controls",
     "risk_reviews",
+    "succession_plans",
     "audit_log",
 )
