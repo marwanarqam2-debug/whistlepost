@@ -778,3 +778,8 @@ A draft is approved or rejected; only an approved review applies (`farereview ap
 
 A hazard (`risks add TITLE --category KIND --likelihood N --severity N --owner CODE --review-due DATE [--station CODE|--section CODE]`) is scored on the five-by-five matrix and banded low, medium, high or extreme; categories match the incident book's kinds so the two read against each other. Controls (`risks control RSK --kind elimination|engineering|administrative|ppe`) record what stands between the hazard and harm, and a review (`risks review RSK --reviewer CODE --likelihood N --severity N --decision continue|escalate|accept|close`) re-scores the residual risk and moves the review date on.
 A hazard whose residual band is high or extreme cannot close; it must be mitigated further or formally accepted with a reason. `risks report` ranks live hazards by residual score, lists overdue reviews, and sets incident counts per category over the last year beside the hazards, flagging categories with incidents but no live hazard.
+
+## Competency succession
+
+Depth is derived from the crew book: `succession depth` counts, per role, the active holders whose competency is in date, those expiring soon, and a verdict against a minimum depth -- critical at one holder or none, thin below the minimum, healthy at it. A person who is the sole holder of several roles is named as a key person.
+A plan (`succession plan add --role ROLE --candidate CODE --mentor CODE --target DATE`) names a candidate who does not hold the role yet and a mentor who does; it moves planned, in training, then ready only once the candidate's competency is on the book and in date. `succession report` flags roles below minimum depth with no live plan, and plans past their target date.
