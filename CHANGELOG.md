@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.0 - 2026-12-25
+
+- Competency succession: per-role depth derived from in-date active holders with critical/thin/healthy verdicts, sole holders and key people named (schema v112)
+- Succession plans pair a candidate with a mentor who holds the role, and ready is granted only once the candidate's competency is on the book; uncovered thin roles and overdue plans are flagged
+
 ## 1.17.0 - 2026-12-25
 
 - Risk register: hazards scored five-by-five with incident-book categories, controls by kind, and reviews that re-score residual risk and move the review date on (schema v111)
