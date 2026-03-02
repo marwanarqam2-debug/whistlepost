@@ -81,6 +81,7 @@ from . import (
     handlers_lifecycle,
     handlers_lifting,
     handlers_line,
+    handlers_loadfactor,
     handlers_lost,
     handlers_maintenance,
     handlers_medicals,
@@ -256,6 +257,7 @@ _REGISTRARS = (
     handlers_departures.register,
     handlers_risks.register,
     handlers_succession.register,
+    handlers_loadfactor.register,
 )
 
 
