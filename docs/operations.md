@@ -783,3 +783,7 @@ A hazard whose residual band is high or extreme cannot close; it must be mitigat
 
 Depth is derived from the crew book: `succession depth` counts, per role, the active holders whose competency is in date, those expiring soon, and a verdict against a minimum depth -- critical at one holder or none, thin below the minimum, healthy at it. A person who is the sole holder of several roles is named as a key person.
 A plan (`succession plan add --role ROLE --candidate CODE --mentor CODE --target DATE`) names a candidate who does not hold the role yet and a mentor who does; it moves planned, in training, then ready only once the candidate's competency is on the book and in date. `succession report` flags roles below minimum depth with no live plan, and plans past their target date.
+
+## Load factor
+
+`loadfactor report --from DATE --to DATE` folds formation capacity, bookings and station distances per service: seats offered, passengers carried (paid and checked in), load percentage, seat-kilometres offered and filled, and revenue per seat-kilometre. Cuts by service kind, weekday, departure band and locomotive ride alongside, with sell-outs (at or over `--sellout` percent) and near-empty services (at or under `--empty` percent) named. `loadfactor fullest` ranks the fullest services in a period for formation planning.
