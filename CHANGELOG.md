@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.19.0 - 2026-12-25
+
+- Load factor: formation capacity, bookings and station distances folded per service into load percentage, seat-kilometres offered and filled, and revenue per seat-kilometre
+- Cuts by kind, weekday, departure band and locomotive, with sell-outs and near-empty services named and a fullest-services ranking
+
 ## 1.18.0 - 2026-12-25
 
 - Competency succession: per-role depth derived from in-date active holders with critical/thin/healthy verdicts, sole holders and key people named (schema v112)
