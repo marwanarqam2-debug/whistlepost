@@ -11351,6 +11351,58 @@ CREATE INDEX idx_succession_plans_role
 """
 
 
+_MIGRATION_113 = """
+CREATE TABLE adoption_groups (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    lead_id INTEGER NOT NULL REFERENCES people(id),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'paused', 'ended')),
+    started_on TEXT NOT NULL,
+    ended_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'ended') = (ended_on IS NOT NULL))
+);
+CREATE UNIQUE INDEX idx_adoption_one_group_per_station
+    ON adoption_groups(station_id) WHERE status IN ('active', 'paused');
+CREATE TABLE adoption_tasks (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    group_id INTEGER NOT NULL REFERENCES adoption_groups(id),
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('gardening', 'cleaning', 'painting', 'posters', 'litter',
+         'planters', 'inspection', 'other')),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'done', 'cancelled')),
+    completed_on TEXT,
+    volunteers INTEGER NOT NULL DEFAULT 0 CHECK (volunteers >= 0),
+    volunteer_minutes INTEGER NOT NULL DEFAULT 0
+        CHECK (volunteer_minutes >= 0),
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'done') = (completed_on IS NOT NULL)),
+    CHECK (status <> 'done' OR (volunteers > 0
+        AND volunteer_minutes > 0))
+);
+CREATE TABLE adoption_inspections (
+    id INTEGER PRIMARY KEY,
+    group_id INTEGER NOT NULL REFERENCES adoption_groups(id),
+    inspector_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    score INTEGER NOT NULL CHECK (score BETWEEN 1 AND 5),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_adoption_tasks_group
+    ON adoption_tasks(group_id, status, due_on);
+CREATE INDEX idx_adoption_inspections_group
+    ON adoption_inspections(group_id, on_date, id);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11464,6 +11516,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (110, _MIGRATION_110),
     (111, _MIGRATION_111),
     (112, _MIGRATION_112),
+    (113, _MIGRATION_113),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11912,5 +11965,8 @@ TABLES: tuple[str, ...] = (
     "risk_controls",
     "risk_reviews",
     "succession_plans",
+    "adoption_groups",
+    "adoption_tasks",
+    "adoption_inspections",
     "audit_log",
 )
