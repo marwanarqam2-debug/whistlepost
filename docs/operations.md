@@ -787,3 +787,8 @@ A plan (`succession plan add --role ROLE --candidate CODE --mentor CODE --target
 ## Load factor
 
 `loadfactor report --from DATE --to DATE` folds formation capacity, bookings and station distances per service: seats offered, passengers carried (paid and checked in), load percentage, seat-kilometres offered and filled, and revenue per seat-kilometre. Cuts by service kind, weekday, departure band and locomotive ride alongside, with sell-outs (at or over `--sellout` percent) and near-empty services (at or under `--empty` percent) named. `loadfactor fullest` ranks the fullest services in a period for formation planning.
+
+## Station adoption
+
+A community group adopts a station (`adoption group add NAME --station CODE --lead CODE`): one live group per station, led by an active volunteer. Tasks (`adoption task add ADOPT TITLE --kind gardening|cleaning|painting|posters|litter|planters|inspection|other --due DATE`) commit the group to work; completing one records the volunteers and minutes actually given. Inspections (`adoption inspect ADOPT --inspector CODE --score N`) are independent -- the group lead cannot inspect their own station.
+A group ends only with no planned tasks outstanding. `adoption report` lists unadopted stations, overdue tasks, total volunteer minutes, and groups whose latest inspection is stale or missing.
