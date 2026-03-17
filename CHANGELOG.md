@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.0 - 2026-12-25
+
+- Station adoption: one live community group per station with a named lead, committed tasks that record volunteers and minutes on completion, and independent inspections the lead cannot self-award (schema v113)
+- The report lists unadopted stations, overdue tasks, volunteer minutes and stale or missing inspections; a group ends only with no planned tasks outstanding
+
 ## 1.19.0 - 2026-12-25
 
 - Load factor: formation capacity, bookings and station distances folded per service into load percentage, seat-kilometres offered and filled, and revenue per seat-kilometre
