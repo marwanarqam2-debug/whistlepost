@@ -62,3 +62,29 @@ def rows_by_id(store: Store, table: str, ids: list[int]) -> dict[int, dict[str, 
         tuple(wanted),
     )
     return {int(row["id"]): row for row in rows}
+
+
+def bucket_sums(
+    store: Store,
+    table: str,
+    buckets: tuple[str, ...],
+    where: str,
+    params: tuple[Any, ...],
+) -> dict[str, int]:
+    """Ledger balances: one ``<bucket>_delta`` sum per bucket.
+
+    ``table`` and the bucket names pass the identifier allowlist;
+    ``where`` is a closed literal from the call site and its values
+    always travel as bound parameters.
+    """
+    safe_table = identifiers.table(table)
+    columns = ", ".join(
+        f"COALESCE(SUM({identifiers.column(bucket + '_delta')}), 0)"
+        f" AS {identifiers.column(bucket)}"
+        for bucket in buckets
+    )
+    row = store.one(
+        f"SELECT {columns} FROM {safe_table} WHERE {where}",  # noqa: S608
+        params,
+    )
+    return {bucket: int(row[bucket]) if row else 0 for bucket in buckets}
