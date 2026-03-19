@@ -87,6 +87,45 @@ def require_competency(
         )
 
 
+def require_active_person(
+    person: dict[str, Any], what: str, *, staff: str = "staff"
+) -> None:
+    """The person is active, or ``what`` is refused by name."""
+    if person["status"] != "active":
+        raise ConflictError(
+            f"{person['code']} is {person['status']}; {what} is done"
+            f" by active {staff}"
+        )
+
+
+def require_any_competency(
+    store: Store,
+    person: dict[str, Any],
+    roles: tuple[str, ...],
+    on: date,
+    *,
+    work: str,
+    refusal: str,
+) -> str:
+    """The first of ``roles`` the person holds in date, or refusal.
+
+    ``require_competency`` answers for one role; some work accepts
+    several, so each is tried and the refusal names them all rather
+    than whichever happened to be tried last.
+    """
+    require_active_person(person, work)
+    for role in roles:
+        try:
+            require_competency(store, person, role, on)
+        except ConflictError:
+            continue
+        return role
+    raise ConflictError(
+        f"{person['code']} holds no live {'/'.join(roles)} competency"
+        f" on {on.isoformat()}; {refusal}"
+    )
+
+
 def _person_view(store: Store, row: dict[str, Any], on: date) -> dict[str, Any]:
     competencies = store.all(
         "SELECT role, assessed_on, expires_on FROM competencies"
