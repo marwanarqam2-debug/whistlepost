@@ -48,9 +48,15 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
-from .crew import get_person, require_competency
+from .crew import (
+    get_person,
+    require_active_person,
+    require_any_competency,
+    require_competency,
+)
 from .errors import (
     ConflictError,
     FitnessError,
@@ -73,6 +79,12 @@ from .values import (
 from .values import now_minute as _now
 from .values import parse_moment as _moment
 from .weather import get_observation
+
+_require_any_competency = partial(
+    require_any_competency,
+    work="winter work",
+    refusal="winter work goes only to competent hands",
+)
 
 Ref = str | int
 
@@ -276,30 +288,6 @@ def _section_code(store: Store, section_id: Any) -> str | None:
     return str(get_section(store, int(section_id))["code"])
 
 
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done" " by active staff"
-        )
-
-
-def _require_any_competency(
-    store: Store, person: dict[str, Any], roles: tuple[str, ...], on: date
-) -> str:
-    """The first of ``roles`` the person holds in date, or refusal."""
-    _require_active(person, "winter work")
-    for role in roles:
-        try:
-            require_competency(store, person, role, on)
-        except ConflictError:
-            continue
-        return role
-    raise ConflictError(
-        f"{person['code']} holds no live {'/'.join(roles)} competency"
-        f" on {on.isoformat()}; winter work goes only to competent hands"
-    )
-
-
 def _cost(value: int, what: str = "cost") -> int:
     return require_int_range(value, what=what, low=0, high=100_000_000)
 
@@ -312,17 +300,6 @@ def _temp(value: int, what: str = "temperature") -> int:
     return require_int_range(
         value, what=f"{what} (tenths of a degree)", low=-300, high=500
     )
-
-
-def _audit(
-    store: Store,
-    actor: str,
-    action: str,
-    entity: str,
-    entity_id: int | None,
-    details: dict[str, Any],
-) -> None:
-    store.audit(actor, action, entity, entity_id, details)
 
 
 def _insert(store: Store, sql: str, params: tuple[Any, ...], conflict: str) -> int:
@@ -1265,8 +1242,7 @@ def add_plan(
             ),
             f"winter plan code already exists: {code}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plan_add",
             "winter_plan",
@@ -1303,7 +1279,7 @@ def add_plan_item(
                 " is settled before the season, not during it"
             )
         owner = get_person(store, owner_ref)
-        _require_active(owner, "checklist ownership")
+        require_active_person(owner, "checklist ownership")
         if due_on > parse_stored_date(plan["ends_on"]):
             raise ValidationError("checklist item falls due after the season")
         station_id = get_station(store, station_ref)["id"] if station_ref else None
@@ -1336,8 +1312,7 @@ def add_plan_item(
                 " ready_by_id = NULL WHERE id = ?",
                 (plan["id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plan_item_add",
             "winter_plan_item",
@@ -1379,7 +1354,7 @@ def set_plan_item(
                 " item is not rewritten as failed"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "checklist work")
+        require_active_person(by, "checklist work")
         store.execute(
             "UPDATE winter_plan_items SET status = ?, completed_at = ?,"
             " completed_by_id = ?, evidence = ?, cost_cents = ?"
@@ -1393,8 +1368,7 @@ def set_plan_item(
                 item["id"],
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plan_item_set",
             "winter_plan_item",
@@ -1479,8 +1453,7 @@ def set_plan_status(
                 " close_reason = ? WHERE id = ?",
                 (status, format_moment(at), reason, plan["id"]),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plan_status",
             "winter_plan",
@@ -1574,8 +1547,7 @@ def add_plough(
             ),
             f"snowplough code already exists: {code}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plough_add",
             "winter_plough",
@@ -1662,8 +1634,7 @@ def record_plough_exam(
                 "UPDATE winter_ploughs SET status = 'defective' WHERE id = ?",
                 (plough["id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plough_exam",
             "winter_plough_exam",
@@ -1691,7 +1662,7 @@ def set_plough_status(
         plough = get_plough(store, ref)
         check_transition("snowplough", str(plough["status"]), status, PLOUGH_STATUSES)
         by = get_person(store, by_ref)
-        _require_active(by, "plough work")
+        require_active_person(by, "plough work")
         if status == "serviceable":
             if parse_stored_date(plough["exam_due_on"]) < at.date():
                 raise ConflictError(
@@ -1724,8 +1695,7 @@ def set_plough_status(
             "UPDATE winter_ploughs SET status = ? WHERE id = ?",
             (status, plough["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.plough_status",
             "winter_plough",
@@ -1799,8 +1769,7 @@ def add_heater(
             ),
             f"points heater code already exists: {code}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.heater_add",
             "winter_heater",
@@ -1912,8 +1881,7 @@ def record_heater_test(
                 f"heater {heater['code']} has an open fault; repair it"
                 " before a passing test can return it to working"
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.heater_test",
             "winter_heater_test",
@@ -1946,7 +1914,7 @@ def report_heater_fault(
         if heater["status"] == "decommissioned":
             raise ConflictError(f"heater {heater['code']} is decommissioned")
         reporter = get_person(store, reported_by_ref)
-        _require_active(reporter, "fault reporting")
+        require_active_person(reporter, "fault reporting")
         existing = store.one(
             "SELECT code FROM winter_heater_faults WHERE heater_id = ?"
             " AND status IN ('open', 'manual_clearing') ORDER BY id",
@@ -1965,8 +1933,7 @@ def report_heater_fault(
             severity=severity,
             at=at,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.heater_fault",
             "winter_heater_fault",
@@ -1999,15 +1966,14 @@ def manual_clear_heater(
         if at < _moment(fault["reported_at"]):
             raise ValidationError("manual clearing precedes the fault report")
         by = get_person(store, by_ref)
-        _require_active(by, "manual clearing")
+        require_active_person(by, "manual clearing")
         store.execute(
             "UPDATE winter_heater_faults SET status = 'manual_clearing',"
             " manual_clearings = manual_clearings + 1,"
             " manual_cleared_at = ?, manual_cleared_by_id = ? WHERE id = ?",
             (format_moment(at), by["id"], fault["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.heater_manual_clear",
             "winter_heater_fault",
@@ -2061,8 +2027,7 @@ def repair_heater_fault(
                 "UPDATE winter_heaters SET status = 'working' WHERE id = ?",
                 (fault["heater_id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.heater_repair",
             "winter_heater_fault",
@@ -2142,8 +2107,7 @@ def add_water_point(
             ),
             f"water point code already exists: {code}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.water_point_add",
             "winter_water_point",
@@ -2187,7 +2151,7 @@ def report_freeze(
         if point["status"] == "isolated":
             raise ConflictError(f"water point {point['code']} is isolated")
         reporter = get_person(store, reported_by_ref)
-        _require_active(reporter, "freeze reporting")
+        require_active_person(reporter, "freeze reporting")
         code = next_code(store, "winter_freeze_events", "WFRZ")
         freeze_id = store.execute(
             "INSERT INTO winter_freeze_events (code, water_point_id,"
@@ -2210,8 +2174,7 @@ def report_freeze(
             " last_checked_at = ? WHERE id = ?",
             (format_moment(at), point["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.freeze_report",
             "winter_freeze_event",
@@ -2254,7 +2217,7 @@ def update_freeze(
         if at < _moment(freeze["reported_at"]):
             raise ValidationError("freeze work precedes the freeze report")
         by = get_person(store, by_ref)
-        _require_active(by, "thawing work")
+        require_active_person(by, "thawing work")
         if status == "restored" and freeze["burst"] and thaw_method != "lagging_repair":
             raise ConflictError(
                 "a burst pipe is restored by repair, not by thawing alone"
@@ -2300,8 +2263,7 @@ def update_freeze(
                 " last_checked_at = ? WHERE id = ?",
                 (format_moment(at), freeze["water_point_id"]),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.freeze_update",
             "winter_freeze_event",
@@ -2386,8 +2348,7 @@ def add_deicer_store(
             ),
             f"de-icer store code already exists: {code}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.deicer_store_add",
             "winter_deicer_store",
@@ -2435,8 +2396,7 @@ def set_deicer_store_status(
                 " closed_at = NULL, close_reason = '' WHERE id = ?",
                 (row["id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.deicer_store_status",
             "winter_deicer_store",
@@ -2475,7 +2435,7 @@ def _deicer_move(
         row = get_deicer_store(store, ref)
         _require_deicer_open(row)
         by = get_person(store, by_ref)
-        _require_active(by, "de-icer handling")
+        require_active_person(by, "de-icer handling")
         if kind in ("receipt", "return"):
             _check_capacity(store, row, quantity)
         else:
@@ -2494,8 +2454,7 @@ def _deicer_move(
             unit_cost_cents=unit_cost_cents,
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             f"winter.deicer_{kind}",
             "winter_deicer_movement",
@@ -2569,7 +2528,7 @@ def transfer_deicer(
                 " materials do not transfer into one another"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "de-icer handling")
+        require_active_person(by, "de-icer handling")
         _check_stock(store, source, quantity)
         _check_capacity(store, dest, quantity)
         out_id = _record_movement(
@@ -2592,8 +2551,7 @@ def transfer_deicer(
             other_store_id=int(source["id"]),
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.deicer_transfer",
             "winter_deicer_movement",
@@ -2630,7 +2588,7 @@ def stocktake_deicer(
                 f" capacity {row['capacity']}{row['unit']}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "stocktaking")
+        require_active_person(by, "stocktaking")
         expected = deicer_balance(store, int(row["id"]))
         discrepancy = counted - expected
         movement_code = None
@@ -2648,8 +2606,7 @@ def stocktake_deicer(
             movement_code = get_record(
                 store, "winter_deicer_movements", movement_id, "movement"
             )["code"]
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.deicer_stocktake",
             "winter_deicer_store",
@@ -2762,8 +2719,7 @@ def record_forecast(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.forecast_record",
             "winter_forecast",
@@ -2803,8 +2759,7 @@ def supersede_forecast(
             " superseded_by_id = ? WHERE id = ?",
             (new["id"], old["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.forecast_supersede",
             "winter_forecast",
@@ -2900,8 +2855,7 @@ def add_standby(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.standby_add",
             "winter_standby",
@@ -2949,8 +2903,7 @@ def add_standby_crew(
             (standby["id"], person["id"], role, now_iso()),
             f"{person['code']} is already rostered on {standby['code']}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.standby_crew_add",
             "winter_standby",
@@ -3024,8 +2977,7 @@ def set_standby_crew(
                 "UPDATE winter_standby SET status = 'rostered' WHERE id = ?",
                 (standby["id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.standby_crew_set",
             "winter_standby",
@@ -3082,8 +3034,7 @@ def stand_down_standby(
             " WHERE standby_id = ? AND status != 'unavailable'",
             (standby["id"],),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.standby_stand_down",
             "winter_standby",
@@ -3149,7 +3100,7 @@ def record_snow_reading(
     at = _now(at)
     with store.write():
         by = get_person(store, measured_by_ref)
-        _require_active(by, "snow measuring")
+        require_active_person(by, "snow measuring")
         station_id = get_station(store, station_ref)["id"] if station_ref else None
         section_id = get_section(store, section_ref)["id"] if section_ref else None
         weather_id = get_observation(store, weather_ref)["id"] if weather_ref else None
@@ -3174,8 +3125,7 @@ def record_snow_reading(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.snow_reading",
             "winter_snow_reading",
@@ -3352,8 +3302,7 @@ def plan_clearance_run(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.clearance_plan",
             "winter_clearance_run",
@@ -3390,8 +3339,7 @@ def start_clearance_run(
             " started_at = ? WHERE id = ?",
             (format_moment(at), run["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.clearance_start",
             "winter_clearance_run",
@@ -3451,7 +3399,7 @@ def complete_clearance_run(
                 " record partial or failed instead"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "clearance work")
+        require_active_person(by, "clearance work")
         deicer_store_id = None
         if deicer_store_ref is not None:
             deicer = get_deicer_store(store, deicer_store_ref)
@@ -3502,8 +3450,7 @@ def complete_clearance_run(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.clearance_complete",
             "winter_clearance_run",
@@ -3551,8 +3498,7 @@ def abandon_clearance_run(
                 " finished_at = ?, abandon_reason = ? WHERE id = ?",
                 (format_moment(at), reason, run["id"]),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.clearance_abandon",
             "winter_clearance_run",
@@ -3669,8 +3615,7 @@ def record_ice_inspection(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.ice_inspection",
             "winter_ice_inspection",
@@ -3699,14 +3644,13 @@ def clear_ice_inspection(
         if at < _moment(row["inspected_at"]):
             raise ValidationError("clearance precedes the inspection")
         by = get_person(store, by_ref)
-        _require_active(by, "ice clearance")
+        require_active_person(by, "ice clearance")
         store.execute(
             "UPDATE winter_ice_inspections SET status = 'cleared',"
             " cleared_at = ?, cleared_by_id = ?, cost_cents = ? WHERE id = ?",
             (format_moment(at), by["id"], cost_cents, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.ice_clear",
             "winter_ice_inspection",
@@ -3825,8 +3769,7 @@ def suspend_section(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.suspend",
             "winter_suspension",
@@ -3954,8 +3897,7 @@ def reopen_section(
                 row["id"],
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.reopen",
             "winter_suspension",
@@ -4101,8 +4043,7 @@ def add_review(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.review_add",
             "winter_review",
@@ -4133,15 +4074,14 @@ def add_review_action(
                 " were settled when it closed"
             )
         owner = get_person(store, owner_ref)
-        _require_active(owner, "review actions")
+        require_active_person(owner, "review actions")
         code = next_code(store, "winter_review_actions", "WRVA")
         action_id = store.execute(
             "INSERT INTO winter_review_actions (code, review_id, title,"
             " owner_id, due_on, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (code, review["id"], title, owner["id"], due_on.isoformat(), now_iso()),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.review_action_add",
             "winter_review_action",
@@ -4171,7 +4111,7 @@ def complete_review_action(
                 f"review action {action['code']} is {action['status']}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "review actions")
+        require_active_person(by, "review actions")
         store.execute(
             "UPDATE winter_review_actions SET status = ?, completed_at = ?,"
             " completed_by_id = ?, completion = ? WHERE id = ?",
@@ -4183,8 +4123,7 @@ def complete_review_action(
                 action["id"],
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.review_action_complete",
             "winter_review_action",
@@ -4227,8 +4166,7 @@ def finalise_review(
             " finalised_at = ?, finalised_by_id = ? WHERE id = ?",
             (text[:2000], format_moment(at), by["id"], review["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "winter.review_finalise",
             "winter_review",

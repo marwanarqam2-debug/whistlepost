@@ -63,7 +63,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from .crew import get_person, require_competency
+from .crew import get_person, require_active_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .lookups import child_rows
 from .lookups import person_code as _person_code
@@ -203,14 +203,6 @@ def _require_steam(loco: dict[str, Any], what: str) -> None:
         raise ConflictError(
             f"{loco['number']} is a {loco['kind']} locomotive;"
             f" it has no boiler to {what}"
-        )
-
-
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done"
-            " by active shed staff"
         )
 
 
@@ -736,9 +728,9 @@ def plan_job(
         if loco["status"] == "withdrawn":
             raise ConflictError(f"{loco['number']} is withdrawn; it is not washed out")
         planner = get_person(store, planned_by_ref)
-        _require_active(planner, "planning")
+        require_active_person(planner, "planning", staff="shed staff")
         lead = get_person(store, lead_ref)
-        _require_active(lead, "leading a washout")
+        require_active_person(lead, "leading a washout", staff="shed staff")
         live = _live_job(store, int(loco["id"]))
         if live is not None:
             raise ConflictError(
@@ -922,7 +914,7 @@ def drain(
     with store.write():
         row = get_job(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "draining")
+        require_active_person(by, "draining", staff="shed staff")
         if at.date() < parse_stored_date(row["planned_for"]):
             raise ConflictError(
                 f"{row['code']} is planned for {row['planned_for']};"
@@ -976,7 +968,7 @@ def remove_plugs(
     with store.write():
         row = get_job(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "removing plugs")
+        require_active_person(by, "removing plugs", staff="shed staff")
         return _advance(
             store,
             actor,
@@ -1002,7 +994,7 @@ def wash(
     with store.write():
         row = get_job(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "washing out")
+        require_active_person(by, "washing out", staff="shed staff")
         return _advance(
             store,
             actor,
@@ -1054,7 +1046,7 @@ def refill(
     with store.write():
         row = get_job(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "refilling")
+        require_active_person(by, "refilling", staff="shed staff")
         critical = _open_findings(store, int(row["id"]), ("critical",))
         if critical:
             codes = ", ".join(str(f["code"]) for f in critical)
@@ -1096,7 +1088,7 @@ def steam_test(
     with store.write():
         row = get_job(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "steam testing")
+        require_active_person(by, "steam testing", staff="shed staff")
         if row["status"] != "refilled":
             check_transition("washout job", row["status"], "steam_tested", JOB_STATUSES)
         if at < _moment(row["refilled_at"]):
@@ -1182,7 +1174,7 @@ def return_to_service(
     with store.write():
         row = get_job(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "returning to service")
+        require_active_person(by, "returning to service", staff="shed staff")
         check_transition(
             "washout job", row["status"], "returned_to_service", JOB_STATUSES
         )
@@ -1318,7 +1310,7 @@ def record_finding(
                 f" {row['washed_at']}"
             )
         finder = get_person(store, found_by_ref)
-        _require_active(finder, "recording findings")
+        require_active_person(finder, "recording findings", staff="shed staff")
         code = next_code(store, "washout_findings", "WSHF")
         defect_id = None
         if severity == "critical" or raise_defect:
@@ -1404,7 +1396,7 @@ def resolve_finding(
                 f" finding {finding['found_at']}"
             )
         resolver = get_person(store, resolved_by_ref)
-        _require_active(resolver, "resolving findings")
+        require_active_person(resolver, "resolving findings", staff="shed staff")
         if finding["defect_id"] is not None:
             defect = get_defect(store, int(finding["defect_id"]))
             if defect["status"] != "resolved":
@@ -1473,7 +1465,7 @@ def record_water_test(
         loco = get_locomotive(store, locomotive_ref)
         _require_steam(loco, "test boiler water for")
         tester = get_person(store, tested_by_ref)
-        _require_active(tester, "testing boiler water")
+        require_active_person(tester, "testing boiler water", staff="shed staff")
         job_id = None
         if job_ref is not None:
             job = _live_job_row(store, job_ref)

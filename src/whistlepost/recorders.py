@@ -58,7 +58,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from .crew import get_person, require_competency
+from .crew import get_person, require_active_person, require_competency
 from .errors import ConflictError, FitnessError, NotFoundError, ValidationError
 from .incidents import get_incident, report_incident
 from .line import get_section, get_station, sections_between
@@ -220,13 +220,6 @@ def _loco_number(store: Store, loco_id: Any) -> str | None:
     if loco_id is None:
         return None
     return str(get_locomotive(store, int(loco_id))["number"])
-
-
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done" " by active staff"
-        )
 
 
 def _require_competency_any(
@@ -891,7 +884,7 @@ def mark_faulty(
         unit = get_unit(store, ref)
         check_transition("recorder unit", unit["status"], "faulty", UNIT_STATUSES)
         by = get_person(store, by_ref)
-        _require_active(by, "reporting recorder faults")
+        require_active_person(by, "reporting recorder faults")
         defect_id = None
         if unit["locomotive_id"] is not None:
             defect = report_defect(
@@ -953,7 +946,7 @@ def quarantine_unit(
         unit = get_unit(store, ref)
         check_transition("recorder unit", unit["status"], "quarantined", UNIT_STATUSES)
         by = get_person(store, by_ref)
-        _require_active(by, "quarantining recorders")
+        require_active_person(by, "quarantining recorders")
         store.execute(
             "UPDATE recorder_units SET status = 'quarantined',"
             " quarantine_reason = ?, quarantined_at = ? WHERE id = ?",
@@ -1000,7 +993,7 @@ def withdraw_unit(
             )
         check_transition("recorder unit", unit["status"], "withdrawn", UNIT_STATUSES)
         by = get_person(store, by_ref)
-        _require_active(by, "withdrawing recorders")
+        require_active_person(by, "withdrawing recorders")
         store.execute(
             "UPDATE recorder_units SET status = 'withdrawn',"
             " remove_reason = ? WHERE id = ?",
@@ -1267,7 +1260,7 @@ def record_download(
                 " not come off this unit"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "downloading recorders")
+        require_active_person(by, "downloading recorders")
         duplicate = store.one(
             "SELECT code FROM recorder_downloads WHERE checksum_sha256 = ?",
             (checksum,),
@@ -1390,7 +1383,7 @@ def verify_download(
                 f" download {row['downloaded_at']}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "verifying downloads")
+        require_active_person(by, "verifying downloads")
         matched = checksum == row["checksum_sha256"]
         if matched:
             status = "received" if row["status"] == "quarantined" else row["status"]
@@ -1509,7 +1502,7 @@ def quarantine_download(
             "recorder download", row["status"], "quarantined", DOWNLOAD_STATUSES
         )
         by = get_person(store, by_ref)
-        _require_active(by, "quarantining downloads")
+        require_active_person(by, "quarantining downloads")
         store.execute(
             "UPDATE recorder_downloads SET status = 'quarantined',"
             " quarantine_reason = ? WHERE id = ?",
@@ -1572,7 +1565,7 @@ def archive_download(
                 f" analysis {row['analysed_at']}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "archiving downloads")
+        require_active_person(by, "archiving downloads")
         store.execute(
             "UPDATE recorder_downloads SET status = 'archived',"
             " archived_at = ?, archived_by_id = ?, archive_ref = ?"
@@ -1772,7 +1765,7 @@ def record_event(
                 f" {download['period_start']} to {download['period_end']}"
             )
         extractor = get_person(store, extracted_by_ref)
-        _require_active(extractor, "extracting recorder events")
+        require_active_person(extractor, "extracting recorder events")
         section = get_section(store, section_ref) if section_ref is not None else None
         station = get_station(store, station_ref) if station_ref is not None else None
         limit_tenths = int(section["speed_limit_kmh"]) * 10 if section else None
@@ -2115,7 +2108,7 @@ def action_event(
             store, by, REVIEWER_ROLES, at.date(), "action recorder events"
         )
         owner = get_person(store, owner_ref)
-        _require_active(owner, "owning recorder actions")
+        require_active_person(owner, "owning recorder actions")
         store.execute(
             "UPDATE recorder_events SET status = 'actioned',"
             " action_text = ?, action_owner_id = ?,"
@@ -2270,7 +2263,7 @@ def link_incident(
                 f" not {_loco_number(store, event['locomotive_id'])}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "linking recorder events")
+        require_active_person(by, "linking recorder events")
         store.execute(
             "UPDATE recorder_events SET incident_id = ? WHERE id = ?",
             (incident["id"], event["id"]),
@@ -2314,7 +2307,7 @@ def raise_event_defect(
                 f"{event['code']} already raised defect" f" #{event['defect_id']}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "raising defects from recorder events")
+        require_active_person(by, "raising defects from recorder events")
         defect = report_defect(
             store,
             actor,
@@ -2379,7 +2372,7 @@ def link_defect(
                 f" {_loco_number(store, event['locomotive_id'])}"
             )
         by = get_person(store, by_ref)
-        _require_active(by, "linking recorder events")
+        require_active_person(by, "linking recorder events")
         store.execute(
             "UPDATE recorder_events SET defect_id = ? WHERE id = ?",
             (defect_id, event["id"]),

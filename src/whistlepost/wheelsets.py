@@ -33,7 +33,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .crew import get_person, require_competency
+from .crew import get_person, require_active_person, require_competency
 from .errors import (
     ConflictError,
     FitnessError,
@@ -138,12 +138,6 @@ def _pick(row: dict[str, Any], *keys: str) -> dict[str, Any]:
     return {key: row[key] for key in keys}
 
 
-def _audit(
-    store: Store, actor: str, action: str, wheelset_id: int, details: dict[str, Any]
-) -> None:
-    store.audit(actor, action, "wheelset", wheelset_id, details)
-
-
 def format_tenths(tenths: int) -> str:
     """Tenths of a millimetre as a millimetre string, exactly."""
     sign = "-" if tenths < 0 else ""
@@ -191,20 +185,13 @@ def get_condemnation(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "wheelset_condemnations", ref, "condemnation")
 
 
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done" " by active staff"
-        )
-
-
 def _require_fitter(store: Store, person: dict[str, Any], on: date) -> None:
-    _require_active(person, "wheelset work")
+    require_active_person(person, "wheelset work")
     require_competency(store, person, "fitter", on)
 
 
 def _require_station_master(store: Store, person: dict[str, Any], on: date) -> None:
-    _require_active(person, "condemning a wheelset")
+    require_active_person(person, "condemning a wheelset")
     require_competency(store, person, "station_master", on)
 
 
@@ -734,10 +721,10 @@ def register_wheelset(
                 description=f"purchase of {serial}",
                 recorded_by_id=recorder_id,
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.register",
+            "wheelset",
             wheelset_id,
             {"serial": serial, "kind": kind},
         )
@@ -813,10 +800,10 @@ def set_location(
             "UPDATE wheelset_units SET location = ? WHERE id = ?",
             (location, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.location",
+            "wheelset",
             int(row["id"]),
             {"from": row["location"], "to": location, "by": by["code"]},
         )
@@ -881,10 +868,10 @@ def revise_limits(
             f"UPDATE wheelset_units SET {assignments} WHERE id = ?",  # noqa: S608
             (*updates.values(), row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.limits",
+            "wheelset",
             int(row["id"]),
             {"updates": updates, "reason": reason, "by": by["code"]},
         )
@@ -1130,10 +1117,10 @@ def fit_wheelset(
             notes=notes,
         )
         _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.fit",
+            "wheelset",
             int(row["id"]),
             {
                 "assignment": assignment["code"],
@@ -1196,10 +1183,10 @@ def remove_wheelset(
             (odometer, row["id"]),
         )
         _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.remove",
+            "wheelset",
             int(row["id"]),
             {
                 "assignment": assignment["code"],
@@ -1585,10 +1572,10 @@ def record_measurement(
             _set_status(store, int(row["id"]), "condemned")
         else:
             _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.measure",
+            "wheelset",
             int(row["id"]),
             {
                 "measurement": measurement["code"],
@@ -1917,10 +1904,10 @@ def plan_turning(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.turning.plan",
+            "wheelset",
             int(row["id"]),
             {"turning": get_turning(store, turning_id)["code"], "by": by["code"]},
         )
@@ -1967,10 +1954,10 @@ def start_turning(
             ),
         )
         _set_status(store, int(row["id"]), "workshop")
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.turning.start",
+            "wheelset",
             int(row["id"]),
             {"turning": turning["code"], "operator": operator["code"]},
         )
@@ -2092,10 +2079,10 @@ def complete_turning(
             recorded_by_id=int(turning["operator_id"]),
         )
         _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.turning.complete",
+            "wheelset",
             int(row["id"]),
             {
                 "turning": turning["code"],
@@ -2139,10 +2126,10 @@ def cancel_turning(
         if row["status"] == "workshop":
             _set_status(store, int(row["id"]), "spare")
             _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.turning.cancel",
+            "wheelset",
             int(row["id"]),
             {"turning": turning["code"], "reason": reason, "by": by["code"]},
         )
@@ -2346,10 +2333,10 @@ def record_axle_test(
             recorded_by_id=int(tester["id"]),
         )
         _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.axle_test",
+            "wheelset",
             int(row["id"]),
             {
                 "test": test["code"],
@@ -2554,10 +2541,10 @@ def record_bearing_exam(
             recorded_by_id=int(examiner["id"]),
         )
         _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.bearing_exam",
+            "wheelset",
             int(row["id"]),
             {"exam": exam["code"], "result": result, "examiner": examiner["code"]},
         )
@@ -2635,10 +2622,10 @@ def restrict_wheelset(
             max_speed_kmh=max_speed_kmh,
         )
         _refresh_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.restrict",
+            "wheelset",
             int(row["id"]),
             {"restriction": restriction["code"], "kind": kind, "by": by["code"]},
         )
@@ -2688,10 +2675,10 @@ def clear_restriction(
             (on.isoformat(), by["id"], clearance, restriction["id"]),
         )
         row = _refresh_status(store, int(restriction["wheelset_id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.restriction.clear",
+            "wheelset",
             int(row["id"]),
             {"restriction": restriction["code"], "by": by["code"]},
         )
@@ -2862,10 +2849,10 @@ def swap_wheelset(
             description=f"swap {swap['code']} at {assignment['position']}",
             recorded_by_id=int(by["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.swap",
+            "wheelset",
             int(in_row["id"]),
             {
                 "swap": swap["code"],
@@ -2942,10 +2929,10 @@ def record_mileage(
             "UPDATE wheelset_units SET mileage_m = ? WHERE id = ?",
             (odometer, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.mileage",
+            "wheelset",
             int(row["id"]),
             {"delta_m": delta_m, "odometer_m": odometer, "by": by["code"]},
         )
@@ -3008,10 +2995,10 @@ def add_cost(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.cost",
+            "wheelset",
             int(row["id"]),
             {"kind": kind, "amount_cents": amount_cents, "by": by["code"]},
         )
@@ -3110,7 +3097,7 @@ def condemn_wheelset(
         authoriser = get_person(store, authorised_by_ref)
         witness = get_person(store, witness_ref)
         _require_station_master(store, authoriser, on)
-        _require_active(witness, "witnessing a condemnation")
+        require_active_person(witness, "witnessing a condemnation")
         if authoriser["id"] == witness["id"]:
             raise ConflictError(
                 "the witness must be a different person from the authoriser"
@@ -3147,10 +3134,10 @@ def condemn_wheelset(
             ),
         )
         _set_status(store, int(row["id"]), "condemned")
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.condemn",
+            "wheelset",
             int(row["id"]),
             {
                 "reason": reason,
@@ -3190,7 +3177,7 @@ def dispose_wheelset(
         disposed_by = get_person(store, disposed_by_ref)
         witness = get_person(store, witness_ref)
         _require_fitter(store, disposed_by, on)
-        _require_active(witness, "witnessing a disposal")
+        require_active_person(witness, "witnessing a disposal")
         if disposed_by["id"] == witness["id"]:
             raise ConflictError("the disposal witness must differ from the disposer")
         if on.isoformat() < str(condemnation["condemned_on"]):
@@ -3223,10 +3210,10 @@ def dispose_wheelset(
                 description=f"disposal {method} {certificate_ref}",
                 recorded_by_id=int(disposed_by["id"]),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "wheelset.dispose",
+            "wheelset",
             wheelset_id,
             {
                 "condemnation": condemnation["code"],

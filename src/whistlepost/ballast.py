@@ -49,12 +49,13 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
-from .crew import get_person, require_competency
+from .crew import get_person, require_active_person, require_any_competency
 from .errors import ConflictError, ValidationError, conflict_or_validation
 from .line import get_section, get_station
-from .lookups import person_code
+from .lookups import bucket_sums, person_code
 from .mutations import check_transition, require_actor
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
 from .values import (
@@ -67,6 +68,12 @@ from .values import (
 )
 from .values import now_minute as _now
 from .values import parse_moment as _moment
+
+_require_any_competency = partial(
+    require_any_competency,
+    work="permanent-way work",
+    refusal="this work goes only to competent hands",
+)
 
 Ref = str | int
 
@@ -242,43 +249,8 @@ def get_movement(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "ballast_movements", ref, "ballast movement")
 
 
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done" " by active staff"
-        )
-
-
-def _require_any_competency(
-    store: Store, person: dict[str, Any], roles: tuple[str, ...], on: date
-) -> str:
-    """The first of ``roles`` the person holds in date, or refusal."""
-    _require_active(person, "permanent-way work")
-    for role in roles:
-        try:
-            require_competency(store, person, role, on)
-        except ConflictError:
-            continue
-        return role
-    raise ConflictError(
-        f"{person['code']} holds no live {'/'.join(roles)} competency"
-        f" on {on.isoformat()}; this work goes only to competent hands"
-    )
-
-
 def _kg(value: int, what: str = "quantity_kg", high: int = 100_000_000) -> int:
     return require_int_range(value, what=what, low=1, high=high)
-
-
-def _audit(
-    store: Store,
-    actor: str,
-    action: str,
-    entity: str,
-    entity_id: int | None,
-    details: dict[str, Any],
-) -> None:
-    store.audit(actor, action, entity, entity_id, details)
 
 
 # ------------------------------------------------------------------
@@ -289,28 +261,9 @@ _BUCKETS = ("pile", "job", "placed", "wasted", "disposed")
 _SLEEPER_BUCKETS = ("store", "job", "installed", "scrapped")
 
 
-def _bucket_sums(
-    store: Store,
-    table: str,
-    buckets: tuple[str, ...],
-    where: str,
-    params: tuple[Any, ...],
-) -> dict[str, int]:
-    # ``table``/``where`` are closed literals from the call sites
-    # below; the values always travel as bound parameters.
-    columns = ", ".join(
-        f"COALESCE(SUM({bucket}_delta), 0) AS {bucket}" for bucket in buckets
-    )
-    row = store.one(
-        f"SELECT {columns} FROM {table} WHERE {where}",  # noqa: S608
-        params,
-    )
-    return {bucket: int(row[bucket]) if row else 0 for bucket in buckets}
-
-
 def pile_balances(store: Store, stockpile_id: int) -> dict[str, int]:
     """Where stone that touched one pile currently sits, by bucket."""
-    return _bucket_sums(
+    return bucket_sums(
         store, "ballast_movements", _BUCKETS, "stockpile_id = ?", (stockpile_id,)
     )
 
@@ -322,7 +275,7 @@ def pile_balance_kg(store: Store, stockpile_id: int) -> int:
 
 def job_balances(store: Store, job_id: int) -> dict[str, int]:
     """One job's stone: outstanding, placed, wasted, from the ledger."""
-    return _bucket_sums(store, "ballast_movements", _BUCKETS, "job_id = ?", (job_id,))
+    return bucket_sums(store, "ballast_movements", _BUCKETS, "job_id = ?", (job_id,))
 
 
 def job_outstanding_kg(store: Store, job_id: int) -> int:
@@ -332,7 +285,7 @@ def job_outstanding_kg(store: Store, job_id: int) -> int:
 
 def job_pile_outstanding_kg(store: Store, job_id: int, stockpile_id: int) -> int:
     """Stone a job still holds that came out of one particular pile."""
-    sums = _bucket_sums(
+    sums = bucket_sums(
         store,
         "ballast_movements",
         _BUCKETS,
@@ -344,7 +297,7 @@ def job_pile_outstanding_kg(store: Store, job_id: int, stockpile_id: int) -> int
 
 def sleeper_batch_balances(store: Store, batch_id: int) -> dict[str, int]:
     """Where every sleeper of a batch currently sits, by bucket."""
-    return _bucket_sums(
+    return bucket_sums(
         store,
         "ballast_sleeper_movements",
         _SLEEPER_BUCKETS,
@@ -355,7 +308,7 @@ def sleeper_batch_balances(store: Store, batch_id: int) -> dict[str, int]:
 
 def sleeper_job_balances(store: Store, job_id: int) -> dict[str, int]:
     """One job's sleepers: outstanding, installed, scrapped."""
-    return _bucket_sums(
+    return bucket_sums(
         store, "ballast_sleeper_movements", _SLEEPER_BUCKETS, "job_id = ?", (job_id,)
     )
 
@@ -1259,8 +1212,7 @@ def add_source(
             raise conflict_or_validation(
                 exc, f"ballast source code already exists: {code}"
             ) from exc
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.source.add",
             "ballast_source",
@@ -1316,8 +1268,7 @@ def approve_source(
                 row["id"],
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.source.approve",
             "ballast_source",
@@ -1350,8 +1301,7 @@ def suspend_source(
             " suspended_reason = ? WHERE id = ?",
             (reason, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.source.suspend",
             "ballast_source",
@@ -1384,8 +1334,7 @@ def set_source_price(
             "UPDATE ballast_sources SET price_per_tonne_cents = ?" " WHERE id = ?",
             (price_per_tonne_cents, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.source.price",
             "ballast_source",
@@ -1456,8 +1405,7 @@ def add_stockpile(
             raise conflict_or_validation(
                 exc, f"stockpile code already exists: {code}"
             ) from exc
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.stockpile.add",
             "ballast_stockpile",
@@ -1513,8 +1461,7 @@ def set_stockpile_status(
                 " closed_at = NULL, close_reason = '' WHERE id = ?",
                 (row["id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.stockpile.status",
             "ballast_stockpile",
@@ -1565,8 +1512,7 @@ def set_stockpile_limits(
             " capacity_kg = ? WHERE id = ?",
             (min_stock_kg, new_capacity, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.stockpile.limits",
             "ballast_stockpile",
@@ -1650,8 +1596,7 @@ def book_delivery(
             raise conflict_or_validation(
                 exc, f"weighbridge ticket already booked: {ticket}"
             ) from exc
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.delivery.book",
             "ballast_delivery",
@@ -1698,8 +1643,7 @@ def decide_delivery(
                 " decision_reason = ? WHERE id = ?",
                 (format_moment(at), decider["id"], reason, row["id"]),
             )
-            _audit(
-                store,
+            store.audit(
                 actor,
                 "ballast.delivery.reject",
                 "ballast_delivery",
@@ -1738,8 +1682,7 @@ def decide_delivery(
             delivery_id=int(row["id"]),
             value_cents=cost,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.delivery.accept",
             "ballast_delivery",
@@ -1810,8 +1753,7 @@ def transfer_ballast(
             value_cents=value,
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.transfer",
             "ballast_stockpile",
@@ -1870,8 +1812,7 @@ def condemn_ballast(
             by_id=int(by["id"]),
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.condemn",
             "ballast_stockpile",
@@ -1941,7 +1882,7 @@ def receive_sleepers(
                 " at a closed station"
             )
         receiver = get_person(store, received_by_ref)
-        _require_active(receiver, "receiving sleepers")
+        require_active_person(receiver, "receiving sleepers")
         code = next_code(store, "ballast_sleeper_batches", "SLPB")
         try:
             batch_id = store.execute(
@@ -1982,8 +1923,7 @@ def receive_sleepers(
             at=at,
             by_id=int(receiver["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.sleepers.receive",
             "ballast_sleeper_batch",
@@ -2012,7 +1952,7 @@ def scrap_sleepers(
     with store.write():
         batch = get_sleeper_batch(store, batch_ref)
         by = get_person(store, by_ref)
-        _require_active(by, "scrapping sleepers")
+        require_active_person(by, "scrapping sleepers")
         balances = sleeper_batch_balances(store, int(batch["id"]))
         if job_ref is None:
             if quantity > balances["store"]:
@@ -2051,8 +1991,7 @@ def scrap_sleepers(
                 reason=reason,
             )
             job_id = int(job["id"])
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.sleepers.scrap",
             "ballast_sleeper_batch",
@@ -2070,7 +2009,7 @@ def scrap_sleepers(
 
 
 def _sleeper_job_batch_outstanding(store: Store, job_id: int, batch_id: int) -> int:
-    sums = _bucket_sums(
+    sums = bucket_sums(
         store,
         "ballast_sleeper_movements",
         _SLEEPER_BUCKETS,
@@ -2223,8 +2162,7 @@ def plan_job(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.job.plan",
             "ballast_job",
@@ -2288,8 +2226,7 @@ def approve_job(
             " approved_by_id = ?, approved_at = ? WHERE id = ?",
             (approver["id"], format_moment(at), job["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.job.approve",
             "ballast_job",
@@ -2337,8 +2274,7 @@ def start_job(
             " started_at = ? WHERE id = ?",
             (format_moment(at), job["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.job.start",
             "ballast_job",
@@ -2397,8 +2333,7 @@ def complete_job(
                 job["id"],
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.job.complete",
             "ballast_job",
@@ -2445,8 +2380,7 @@ def cancel_job(
             " cancelled_at = ?, cancel_reason = ? WHERE id = ?",
             (format_moment(at), reason, job["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.job.cancel",
             "ballast_job",
@@ -2528,8 +2462,7 @@ def issue_ballast(
             job_id=int(job["id"]),
             value_cents=_pile_average_value_cents(store, int(pile["id"]), quantity_kg),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.issue",
             "ballast_job",
@@ -2570,7 +2503,7 @@ def _job_pile_movement(
             _require_pile_unfrozen(store, pile)
             _require_capacity(store, pile, quantity_kg, "this return")
         by = get_person(store, by_ref)
-        _require_active(by, "permanent-way work")
+        require_active_person(by, "permanent-way work")
         held = job_pile_outstanding_kg(store, int(job["id"]), int(pile["id"]))
         if quantity_kg > held:
             raise ConflictError(
@@ -2594,8 +2527,7 @@ def _job_pile_movement(
             value_cents=value,
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             f"ballast.{kind}",
             "ballast_job",
@@ -2709,7 +2641,7 @@ def issue_sleepers(
         _require_job_drawable(job)
         batch = get_sleeper_batch(store, batch_ref)
         by = get_person(store, by_ref)
-        _require_active(by, "issuing sleepers")
+        require_active_person(by, "issuing sleepers")
         planned = int(job["planned_sleepers"])
         if planned == 0:
             raise ConflictError(f"{job['code']} plans no sleepers; none are issued")
@@ -2740,8 +2672,7 @@ def issue_sleepers(
             by_id=int(by["id"]),
             job_id=int(job["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.sleepers.issue",
             "ballast_job",
@@ -2770,7 +2701,7 @@ def _sleeper_job_movement(
             _require_job_running(job, "installing sleepers")
         batch = get_sleeper_batch(store, batch_ref)
         by = get_person(store, by_ref)
-        _require_active(by, "permanent-way work")
+        require_active_person(by, "permanent-way work")
         held = _sleeper_job_batch_outstanding(store, int(job["id"]), int(batch["id"]))
         if quantity > held:
             raise ConflictError(
@@ -2786,8 +2717,7 @@ def _sleeper_job_movement(
             by_id=int(by["id"]),
             job_id=int(job["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             f"ballast.sleepers.{kind}",
             "ballast_job",
@@ -2934,8 +2864,7 @@ def record_profile(
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (profile_id, offset, depth, cross, shoulder, now_iso()),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.profile.record",
             "ballast_profile",
@@ -3010,8 +2939,7 @@ def record_tamping(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.tamping.record",
             "ballast_job",
@@ -3119,8 +3047,7 @@ def record_settlement(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.settlement.record",
             "ballast_job",
@@ -3161,7 +3088,7 @@ def record_excavation(
         job = get_job(store, job_ref)
         _require_job_running(job, "excavation")
         by = get_person(store, by_ref)
-        _require_active(by, "excavation")
+        require_active_person(by, "excavation")
         code = next_code(store, "ballast_excavations", "BALX")
         excavation_id = store.execute(
             "INSERT INTO ballast_excavations (code, job_id,"
@@ -3178,8 +3105,7 @@ def record_excavation(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.excavation.record",
             "ballast_job",
@@ -3246,7 +3172,7 @@ def remove_spoil(
                 " during or after the possession"
             )
         by = get_person(store, removed_by_ref)
-        _require_active(by, "spoil removal")
+        require_active_person(by, "spoil removal")
         quantities = _job_quantities(store, int(job["id"]))
         if quantity_kg > quantities["spoil_outstanding_kg"]:
             raise ConflictError(
@@ -3285,8 +3211,7 @@ def remove_spoil(
             raise conflict_or_validation(
                 exc, f"waste transfer note already used: {note_ref}"
             ) from exc
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.spoil.remove",
             "ballast_job",
@@ -3347,7 +3272,7 @@ def add_job_cost(
         if job["status"] == "cancelled":
             raise ConflictError(f"job {job['code']} is cancelled; costs stop with it")
         by = get_person(store, recorded_by_ref)
-        _require_active(by, "recording costs")
+        require_active_person(by, "recording costs")
         code = next_code(store, "ballast_job_costs", "BALC")
         cost_id = store.execute(
             "INSERT INTO ballast_job_costs (code, job_id, kind,"
@@ -3367,8 +3292,7 @@ def add_job_cost(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.job.cost",
             "ballast_job",
@@ -3432,8 +3356,8 @@ def record_stocktake(
                 "a stocktake needs two people; the second checker"
                 " cannot be the inspector"
             )
-        _require_active(inspector, "stocktaking")
-        _require_active(checker, "stocktaking")
+        require_active_person(inspector, "stocktaking")
+        require_active_person(checker, "stocktaking")
         expected = pile_balance_kg(store, int(pile["id"]))
         discrepancy = counted_kg - expected
         status = "closed" if discrepancy == 0 else "open"
@@ -3457,8 +3381,7 @@ def record_stocktake(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.stocktake.record",
             "ballast_stocktake",
@@ -3540,8 +3463,7 @@ def resolve_stocktake(
                 row["id"],
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "ballast.stocktake.resolve",
             "ballast_stocktake",

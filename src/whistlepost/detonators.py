@@ -48,12 +48,19 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
-from .crew import get_person, require_competency
+from .crew import (
+    get_person,
+    require_active_person,
+    require_any_competency,
+    require_competency,
+)
 from .errors import ConflictError, ValidationError, conflict_or_validation
 from .incidents import report_incident
 from .line import get_section, get_station
+from .lookups import bucket_sums
 from .lookups import person_code as _person_code
 from .mutations import check_transition, require_actor
 from .signalling import get_asset
@@ -69,6 +76,12 @@ from .values import (
 from .values import now_minute as _now
 from .values import parse_moment as _moment
 from .weather import get_observation
+
+_require_any_competency = partial(
+    require_any_competency,
+    work="detonator work",
+    refusal="detonators go only to competent hands",
+)
 
 Ref = str | int
 
@@ -199,35 +212,6 @@ def get_movement(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "detonator_movements", ref, "movement")
 
 
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done" " by active staff"
-        )
-
-
-def _require_any_competency(
-    store: Store, person: dict[str, Any], roles: tuple[str, ...], on: date
-) -> str:
-    """The first of ``roles`` the person holds in date, or refusal.
-
-    ``require_competency`` answers for one role; detonator work
-    accepts several, so each is tried and the refusal names them
-    all rather than whichever happened to be tried last.
-    """
-    _require_active(person, "detonator work")
-    for role in roles:
-        try:
-            require_competency(store, person, role, on)
-        except ConflictError:
-            continue
-        return role
-    raise ConflictError(
-        f"{person['code']} holds no live {'/'.join(roles)} competency"
-        f" on {on.isoformat()}; detonators go only to competent hands"
-    )
-
-
 def _quantity(value: int, what: str = "quantity", high: int = 10000) -> int:
     return require_int_range(value, what=what, low=1, high=high)
 
@@ -239,45 +223,46 @@ def _quantity(value: int, what: str = "quantity", high: int = 10000) -> int:
 _BUCKETS = ("store", "issued", "quarantine", "consumed", "disposed", "lost")
 
 
-def _bucket_sums(store: Store, where: str, params: tuple[Any, ...]) -> dict[str, int]:
-    # ``where`` is a closed literal from the call sites below; the
-    # values always travel as bound parameters.
-    columns = ", ".join(
-        f"COALESCE(SUM({bucket}_delta), 0) AS {bucket}" for bucket in _BUCKETS
-    )
-    row = store.one(
-        f"SELECT {columns} FROM detonator_movements WHERE {where}",  # noqa: S608
-        params,
-    )
-    return {bucket: int(row[bucket]) if row else 0 for bucket in _BUCKETS}
-
-
 def batch_balances(store: Store, batch_id: int) -> dict[str, int]:
     """Where every detonator of a batch currently sits, by bucket."""
-    return _bucket_sums(store, "batch_id = ?", (batch_id,))
+    return bucket_sums(
+        store, "detonator_movements", _BUCKETS, "batch_id = ?", (batch_id,)
+    )
 
 
 def store_batch_balance(store: Store, batch_id: int, store_id: int) -> int:
     """Detonators of ``batch_id`` on the shelf of one store."""
-    sums = _bucket_sums(store, "batch_id = ? AND store_id = ?", (batch_id, store_id))
+    sums = bucket_sums(
+        store,
+        "detonator_movements",
+        _BUCKETS,
+        "batch_id = ? AND store_id = ?",
+        (batch_id, store_id),
+    )
     return sums["store"]
 
 
 def store_balance(store: Store, store_id: int) -> int:
     """Everything on one store's shelves, expired or not."""
-    sums = _bucket_sums(store, "store_id = ?", (store_id,))
+    sums = bucket_sums(
+        store, "detonator_movements", _BUCKETS, "store_id = ?", (store_id,)
+    )
     return sums["store"]
 
 
 def issue_outstanding(store: Store, issue_id: int) -> int:
     """Detonators of an issue not yet returned, used or written off."""
-    sums = _bucket_sums(store, "issue_id = ?", (issue_id,))
+    sums = bucket_sums(
+        store, "detonator_movements", _BUCKETS, "issue_id = ?", (issue_id,)
+    )
     return sums["issued"]
 
 
 def quarantine_remaining(store: Store, quarantine_id: int) -> int:
     """Detonators still held in one quarantine lot."""
-    sums = _bucket_sums(store, "quarantine_id = ?", (quarantine_id,))
+    sums = bucket_sums(
+        store, "detonator_movements", _BUCKETS, "quarantine_id = ?", (quarantine_id,)
+    )
     return sums["quarantine"]
 
 
@@ -356,17 +341,6 @@ def _record_movement(
             now_iso(),
         ),
     )
-
-
-def _audit(
-    store: Store,
-    actor: str,
-    action: str,
-    entity: str,
-    entity_id: int | None,
-    details: dict[str, Any],
-) -> None:
-    store.audit(actor, action, entity, entity_id, details)
 
 
 def _batch_expired(batch: dict[str, Any], on: date) -> bool:
@@ -462,7 +436,9 @@ def _store_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, An
     stock = _store_stock_rows(store, int(row["id"]), on)
     usable = sum(int(s["balance"]) for s in stock if not s["expired"])
     expired = sum(int(s["balance"]) for s in stock if s["expired"])
-    quarantined = _bucket_sums(store, "store_id = ?", (int(row["id"]),))["quarantine"]
+    quarantined = bucket_sums(
+        store, "detonator_movements", _BUCKETS, "store_id = ?", (int(row["id"]),)
+    )["quarantine"]
     # Quarantine movements carry the store they were taken from,
     # but a lot recovered from the rail belongs to the issue's
     # store too, so the same sum answers for both.
@@ -704,7 +680,9 @@ def _use_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]
 
 
 def _quarantine_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]:
-    sums = _bucket_sums(store, "quarantine_id = ?", (int(row["id"]),))
+    sums = bucket_sums(
+        store, "detonator_movements", _BUCKETS, "quarantine_id = ?", (int(row["id"]),)
+    )
     remaining = sums["quarantine"]
     released = -sum(
         int(r["quarantine_delta"])
@@ -932,8 +910,7 @@ def add_store(
             raise conflict_or_validation(
                 exc, f"detonator store code already exists: {code}"
             ) from exc
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.store.add",
             "detonator_store",
@@ -961,9 +938,13 @@ def set_store_status(
         if status == "closed":
             reason = require_text(reason, what="close reason", max_len=300)
             held = store_balance(store, int(row["id"]))
-            quarantined = _bucket_sums(store, "store_id = ?", (int(row["id"]),))[
-                "quarantine"
-            ]
+            quarantined = bucket_sums(
+                store,
+                "detonator_movements",
+                _BUCKETS,
+                "store_id = ?",
+                (int(row["id"]),),
+            )["quarantine"]
             open_issues = store.one(
                 "SELECT COUNT(*) AS n FROM detonator_issues"
                 " WHERE store_id = ? AND status = 'open'",
@@ -992,8 +973,7 @@ def set_store_status(
                 " closed_at = NULL, close_reason = '' WHERE id = ?",
                 (row["id"],),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.store.status",
             "detonator_store",
@@ -1039,8 +1019,7 @@ def set_minimum(
             "UPDATE detonator_stores SET min_stock = ?, capacity = ?" " WHERE id = ?",
             (min_stock, new_capacity, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.store.minimum",
             "detonator_store",
@@ -1133,8 +1112,7 @@ def receive_batch(
             store_id=int(row["id"]),
             reason=f"{supplier} {supplier_batch}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.batch.receive",
             "detonator_batch",
@@ -1209,8 +1187,7 @@ def transfer(
             other_store_id=int(source["id"]),
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.transfer",
             "detonator_batch",
@@ -1420,8 +1397,7 @@ def issue(
             issue_id=issue_id,
             reason=purpose,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.issue",
             "detonator_issue",
@@ -1559,8 +1535,7 @@ def return_stock(
                 reason=reason,
             )
         _close_issue_if_settled(store, int(row["id"]), at)
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.return",
             "detonator_issue",
@@ -1601,7 +1576,7 @@ def report_lost(
     with store.write():
         row = _open_issue(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "reporting a loss")
+        require_active_person(by, "reporting a loss")
         outstanding = issue_outstanding(store, int(row["id"]))
         placed = _placed_live(store, int(row["id"]))
         if quantity > outstanding - placed:
@@ -1637,8 +1612,7 @@ def report_lost(
             reason=reason,
         )
         _close_issue_if_settled(store, int(row["id"]), at)
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.lost",
             "detonator_issue",
@@ -1790,8 +1764,7 @@ def place(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.place",
             "detonator_use",
@@ -1912,8 +1885,7 @@ def record_explosion(
         )
         _refresh_use_status(store, int(row["id"]))
         _close_issue_if_settled(store, int(issue_row["id"]), at)
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.exploded",
             "detonator_use",
@@ -1985,8 +1957,7 @@ def record_misfire(
             ),
         )
         _refresh_use_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.misfire",
             "detonator_use",
@@ -2081,8 +2052,7 @@ def recover_misfire(
         )
         _refresh_use_status(store, int(row["id"]))
         _close_issue_if_settled(store, int(issue_row["id"]), at)
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.misfire.recovered",
             "detonator_use",
@@ -2126,8 +2096,7 @@ def remove_unused(
             (count, format_moment(at), by["id"], row["id"]),
         )
         _refresh_use_status(store, int(row["id"]))
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.removed",
             "detonator_use",
@@ -2201,8 +2170,7 @@ def quarantine_stock(
             quarantine_id=lot_id,
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.quarantine",
             "detonator_quarantine",
@@ -2280,8 +2248,7 @@ def quarantine_expired(
             )
             if issue_outstanding(store, int(row["id"])) > 0
         ]
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.quarantine.expired",
             "detonator_store",
@@ -2349,8 +2316,7 @@ def release_quarantine(
             quarantine_id=int(row["id"]),
             reason=reason,
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.quarantine.release",
             "detonator_quarantine",
@@ -2389,7 +2355,7 @@ def plan_disposal(
         authorised = get_person(store, authorised_by_ref)
         require_competency(store, authorised, "station_master", at.date())
         witness = get_person(store, witness_ref)
-        _require_active(witness, "witnessing a disposal")
+        require_active_person(witness, "witnessing a disposal")
         if witness["id"] == authorised["id"]:
             raise ValidationError(
                 "the witness must be somebody other than the authoriser"
@@ -2425,8 +2391,7 @@ def plan_disposal(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.disposal.plan",
             "detonator_disposal",
@@ -2492,8 +2457,7 @@ def complete_disposal(
             disposal_id=int(row["id"]),
             reason=f"{row['method']} {certificate_ref}",
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.disposal.complete",
             "detonator_disposal",
@@ -2522,8 +2486,7 @@ def cancel_disposal(
             " cancel_reason = ? WHERE id = ?",
             (reason, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.disposal.cancel",
             "detonator_disposal",
@@ -2610,8 +2573,7 @@ def record_inspection(
                 now_iso(),
             ),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.inspection",
             "detonator_inspection",
@@ -2654,7 +2616,7 @@ def record_stocktake(
         if int(inspector["id"]) == int(row["keeper_id"]):
             raise ConflictError("the keeper does not count their own store")
         checker = get_person(store, second_checker_ref)
-        _require_active(checker, "second-checking a stocktake")
+        require_active_person(checker, "second-checking a stocktake")
         if checker["id"] == inspector["id"]:
             raise ValidationError(
                 "the second checker is somebody other than the counter"
@@ -2727,8 +2689,7 @@ def record_stocktake(
                     now_iso(),
                 ),
             )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.stocktake",
             "detonator_inspection",
@@ -2798,8 +2759,7 @@ def resolve_stocktake(
             " WHERE id = ?",
             (format_moment(at), by["id"], resolution, row["id"]),
         )
-        _audit(
-            store,
+        store.audit(
             actor,
             "detonator.stocktake.resolve",
             "detonator_inspection",
@@ -3154,7 +3114,7 @@ def report(store: Store, *, at: datetime | None = None) -> dict[str, Any]:
         " COALESCE(SUM(quantity), 0) AS quantity"
         " FROM detonator_movements GROUP BY kind ORDER BY kind"
     )
-    totals = _bucket_sums(store, "1 = 1", ())
+    totals = bucket_sums(store, "detonator_movements", _BUCKETS, "1 = 1", ())
     received = sum(int(b["quantity_received"]) for b in batches)
     usable_value = sum(
         int(view["stock_value_cents"]) for view in stores if view["status"] == "active"

@@ -56,7 +56,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from . import identifiers
-from .crew import get_person, require_competency
+from .crew import get_person, require_active_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, get_station, sections_between
 from .lookups import person_code as _person_code
@@ -195,13 +195,6 @@ def _child_rows(
         f" ORDER BY {safe_order}",
         (parent_id,),
     )
-
-
-def _require_active(person: dict[str, Any], what: str) -> None:
-    if person["status"] != "active":
-        raise ConflictError(
-            f"{person['code']} is {person['status']}; {what} is done" " by active staff"
-        )
 
 
 def _asset(
@@ -443,7 +436,7 @@ def create_profile(
         kind, asset = _asset(store, locomotive_ref, vehicle_ref)
         _require_not_withdrawn(kind, asset, "gauged")
         measurer = get_person(store, measured_by_ref)
-        _require_active(measurer, "measuring a profile")
+        require_active_person(measurer, "measuring a profile")
         loco_id, vehicle_id = _asset_columns(kind, int(asset["id"]))
         code = next_code(store, "gauging_profiles", "GPR")
         profile_id = store.execute(
@@ -886,7 +879,7 @@ def survey_clearance(
         raise ValidationError("name exactly one of a section or a station")
     with store.write():
         surveyor = get_person(store, surveyed_by_ref)
-        _require_active(surveyor, "surveying clearances")
+        require_active_person(surveyor, "surveying clearances")
         section_id = station_id = None
         section = station = None
         if section_ref is not None:
@@ -1127,7 +1120,7 @@ def record_track_work(
     with store.write():
         section = get_section(store, section_ref)
         by = get_person(store, by_ref)
-        _require_active(by, "recording track work")
+        require_active_person(by, "recording track work")
         due = at.date() + timedelta(days=TRACK_WORK_RESURVEY_DAYS)
         rows = _section_clearances(store, section, current_only=True)
         pulled_in = 0
@@ -2146,9 +2139,9 @@ def plan_run(
         kind, asset = _asset(store, locomotive_ref, vehicle_ref)
         _require_not_withdrawn(kind, asset, "run under a gauging frame")
         planner = get_person(store, planned_by_ref)
-        _require_active(planner, "planning a gauging run")
+        require_active_person(planner, "planning a gauging run")
         lead = get_person(store, lead_ref)
-        _require_active(lead, "leading a gauging run")
+        require_active_person(lead, "leading a gauging run")
         profile_id = None
         if profile_ref is not None:
             profile = get_profile(store, profile_ref)
@@ -2397,7 +2390,7 @@ def complete_run(
     with store.write():
         row = get_run(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "completing a gauging run")
+        require_active_person(by, "completing a gauging run")
         blocking = _open_findings(store, int(row["id"]), ("critical", "major"))
         if blocking:
             codes = ", ".join(f"{f['code']} ({f['severity']})" for f in blocking)
@@ -2444,7 +2437,7 @@ def abort_run(
     with store.write():
         row = get_run(store, ref)
         by = get_person(store, by_ref)
-        _require_active(by, "aborting a gauging run")
+        require_active_person(by, "aborting a gauging run")
         return _finish_run_movement(
             store,
             actor,
@@ -2519,7 +2512,7 @@ def record_finding(
                 f" started {row['started_at']}"
             )
         finder = get_person(store, found_by_ref)
-        _require_active(finder, "recording findings")
+        require_active_person(finder, "recording findings")
         clearance = None
         if clearance_ref is not None:
             clearance = get_clearance(store, clearance_ref)
@@ -2646,7 +2639,7 @@ def resolve_finding(
                 f" finding {finding['found_at']}"
             )
         resolver = get_person(store, resolved_by_ref)
-        _require_active(resolver, "resolving findings")
+        require_active_person(resolver, "resolving findings")
         if finding["defect_id"] is not None:
             defect = get_defect(store, int(finding["defect_id"]))
             if defect["status"] != "resolved":
