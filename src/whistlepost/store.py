@@ -146,6 +146,14 @@ class Store:
         try:
             self.conn.execute("PRAGMA foreign_keys = ON")
             self.conn.execute("PRAGMA busy_timeout = 5000")
+            if not exists or self.path.stat().st_size == 0:
+                # A fresh database starts life at 1 KiB pages: the
+                # schema carries hundreds of small tables and
+                # indexes, and at the 4 KiB default each one costs
+                # a full page whether it holds a row or not, which
+                # tripled the empty file.  Existing databases keep
+                # the page size they were created with.
+                self.conn.execute("PRAGMA page_size = 1024")
             self._migrate()
         except BaseException:
             self.conn.close()
@@ -161,6 +169,27 @@ class Store:
                 f"database schema v{version} is newer than this "
                 f"Whistlepost (v{SCHEMA_VERSION}); upgrade Whistlepost"
             )
+        if version == 0:
+            # A brand-new database has nothing to preserve between
+            # migrations, so the whole schema lands in one
+            # transaction: one fsync instead of one per migration,
+            # and a failed creation leaves an empty file rather
+            # than a half-built schema.  Upgrades of a database
+            # that already holds data keep the per-migration
+            # transactions below, so each version bump still
+            # commits atomically with its DDL.
+            body = "\n".join(sql for _target, sql in MIGRATIONS)
+            script = (
+                f"BEGIN IMMEDIATE;\n{body}\n"
+                f"PRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;"
+            )
+            try:
+                self.conn.executescript(script)
+            except BaseException:
+                if self.conn.in_transaction:
+                    self.conn.execute("ROLLBACK")
+                raise
+            return
         for target, sql in MIGRATIONS:
             if version < target:
                 # executescript implicitly commits any open transaction,

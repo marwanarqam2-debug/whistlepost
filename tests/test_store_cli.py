@@ -167,3 +167,18 @@ def test_next_code_never_reuses_a_surviving_code(store: Store) -> None:
         next_code(store, "customers; DROP TABLE customers", "C")
     with pytest.raises(ValidationError):
         next_code(store, "customers", "c;")
+
+
+def test_fresh_database_uses_small_pages(tmp_path: Path) -> None:
+    # Hundreds of small tables at the 4 KiB default page size made
+    # an empty database over 6 MB; fresh databases start at 1 KiB.
+    db = tmp_path / "line.db"
+    with Store(db, create=True) as store:
+        page_size = store.conn.execute("PRAGMA page_size").fetchone()[0]
+        assert page_size == 1024
+        assert store.schema_version == SCHEMA_VERSION
+    assert db.stat().st_size < 3_000_000
+    # Reopening keeps the size and the data path working.
+    with Store(db) as store:
+        assert store.conn.execute("PRAGMA page_size").fetchone()[0] == 1024
+        assert set(store.counts()) == set(TABLES)
