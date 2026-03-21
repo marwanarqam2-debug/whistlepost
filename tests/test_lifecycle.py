@@ -209,8 +209,12 @@ def test_period_cost_folds_every_book(line_store: Store) -> None:
         line_store, ACTOR, job["id"], "in_progress", on=date(2026, 6, 10)
     )
     maintenance.set_job_status(
-        line_store, ACTOR, job["id"], "completed", on=date(2026, 6, 12),
-        next_exam_due=date(2027, 6, 12)
+        line_store,
+        ACTOR,
+        job["id"],
+        "completed",
+        on=date(2026, 6, 12),
+        next_exam_due=date(2027, 6, 12),
     )
     view = lifecycle.locomotive_cost(line_store, "7802", from_date=FROM, to_date=TO)
     assert view["fuel_cents"] == 800 * 30

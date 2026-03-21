@@ -96,9 +96,7 @@ def test_journey_direct_and_connection_rules(line_store: Store) -> None:
     assert [o["legs"][0]["service"] for o in tight] == ["2A01"]
     relaxed = departures.journey(line_store, "ALP", "CIN", on=ON, min_connection_min=3)
     changes = [
-        o
-        for o in relaxed["options"]
-        if o["changes"] == 1 and o["connection_min"] == 3
+        o for o in relaxed["options"] if o["changes"] == 1 and o["connection_min"] == 3
     ]
     assert len(changes) == 1
     assert changes[0]["change_at"] == "BEX"

@@ -84,8 +84,8 @@ def test_empty_and_missing_cells() -> None:
     assert "  items: -" in text
     assert "  label: none yet" in text
     # A key missing from a later row renders as a dash, not a crash.
-    assert text.splitlines()[-1].rstrip().endswith("-") or "BEX" in text
-    assert "BEX" in text
+    bex_line = next(line for line in text.splitlines() if line.startswith("BEX"))
+    assert bex_line.rstrip().endswith("-")
 
 
 def test_nested_table_indentation() -> None:
