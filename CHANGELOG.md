@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.20.1 - 2026-12-25
+
+- Quality: the verbatim _require_active copies in seven books, _require_any_competency in two and _bucket_sums in two now live once in crew.py and lookups.py, with the refusal wording unchanged
+- Quality: fresh databases start at 1 KiB pages and land the whole schema in one transaction, so an empty database is a third of its former size and creation is one fsync instead of one per migration; upgrades keep per-migration transactions
+- Quality: the render test asserts the missing-cell dash on the row itself instead of an either-way assertion
+
 ## 1.20.0 - 2026-12-25
 
 - Station adoption: one live community group per station with a named lead, committed tasks that record volunteers and minutes on completion, and independent inspections the lead cannot self-award (schema v113)
