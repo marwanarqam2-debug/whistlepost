@@ -11403,6 +11403,37 @@ CREATE INDEX idx_adoption_inspections_group
 """
 
 
+_MIGRATION_114 = """
+CREATE TABLE actors (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'operator', 'viewer')),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'suspended')),
+    person_id INTEGER REFERENCES people(id),
+    created_on TEXT NOT NULL,
+    suspended_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'suspended') = (suspended_on IS NOT NULL))
+);
+CREATE TABLE actor_events (
+    id INTEGER PRIMARY KEY,
+    actor_id INTEGER NOT NULL REFERENCES actors(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('registered', 'role_changed', 'suspended', 'reinstated')),
+    from_role TEXT CHECK (from_role IN ('admin', 'operator', 'viewer')),
+    to_role TEXT CHECK (to_role IN ('admin', 'operator', 'viewer')),
+    by_actor TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_actors_status_role ON actors(status, role);
+CREATE INDEX idx_actor_events_actor ON actor_events(actor_id, id);
+"""
+
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11517,6 +11548,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (111, _MIGRATION_111),
     (112, _MIGRATION_112),
     (113, _MIGRATION_113),
+    (114, _MIGRATION_114),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -11968,5 +12000,7 @@ TABLES: tuple[str, ...] = (
     "adoption_groups",
     "adoption_tasks",
     "adoption_inspections",
+    "actors",
+    "actor_events",
     "audit_log",
 )

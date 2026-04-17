@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from . import identifiers
-from .errors import NotFoundError, ValidationError
+from .errors import AuthorizationError, NotFoundError, ValidationError
 from .schema import MIGRATIONS, SCHEMA_VERSION, TABLES
 
 __all__ = [
@@ -260,6 +260,40 @@ class Store:
             cursor = self.conn.execute(sql, params)
             return int(cursor.lastrowid or 0)
 
+    def authorize(self, actor: str, action: str) -> None:
+        """Refuse a write by an actor the registry does not allow.
+
+        Enforcement lives here, at the audit write every mutation
+        already makes inside its transaction, so no domain module
+        can forget it and a refused change rolls back whole.  An
+        empty registry enforces nothing (the original free-text
+        attribution), the bootstrap registration that creates the
+        first admin is allowed, and importing into a fresh empty
+        database is allowed because the registry arrives with the
+        data being imported.
+        """
+        row = self.one("SELECT COUNT(*) AS n FROM actors")
+        registered = int(row["n"]) if row else 0
+        if registered == 0 or action == "portability.import":
+            return
+        if action == "actor.registered" and registered == 1:
+            return
+        found = self.one("SELECT role, status FROM actors WHERE name = ?", (actor,))
+        if found is None:
+            raise AuthorizationError(
+                f"{actor} is not a registered actor; an admin must"
+                " register them before they can write"
+            )
+        if found["status"] != "active":
+            raise AuthorizationError(
+                f"{actor} is suspended and cannot write;"
+                " an admin must reinstate them first"
+            )
+        if found["role"] not in ("admin", "operator"):
+            raise AuthorizationError(
+                f"{actor} is registered as a viewer; viewers cannot write"
+            )
+
     def audit(
         self,
         actor: str,
@@ -268,6 +302,7 @@ class Store:
         entity_id: int | None,
         details: dict[str, Any] | None = None,
     ) -> None:
+        self.authorize(actor, action)
         self.execute(
             "INSERT INTO audit_log (actor, action, entity, entity_id,"
             " details, created_at) VALUES (?, ?, ?, ?, ?, ?)",

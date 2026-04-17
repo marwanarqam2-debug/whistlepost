@@ -228,6 +228,8 @@ def import_from(store: Store, actor: str | None, path: str | Path) -> dict[str, 
 
 def backup_to(store: Store, actor: str | None, path: str | Path) -> dict[str, Any]:
     actor = require_actor(actor)
+    # Refuse before any file exists, not at the audit write after.
+    store.authorize(actor, "portability.backup")
     target = Path(path)
     if target.exists():
         raise ConflictError(

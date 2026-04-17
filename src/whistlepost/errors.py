@@ -40,6 +40,17 @@ class TransitionError(WhistlepostError):
     exit_code = 1
 
 
+class AuthorizationError(WhistlepostError):
+    """The named actor may not write: unregistered, suspended, viewer.
+
+    Only raised once the actor registry holds anyone; an empty
+    registry keeps the original free-text attribution.
+    """
+
+    code = "not_authorized"
+    exit_code = 1
+
+
 class FitnessError(WhistlepostError):
     """A locomotive, formation or service is not fit to run as asked."""
 
