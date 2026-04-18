@@ -18,6 +18,7 @@ from typing import Any
 
 from . import (
     __version__,
+    handlers_actors,
     handlers_actuals,
     handlers_adhesion,
     handlers_adoption,
@@ -260,6 +261,7 @@ _REGISTRARS = (
     handlers_succession.register,
     handlers_loadfactor.register,
     handlers_adoption.register,
+    handlers_actors.register,
 )
 
 
