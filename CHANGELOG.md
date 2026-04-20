@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.21.0 - 2026-12-25
+
+- Actor registry: who may write, in what role -- admin, operator or viewer -- with the first actor an admin, only admins managing the registry, and the last active admin protected from suspension and demotion (schema v114)
+- Once anyone is registered, every mutation is authorised at its audit write inside the same transaction: unregistered, suspended and viewer actors are refused and the change rolls back whole; an empty registry keeps the original free-text attribution
+- The report names dormant actors and pre-registry audit history; SECURITY.md states plainly that this is authorisation, not authentication
+
 ## 1.20.1 - 2026-12-25
 
 - Quality: the verbatim _require_active copies in seven books, _require_any_competency in two and _bucket_sums in two now live once in crew.py and lookups.py, with the refusal wording unchanged

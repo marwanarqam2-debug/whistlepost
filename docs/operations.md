@@ -792,3 +792,9 @@ A plan (`succession plan add --role ROLE --candidate CODE --mentor CODE --target
 
 A community group adopts a station (`adoption group add NAME --station CODE --lead CODE`): one live group per station, led by an active volunteer. Tasks (`adoption task add ADOPT TITLE --kind gardening|cleaning|painting|posters|litter|planters|inspection|other --due DATE`) commit the group to work; completing one records the volunteers and minutes actually given. Inspections (`adoption inspect ADOPT --inspector CODE --score N`) are independent -- the group lead cannot inspect their own station.
 A group ends only with no planned tasks outstanding. `adoption report` lists unadopted stations, overdue tasks, total volunteer minutes, and groups whose latest inspection is stale or missing.
+
+## Actor registry
+
+An actor (`actor add NAME --role ROLE [--person CODE]`, ROLE one of admin, operator, viewer) is a named writer on the registry. The first actor registered must be an admin, and from then on only admins register, suspend (`actor suspend ACT --reason TEXT`), reinstate or re-role (`actor role ACT ROLE`) anyone; the last active admin can neither be suspended nor demoted.
+Once the registry holds anyone, every write is authorised at its audit row inside the same transaction: an unregistered name, a suspended actor or a viewer is refused with `not_authorized` and nothing is left behind. An empty registry enforces nothing, so a database that never registers anyone behaves exactly as before. Importing into a fresh empty database is exempt, because the registry arrives with the data.
+**`actor report`** shows whether enforcement is on, the role counts, suspended and dormant actors, and the audit history written by names that were never registered.

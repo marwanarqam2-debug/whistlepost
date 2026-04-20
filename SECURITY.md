@@ -2,12 +2,23 @@
 
 ## Model
 
-Whistlepost is a local, single-operator CLI over one SQLite file.
-There is no server, no network listener and no account system:
-anyone who can run the program against the database file can change
-it, and `--actor` is an attribution label recorded in the audit
-trail, not an authentication credential. Treat the database file
-itself as the security boundary:
+Whistlepost is a local CLI over one SQLite file. There is no
+server and no network listener. `--actor` is an attribution label
+recorded in the audit trail, not an authentication credential --
+but once the actor registry holds anyone (`actor add NAME --role
+admin|operator|viewer`, schema v114), writes are authorised
+against it: only registered, active operators and admins may
+change anything, viewers may write nothing, and a refused change
+rolls back whole. The first actor registered must be an admin,
+only admins manage the registry, and the last active admin can
+neither be suspended nor demoted. An empty registry keeps the
+original free-text attribution, so existing databases keep
+working until the railway chooses to register its people.
+
+That is authorisation, not authentication: there is still no
+credential, so it stops honest mistakes and casual misuse, not a
+determined person with the database file. Treat the database
+file itself as the security boundary:
 
 - Database, export and backup files are created `0600` and are
   never overwritten silently. They contain personal data (bookings,
