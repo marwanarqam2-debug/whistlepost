@@ -16,7 +16,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - run: pip install -e ".[dev]"
+      # The dev toolchain is locked with hashes for Python 3.12
+      # (requirements-dev.lock, generated from requirements-dev.txt);
+      # other versions install the same direct pins from pyproject.
+      - if: matrix.python-version == '3.12'
+        run: |
+          pip install --require-hashes -r requirements-dev.lock
+          pip install -e . --no-deps
+      - if: matrix.python-version != '3.12'
+        run: pip install -e ".[dev]"
       - run: ruff check src tests
       - run: ruff format --check src tests
       - run: mypy src
