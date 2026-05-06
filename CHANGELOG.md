@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.21.1 - 2026-12-25
+
+- Quality: the README feature wall is now grouped by operating area -- line and trains, passengers and revenue, people, stock and safety, money and governance, the place itself -- so the surface can be navigated
+- Quality: requirements-dev.lock pins the whole dev toolchain with hashes, generated from requirements-dev.txt; CI installs from the lock on Python 3.12 and CONTRIBUTING.md says how to regenerate it
+
 ## 1.21.0 - 2026-12-25
 
 - Actor registry: who may write, in what role -- admin, operator or viewer -- with the first actor an admin, only admins managing the registry, and the last active admin protected from suspension and demotion (schema v114)
