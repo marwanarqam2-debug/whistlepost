@@ -64,6 +64,32 @@ def rows_by_id(store: Store, table: str, ids: list[int]) -> dict[int, dict[str, 
     return {int(row["id"]): row for row in rows}
 
 
+class CodeBook:
+    """Codes for many rows, resolved in one query per table.
+
+    List views display the code of every foreign key they carry;
+    resolving each with its own query is the N+1 that grows with
+    the list.  A view builds one CodeBook from the rows it is
+    about to render -- ``CodeBook(store, {"stations": rows,
+    "people": rows}, fields={...})`` is spelled out at each call
+    site as table-to-id-iterable -- and then reads codes from
+    memory.  Single-row views keep the per-row helpers above.
+    """
+
+    def __init__(self, store: Store, wanted: dict[str, list[Any]]) -> None:
+        self._codes: dict[str, dict[int, str]] = {}
+        for table, ids in wanted.items():
+            rows = rows_by_id(store, table, [int(i) for i in ids if i is not None])
+            self._codes[table] = {
+                row_id: str(row["code"]) for row_id, row in rows.items()
+            }
+
+    def code(self, table: str, row_id: Any) -> str | None:
+        if row_id is None:
+            return None
+        return self._codes.get(table, {}).get(int(row_id))
+
+
 def bucket_sums(
     store: Store,
     table: str,
