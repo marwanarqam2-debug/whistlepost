@@ -1818,3 +1818,43 @@ def test_plan_close_blocked_by_live_work(line_store: Store) -> None:
             reason="season over",
             at=datetime(2027, 3, 31, 18, 0),
         )
+
+
+def test_ice_list_query_count_is_constant(line_store: Store) -> None:
+    setup_people(line_store)
+
+    def record(station: str, inspector: str, day: int) -> None:
+        winterops.record_ice_inspection(
+            line_store,
+            ACTOR,
+            location_kind="platform",
+            location="canopy edge",
+            inspector_ref=inspector,
+            risk="moderate",
+            station_ref=station,
+            at=at(day, 8),
+        )
+
+    def count_selects() -> tuple[int, int]:
+        seen: list[str] = []
+        line_store.conn.set_trace_callback(seen.append)
+        try:
+            rows = winterops.list_ice_inspections(line_store, at=at(10, 9))
+        finally:
+            line_store.conn.set_trace_callback(None)
+        selects = [s for s in seen if s.lstrip().upper().startswith("SELECT")]
+        return len(rows), len(selects)
+
+    record("ALP", "SG01", 5)
+    rows_one, selects_one = count_selects()
+    record("BEX", "SE01", 6)
+    record("CIN", "SG01", 7)
+    record("ALP", "SE01", 8)
+    rows_four, selects_four = count_selects()
+    assert (rows_one, rows_four) == (1, 4)
+    # Codes resolve through one CodeBook query per table, however
+    # many inspections the list carries.
+    assert selects_four == selects_one
+    listed = winterops.list_ice_inspections(line_store, at=at(10, 9))
+    assert [r["station"] for r in listed] == ["ALP", "BEX", "CIN", "ALP"]
+    assert [r["inspector"] for r in listed] == ["SG01", "SE01", "SG01", "SE01"]

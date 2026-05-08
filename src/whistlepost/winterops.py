@@ -65,7 +65,7 @@ from .errors import (
     conflict_or_validation,
 )
 from .line import get_section, get_station
-from .lookups import person_code as _person_code
+from .lookups import CodeBook, person_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle, locomotive_fitness
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
@@ -276,16 +276,32 @@ def get_review_action(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "winter_review_actions", ref, "review action")
 
 
-def _station_code(store: Store, station_id: Any) -> str | None:
+def _station_code(
+    store: Store, station_id: Any, codes: CodeBook | None = None
+) -> str | None:
+    if codes is not None:
+        return codes.code("stations", station_id)
     if station_id is None:
         return None
     return str(get_station(store, int(station_id))["code"])
 
 
-def _section_code(store: Store, section_id: Any) -> str | None:
+def _section_code(
+    store: Store, section_id: Any, codes: CodeBook | None = None
+) -> str | None:
+    if codes is not None:
+        return codes.code("sections", section_id)
     if section_id is None:
         return None
     return str(get_section(store, int(section_id))["code"])
+
+
+def _person_code(
+    store: Store, person_id: Any, codes: CodeBook | None = None
+) -> str | None:
+    if codes is not None:
+        return codes.code("people", person_id)
+    return person_code(store, person_id)
 
 
 def _cost(value: int, what: str = "cost") -> int:
@@ -1003,16 +1019,18 @@ def _run_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _ice_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]:
+def _ice_view(
+    store: Store, row: dict[str, Any], at: datetime, codes: CodeBook | None = None
+) -> dict[str, Any]:
     return {
         "id": row["id"],
         "code": row["code"],
-        "station": _station_code(store, row["station_id"]),
-        "section": _section_code(store, row["section_id"]),
+        "station": _station_code(store, row["station_id"], codes),
+        "section": _section_code(store, row["section_id"], codes),
         "location_kind": row["location_kind"],
         "location": row["location"],
         "inspected_at": row["inspected_at"],
-        "inspector": _person_code(store, row["inspector_id"]),
+        "inspector": _person_code(store, row["inspector_id"], codes),
         "icicle_max_mm": row["icicle_max_mm"],
         "ice_on_rail": bool(row["ice_on_rail"]),
         "risk": row["risk"],
@@ -1025,37 +1043,47 @@ def _ice_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]
             and _moment(row["next_due_at"]) < at
         ),
         "cleared_at": row["cleared_at"],
-        "cleared_by": _person_code(store, row["cleared_by_id"]),
+        "cleared_by": _person_code(store, row["cleared_by_id"], codes),
         "cost_cents": row["cost_cents"],
         "cost": format_money(int(row["cost_cents"])),
         "notes": row["notes"] or None,
     }
 
 
-def _suspension_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]:
+def _suspension_view(
+    store: Store, row: dict[str, Any], at: datetime, codes: CodeBook | None = None
+) -> dict[str, Any]:
     end = _moment(row["reopened_at"]) if row["reopened_at"] else at
     return {
         "id": row["id"],
         "code": row["code"],
         "plan": (
-            get_plan(store, int(row["plan_id"]))["code"]
-            if row["plan_id"] is not None
-            else None
+            codes.code("winter_plans", row["plan_id"])
+            if codes is not None
+            else (
+                get_plan(store, int(row["plan_id"]))["code"]
+                if row["plan_id"] is not None
+                else None
+            )
         ),
-        "section": _section_code(store, row["section_id"]),
+        "section": _section_code(store, row["section_id"], codes),
         "whole_line": row["section_id"] is None,
-        "decided_by": _person_code(store, row["decided_by_id"]),
+        "decided_by": _person_code(store, row["decided_by_id"], codes),
         "reason": row["reason"],
         "depth_mm": row["depth_mm"],
         "suspended_at": row["suspended_at"],
         "status": row["status"],
         "reopened_at": row["reopened_at"],
-        "reopened_by": _person_code(store, row["reopened_by_id"]),
+        "reopened_by": _person_code(store, row["reopened_by_id"], codes),
         "reopen_depth_mm": row["reopen_depth_mm"],
         "clearance_run": (
-            get_clearance_run(store, int(row["clearance_run_id"]))["code"]
-            if row["clearance_run_id"] is not None
-            else None
+            codes.code("winter_clearance_runs", row["clearance_run_id"])
+            if codes is not None
+            else (
+                get_clearance_run(store, int(row["clearance_run_id"]))["code"]
+                if row["clearance_run_id"] is not None
+                else None
+            )
         ),
         "speed_limit_kmh": row["speed_limit_kmh"],
         "suspended_minutes": max(
@@ -1065,31 +1093,42 @@ def _suspension_view(store: Store, row: dict[str, Any], at: datetime) -> dict[st
     }
 
 
-def _review_view(store: Store, row: dict[str, Any], at: datetime) -> dict[str, Any]:
-    actions = store.all(
-        "SELECT * FROM winter_review_actions WHERE review_id = ?"
-        " ORDER BY due_on, code",
-        (row["id"],),
-    )
+def _review_view(
+    store: Store,
+    row: dict[str, Any],
+    at: datetime,
+    codes: CodeBook | None = None,
+    actions: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    if actions is None:
+        actions = store.all(
+            "SELECT * FROM winter_review_actions WHERE review_id = ?"
+            " ORDER BY due_on, code",
+            (row["id"],),
+        )
     costs = winter_costs(
         store, from_at=_moment(row["event_from"]), to_at=_moment(row["event_to"])
     )
     return {
         "id": row["id"],
         "code": row["code"],
-        "plan": get_plan(store, int(row["plan_id"]))["code"],
-        "chair": _person_code(store, row["chair_id"]),
+        "plan": (
+            codes.code("winter_plans", row["plan_id"])
+            if codes is not None
+            else get_plan(store, int(row["plan_id"]))["code"]
+        ),
+        "chair": _person_code(store, row["chair_id"], codes),
         "event_from": row["event_from"],
         "event_to": row["event_to"],
         "status": row["status"],
         "findings": row["findings"] or None,
         "finalised_at": row["finalised_at"],
-        "finalised_by": _person_code(store, row["finalised_by_id"]),
+        "finalised_by": _person_code(store, row["finalised_by_id"], codes),
         "actions": [
             {
                 "code": a["code"],
                 "title": a["title"],
-                "owner": _person_code(store, a["owner_id"]),
+                "owner": _person_code(store, a["owner_id"], codes),
                 "due_on": a["due_on"],
                 "status": a["status"],
                 "overdue": a["status"] == "open"
@@ -3667,9 +3706,17 @@ def list_ice_inspections(
     sql = "SELECT * FROM winter_ice_inspections"
     if open_only:
         sql += " WHERE status != 'cleared'"
-    return [
-        _ice_view(store, r, at) for r in store.all(sql + " ORDER BY inspected_at, code")
-    ]
+    rows = store.all(sql + " ORDER BY inspected_at, code")
+    codes = CodeBook(
+        store,
+        {
+            "stations": [r["station_id"] for r in rows],
+            "sections": [r["section_id"] for r in rows],
+            "people": [r["inspector_id"] for r in rows]
+            + [r["cleared_by_id"] for r in rows],
+        },
+    )
+    return [_ice_view(store, r, at, codes) for r in rows]
 
 
 def _active_plan(store: Store) -> dict[str, Any] | None:
@@ -3918,10 +3965,18 @@ def list_suspensions(
     if status is not None:
         sql += " WHERE status = ?"
         params = (status,)
-    return [
-        _suspension_view(store, r, at)
-        for r in store.all(sql + " ORDER BY suspended_at, code", params)
-    ]
+    rows = store.all(sql + " ORDER BY suspended_at, code", params)
+    codes = CodeBook(
+        store,
+        {
+            "winter_plans": [r["plan_id"] for r in rows],
+            "sections": [r["section_id"] for r in rows],
+            "winter_clearance_runs": [r["clearance_run_id"] for r in rows],
+            "people": [r["decided_by_id"] for r in rows]
+            + [r["reopened_by_id"] for r in rows],
+        },
+    )
+    return [_suspension_view(store, r, at, codes) for r in rows]
 
 
 def show_suspension(
@@ -4187,9 +4242,31 @@ def list_reviews(
     if status is not None:
         sql += " WHERE status = ?"
         params = (status,)
+    rows = store.all(sql + " ORDER BY event_from, code", params)
+    actions_by_review: dict[int, list[dict[str, Any]]] = {
+        int(r["id"]): [] for r in rows
+    }
+    if rows:
+        marks = ", ".join("?" for _ in rows)
+        for action in store.all(
+            "SELECT * FROM winter_review_actions"  # noqa: S608
+            f" WHERE review_id IN ({marks}) ORDER BY due_on, code",
+            tuple(int(r["id"]) for r in rows),
+        ):
+            actions_by_review[int(action["review_id"])].append(action)
+    codes = CodeBook(
+        store,
+        {
+            "winter_plans": [r["plan_id"] for r in rows],
+            "people": [r["chair_id"] for r in rows]
+            + [r["finalised_by_id"] for r in rows]
+            + [
+                a["owner_id"] for actions in actions_by_review.values() for a in actions
+            ],
+        },
+    )
     return [
-        _review_view(store, r, at)
-        for r in store.all(sql + " ORDER BY event_from, code", params)
+        _review_view(store, r, at, codes, actions_by_review[int(r["id"])]) for r in rows
     ]
 
 
