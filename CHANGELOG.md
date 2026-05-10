@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.0 - 2026-12-25
+
+- Crew fatigue: train turns (at actual times where recorded) and duty shifts folded per person into minutes, days worked, longest consecutive run, heaviest rolling seven days, night turns and rest breaches between consecutive turns however they were booked, with thresholds as stated parameters
+
 ## 1.21.2 - 2026-12-25
 
 - Quality: winter ice, suspension and review lists resolve station, section, person, plan and clearance-run codes through one batched CodeBook query per table instead of per row, and review actions load in one query for the whole list; a trace test holds the query count constant as rows grow
