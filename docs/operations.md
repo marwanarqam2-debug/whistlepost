@@ -798,3 +798,8 @@ A group ends only with no planned tasks outstanding. `adoption report` lists una
 An actor (`actor add NAME --role ROLE [--person CODE]`, ROLE one of admin, operator, viewer) is a named writer on the registry. The first actor registered must be an admin, and from then on only admins register, suspend (`actor suspend ACT --reason TEXT`), reinstate or re-role (`actor role ACT ROLE`) anyone; the last active admin can neither be suspended nor demoted.
 Once the registry holds anyone, every write is authorised at its audit row inside the same transaction: an unregistered name, a suspended actor or a viewer is refused with `not_authorized` and nothing is left behind. An empty registry enforces nothing, so a database that never registers anyone behaves exactly as before. Importing into a fresh empty database is exempt, because the registry arrives with the data.
 **`actor report`** shows whether enforcement is on, the role counts, suspended and dormant actors, and the audit history written by names that were never registered.
+
+## Crew fatigue
+
+fatigue report --from DATE --to DATE [--min-rest-hours 12] [--max-week-hours 60] [--max-consecutive-days 6] ranks people heaviest first and flags rest breaches, heavy weeks and long runs.
+fatigue person CODE --from DATE --to DATE lists one person's turns with the rest before each, so a late duty shift before an early train is visible even though neither book alone would refuse it.

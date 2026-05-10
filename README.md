@@ -34,8 +34,9 @@ check each other rather than merely recording:
 **People**
 
 - Crew rostering with route knowledge, rest hours and competency
-  expiry; training and assessment; medicals with restrictions;
-  competency succession and key-person risk
+  expiry; fatigue reporting that folds train turns and duty shifts
+  into rest breaches and consecutive days; training and assessment;
+  medicals with restrictions; competency succession and key-person risk
 - Volunteer duty shifts, recruitment campaigns with a screened
   applicant funnel, retention standing and long-service awards,
   expenses, PPE and uniform issue, period uniforms
