@@ -803,3 +803,8 @@ Once the registry holds anyone, every write is authorised at its audit row insid
 
 fatigue report --from DATE --to DATE [--min-rest-hours 12] [--max-week-hours 60] [--max-consecutive-days 6] ranks people heaviest first and flags rest breaches, heavy weeks and long runs.
 fatigue person CODE --from DATE --to DATE lists one person's turns with the rest before each, so a late duty shift before an early train is visible even though neither book alone would refuse it.
+
+## Timetable robustness
+
+robustness report --from DATE --to DATE [--min-slack-minutes 5] [--min-turnaround-minutes 15] [--min-crossing-minutes 5] lists tight-slack services, tight turnarounds, crossing pairs tightest first, absorption aggregates and a per-day breakdown.
+robustness service CODE [--on DATE] re-derives one service in its whole day's context, with per-section effective speeds and estimated entry and exit times. Cancelled services are excluded and refused in detail; a broken route is flagged, never guessed.

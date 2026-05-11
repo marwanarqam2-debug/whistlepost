@@ -12,7 +12,9 @@ check each other rather than merely recording:
   train formations with haulage and brake rules
 - Timetabled and special services with single-line conflict
   detection, seasonal patterns, actual running and delay
-  attribution, departure boards and journey planning
+  attribution, departure boards, journey planning and timetable
+  robustness (slack against minimum running time, turnarounds,
+  crossing separation, delay absorption)
 - A signalman's block register, level crossings, operating
   notices with crew acknowledgement, disruption declaration with
   per-service recovery, protected connections, and an operating-day
