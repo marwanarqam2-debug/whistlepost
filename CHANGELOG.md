@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.24.0 - 2026-12-25
+
+- Observability: the audit trail folded into per-book and per-actor activity, busiest days, stale books and audit-coverage blind spots (tables with rows but no audit entries), plus database metrics -- as-of is a stated parameter, never a hidden today, and row counts come from one batched query
+
 ## 1.23.0 - 2026-12-25
 
 - Timetable robustness: scheduled duration against minimum running time from section limits and locomotive maximum (restricted sections capped), slack minutes and percent, same-formation turnaround margins, opposing single-line crossing separation estimated by interpolating booked times, and delay absorption from actuals -- thresholds as stated parameters, two batched queries
