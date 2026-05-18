@@ -90,6 +90,7 @@ from . import (
     handlers_medicals,
     handlers_membership,
     handlers_notices,
+    handlers_observability,
     handlers_ops,
     handlers_overhauls,
     handlers_paintshop,
@@ -265,6 +266,7 @@ _REGISTRARS = (
     handlers_adoption.register,
     handlers_fatigue.register,
     handlers_robustness.register,
+    handlers_observability.register,
     handlers_actors.register,
 )
 
