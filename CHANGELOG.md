@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0 - 2026-12-25
+
+- Timetable robustness: scheduled duration against minimum running time from section limits and locomotive maximum (restricted sections capped), slack minutes and percent, same-formation turnaround margins, opposing single-line crossing separation estimated by interpolating booked times, and delay absorption from actuals -- thresholds as stated parameters, two batched queries
+
 ## 1.22.0 - 2026-12-25
 
 - Crew fatigue: train turns (at actual times where recorded) and duty shifts folded per person into minutes, days worked, longest consecutive run, heaviest rolling seven days, night turns and rest breaches between consecutive turns however they were booked, with thresholds as stated parameters
