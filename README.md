@@ -75,6 +75,8 @@ check each other rather than merely recording:
 
 Every book validates at the boundary, derives state rather than
 storing it twice, and writes an audit row for every change.
+Observability reporting folds that audit trail into per-book and
+per-actor activity, stale books and audit-coverage blind spots.
 Exports are checksummed and backups verified before restore.
 See `docs/operations.md` for the full operating model.
 

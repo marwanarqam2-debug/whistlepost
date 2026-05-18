@@ -808,3 +808,8 @@ fatigue person CODE --from DATE --to DATE lists one person's turns with the rest
 
 robustness report --from DATE --to DATE [--min-slack-minutes 5] [--min-turnaround-minutes 15] [--min-crossing-minutes 5] lists tight-slack services, tight turnarounds, crossing pairs tightest first, absorption aggregates and a per-day breakdown.
 robustness service CODE [--on DATE] re-derives one service in its whole day's context, with per-section effective speeds and estimated entry and exit times. Cancelled services are excluded and refused in detail; a broken route is flagged, never guessed.
+
+## Observability
+
+observability report [--as-of DATE] [--stale-days 30] bounds the audit trail at as-of so past reports re-run identically; child tables audited through their parent are named as blind spots, not accusations.
+observability actor NAME [--as-of DATE] breaks one writer's activity down by book and action; an unknown actor is refused, not reported empty.
