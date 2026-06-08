@@ -11434,6 +11434,57 @@ CREATE INDEX idx_actor_events_actor ON actor_events(actor_id, id);
 """
 
 
+_MIGRATION_115 = """
+CREATE TABLE brake_tests (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    tester_id INTEGER NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('continuity', 'leakage', 'full')),
+    on_date TEXT NOT NULL,
+    vehicles_count INTEGER NOT NULL CHECK (vehicles_count BETWEEN 0 AND 60),
+    created_deci INTEGER NOT NULL CHECK (created_deci BETWEEN 0 AND 300),
+    held_deci INTEGER NOT NULL CHECK (held_deci BETWEEN 0 AND 300),
+    held_minutes INTEGER NOT NULL CHECK (held_minutes BETWEEN 1 AND 120),
+    result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (held_deci <= created_deci)
+);
+CREATE TABLE brake_test_vehicles (
+    id INTEGER PRIMARY KEY,
+    test_id INTEGER NOT NULL REFERENCES brake_tests(id),
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+    piston_travel_mm INTEGER NOT NULL
+        CHECK (piston_travel_mm BETWEEN 0 AND 400),
+    cylinder_ok INTEGER NOT NULL CHECK (cylinder_ok IN (0, 1)),
+    handbrake_ok INTEGER NOT NULL CHECK (handbrake_ok IN (0, 1)),
+    UNIQUE (test_id, vehicle_id)
+);
+CREATE TABLE brake_restrictions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    test_id INTEGER NOT NULL REFERENCES brake_tests(id),
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'lifted')),
+    placed_on TEXT NOT NULL,
+    lifted_on TEXT,
+    lifted_by_test_id INTEGER REFERENCES brake_tests(id),
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'lifted') = (lifted_on IS NOT NULL)),
+    CHECK ((status = 'lifted') = (lifted_by_test_id IS NOT NULL))
+);
+CREATE UNIQUE INDEX idx_brake_one_live_restriction
+    ON brake_restrictions(locomotive_id) WHERE status = 'active';
+CREATE INDEX idx_brake_tests_loco
+    ON brake_tests(locomotive_id, on_date, id);
+CREATE INDEX idx_brake_test_vehicles_test
+    ON brake_test_vehicles(test_id, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11549,6 +11600,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (112, _MIGRATION_112),
     (113, _MIGRATION_113),
     (114, _MIGRATION_114),
+    (115, _MIGRATION_115),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -12002,5 +12054,8 @@ TABLES: tuple[str, ...] = (
     "adoption_inspections",
     "actors",
     "actor_events",
+    "brake_tests",
+    "brake_test_vehicles",
+    "brake_restrictions",
     "audit_log",
 )
