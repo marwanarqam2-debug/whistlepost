@@ -34,6 +34,7 @@ from . import (
     handlers_block,
     handlers_boardpack,
     handlers_bothy,
+    handlers_braketests,
     handlers_budgets,
     handlers_camping,
     handlers_catering,
@@ -268,6 +269,7 @@ _REGISTRARS = (
     handlers_robustness.register,
     handlers_observability.register,
     handlers_actors.register,
+    handlers_braketests.register,
 )
 
 
