@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.25.0 - 2026-12-25
+
+- Brake tests (schema 115): continuity, leakage and full tests with derived verdicts from vacuum creation and leak limits
+- Per-vehicle cylinder, handbrake and piston-travel checks on full tests
+- A failed test restricts the locomotive; only a passing full test lifts the restriction
+- Report of restricted, stale-pass and retest-awaiting locomotives with window pass rate
+
 ## 1.24.0 - 2026-12-25
 
 - Observability: the audit trail folded into per-book and per-actor activity, busiest days, stale books and audit-coverage blind spots (tables with rows but no audit entries), plus database metrics -- as-of is a stated parameter, never a hidden today, and row counts come from one batched query

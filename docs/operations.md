@@ -813,3 +813,12 @@ robustness service CODE [--on DATE] re-derives one service in its whole day's co
 
 observability report [--as-of DATE] [--stale-days 30] bounds the audit trail at as-of so past reports re-run identically; child tables audited through their parent are named as blind spots, not accusations.
 observability actor NAME [--as-of DATE] breaks one writer's activity down by book and action; an unknown actor is refused, not reported empty.
+
+## Brake tests
+
+Record a test with `braketest record LOCO --tester CODE --kind continuity
+leakage
+full --vehicles N --created INHG --held INHG --held-minutes M`; a full test adds `--vehicle NUMBER:PISTON_MM:ok
+fail:ok
+fail` per vehicle. The verdict is derived from the limits, never declared.
+A failure places one live restriction on the locomotive; only a later passing full test lifts it. `braketest restrictions` lists them and `braketest report` shows restricted, stale-pass and retest-awaiting locomotives with the window pass rate.

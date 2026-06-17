@@ -73,6 +73,7 @@ check each other rather than merely recording:
   tours, footplate experiences, heritage bus feeders, car
   parking, photography permits, energy and carbon reporting
 
+Brake continuity, leakage and full tests derive their verdict from vacuum limits and per-vehicle checks, and a failure restricts the locomotive until a passing full test lifts it.
 Every book validates at the boundary, derives state rather than
 storing it twice, and writes an audit row for every change.
 Observability reporting folds that audit trail into per-book and
