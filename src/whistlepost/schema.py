@@ -11485,6 +11485,48 @@ CREATE INDEX idx_brake_test_vehicles_test
     ON brake_test_vehicles(test_id, id);
 """
 
+_MIGRATION_116 = """
+CREATE TABLE rule_amendments (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    section TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'issued', 'superseded', 'withdrawn')),
+    issued_on TEXT,
+    effective_on TEXT,
+    supersedes_id INTEGER REFERENCES rule_amendments(id),
+    created_at TEXT NOT NULL,
+    CHECK ((status IN ('issued', 'superseded'))
+        = (issued_on IS NOT NULL)),
+    CHECK ((issued_on IS NULL) = (effective_on IS NULL)),
+    CHECK (effective_on IS NULL OR effective_on >= issued_on)
+);
+CREATE TABLE rule_amendment_roles (
+    id INTEGER PRIMARY KEY,
+    amendment_id INTEGER NOT NULL REFERENCES rule_amendments(id),
+    role TEXT NOT NULL CHECK (role IN
+        ('driver', 'fireman', 'guard', 'signalman', 'shunter',
+         'ticket_inspector', 'station_master')),
+    UNIQUE (amendment_id, role)
+);
+CREATE TABLE rule_acknowledgements (
+    id INTEGER PRIMARY KEY,
+    amendment_id INTEGER NOT NULL REFERENCES rule_amendments(id),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    ack_on TEXT NOT NULL,
+    method TEXT NOT NULL
+        CHECK (method IN ('signed', 'briefed', 'assessed')),
+    created_at TEXT NOT NULL,
+    UNIQUE (amendment_id, person_id)
+);
+CREATE INDEX idx_rule_amendments_status
+    ON rule_amendments(status, effective_on);
+CREATE INDEX idx_rule_acks_amendment
+    ON rule_acknowledgements(amendment_id, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11601,6 +11643,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (113, _MIGRATION_113),
     (114, _MIGRATION_114),
     (115, _MIGRATION_115),
+    (116, _MIGRATION_116),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -12057,5 +12100,8 @@ TABLES: tuple[str, ...] = (
     "brake_tests",
     "brake_test_vehicles",
     "brake_restrictions",
+    "rule_amendments",
+    "rule_amendment_roles",
+    "rule_acknowledgements",
     "audit_log",
 )
