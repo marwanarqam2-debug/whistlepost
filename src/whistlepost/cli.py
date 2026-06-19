@@ -112,6 +112,7 @@ from . import (
     handlers_retention,
     handlers_risks,
     handlers_robustness,
+    handlers_rulebook,
     handlers_safeguarding,
     handlers_seats,
     handlers_shifts,
@@ -270,6 +271,7 @@ _REGISTRARS = (
     handlers_observability.register,
     handlers_actors.register,
     handlers_braketests.register,
+    handlers_rulebook.register,
 )
 
 
