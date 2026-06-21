@@ -74,6 +74,7 @@ check each other rather than merely recording:
   parking, photography permits, energy and carbon reporting
 
 Brake continuity, leakage and full tests derive their verdict from vacuum limits and per-vehicle checks, and a failure restricts the locomotive until a passing full test lifts it.
+Rule book amendments bind safety-critical roles and derive their outstanding acknowledgement list from the live competency register, so a newly qualified driver appears on it unprompted.
 Every book validates at the boundary, derives state rather than
 storing it twice, and writes an audit row for every change.
 Observability reporting folds that audit trail into per-book and

@@ -822,3 +822,8 @@ full --vehicles N --created INHG --held INHG --held-minutes M`; a full test adds
 fail:ok
 fail` per vehicle. The verdict is derived from the limits, never declared.
 A failure places one live restriction on the locomotive; only a later passing full test lifts it. `braketest restrictions` lists them and `braketest report` shows restricted, stale-pass and retest-awaiting locomotives with the window pass rate.
+
+## Rule book amendments
+
+Draft with `rulebook amendment add TITLE --section S --summary TEXT --role driver --role guard`, issue with `rulebook amendment issue RULE --effective DATE`, and record reading with `rulebook ack RULE --person CODE`. Only active people holding a live competency in a bound role can acknowledge.
+The outstanding list is derived from the competency register at asking time. `rulebook report` names amendments in force with people still outstanding and those taking effect soon.

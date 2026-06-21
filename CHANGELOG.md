@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.26.0 - 2026-12-25
+
+- Rule book amendments (schema 116): drafted against bound safety-critical roles, issued with an effective date
+- Acknowledgements only from active people holding a live competency in a bound role; late ones flagged
+- Outstanding list derived from the competency register, so new qualifiers appear automatically
+- An acknowledged amendment is superseded by its replacement, never quietly withdrawn; report of in-force gaps
+
 ## 1.25.0 - 2026-12-25
 
 - Brake tests (schema 115): continuity, leakage and full tests with derived verdicts from vacuum creation and leak limits
