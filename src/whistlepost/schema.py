@@ -11527,6 +11527,69 @@ CREATE INDEX idx_rule_acks_amendment
     ON rule_acknowledgements(amendment_id, id);
 """
 
+_MIGRATION_117 = """
+CREATE TABLE ticket_stock_books (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    station_id INTEGER NOT NULL REFERENCES stations(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('adult', 'child', 'family', 'rover', 'platform', 'dog')),
+    serial_from INTEGER NOT NULL CHECK (serial_from >= 1),
+    serial_to INTEGER NOT NULL CHECK (serial_to >= serial_from),
+    next_serial INTEGER NOT NULL
+        CHECK (next_serial >= serial_from
+            AND next_serial <= serial_to + 1),
+    face_cents INTEGER NOT NULL CHECK (face_cents >= 0),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'exhausted', 'closed')),
+    opened_on TEXT NOT NULL,
+    closed_on TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
+    CHECK (status <> 'exhausted' OR next_serial = serial_to + 1)
+);
+CREATE TABLE ticket_stock_movements (
+    id INTEGER PRIMARY KEY,
+    book_id INTEGER NOT NULL REFERENCES ticket_stock_books(id),
+    kind TEXT NOT NULL CHECK (kind IN ('issue', 'spoil')),
+    serial_from INTEGER NOT NULL CHECK (serial_from >= 1),
+    serial_to INTEGER NOT NULL CHECK (serial_to >= serial_from),
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    reason TEXT NOT NULL DEFAULT '',
+    on_date TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (quantity = serial_to - serial_from + 1),
+    CHECK (kind <> 'spoil' OR reason <> '')
+);
+CREATE TABLE ticket_stock_counts (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    book_id INTEGER NOT NULL REFERENCES ticket_stock_books(id),
+    counted_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    expected_remaining INTEGER NOT NULL CHECK (expected_remaining >= 0),
+    counted_remaining INTEGER NOT NULL CHECK (counted_remaining >= 0),
+    status TEXT NOT NULL
+        CHECK (status IN ('agreed', 'discrepancy', 'resolved')),
+    resolution TEXT NOT NULL DEFAULT '',
+    resolved_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'resolved') = (resolved_on IS NOT NULL)),
+    CHECK (status <> 'agreed'
+        OR counted_remaining = expected_remaining),
+    CHECK (status = 'agreed'
+        OR counted_remaining <> expected_remaining)
+);
+CREATE INDEX idx_ticket_stock_books_station
+    ON ticket_stock_books(station_id, kind, serial_from);
+CREATE INDEX idx_ticket_stock_movements_book
+    ON ticket_stock_movements(book_id, id);
+CREATE INDEX idx_ticket_stock_counts_book
+    ON ticket_stock_counts(book_id, status, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11644,6 +11707,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (114, _MIGRATION_114),
     (115, _MIGRATION_115),
     (116, _MIGRATION_116),
+    (117, _MIGRATION_117),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -12103,5 +12167,8 @@ TABLES: tuple[str, ...] = (
     "rule_amendments",
     "rule_amendment_roles",
     "rule_acknowledgements",
+    "ticket_stock_books",
+    "ticket_stock_movements",
+    "ticket_stock_counts",
     "audit_log",
 )
