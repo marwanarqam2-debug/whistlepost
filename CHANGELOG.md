@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.27.0 - 2026-12-25
+
+- Edmondson ticket stock (schema 117): serial-range books per station and ticket kind with face value
+- Issue and spoil movements contiguous from the next serial, so gaps cannot be written down
+- Physical counts compared with the book; a variance opens a discrepancy resolved with a reason, never by editing the count
+- Serial ranges never overlap for a station and kind, even across closed books; low-stock and face-value report
+
 ## 1.26.0 - 2026-12-25
 
 - Rule book amendments (schema 116): drafted against bound safety-critical roles, issued with an effective date

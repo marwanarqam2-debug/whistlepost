@@ -827,3 +827,8 @@ A failure places one live restriction on the locomotive; only a later passing fu
 
 Draft with `rulebook amendment add TITLE --section S --summary TEXT --role driver --role guard`, issue with `rulebook amendment issue RULE --effective DATE`, and record reading with `rulebook ack RULE --person CODE`. Only active people holding a live competency in a bound role can acknowledge.
 The outstanding list is derived from the competency register at asking time. `rulebook report` names amendments in force with people still outstanding and those taking effect soon.
+
+## Edmondson ticket stock
+
+Open a book with `ticketstock book add --station CODE --kind adult --serial-from N --serial-to N --face 12.50`; move stock with `ticketstock issue TSB --quantity N --by CODE` and `ticketstock spoil TSB --quantity N --by CODE --reason TEXT`, always contiguous from the next serial.
+Count with `ticketstock count TSB --counted N --by CODE`; a variance opens a discrepancy that must be resolved (`ticketstock resolve TSC --resolution TEXT`) before the book closes. `ticketstock report` shows remaining stock, face value, low books and open discrepancies.
