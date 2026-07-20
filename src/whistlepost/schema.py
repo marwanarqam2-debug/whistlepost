@@ -11590,6 +11590,57 @@ CREATE INDEX idx_ticket_stock_counts_book
     ON ticket_stock_counts(book_id, status, id);
 """
 
+_MIGRATION_118 = """
+CREATE TABLE water_samples (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    sampled_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    ph_tenths INTEGER NOT NULL CHECK (ph_tenths BETWEEN 0 AND 140),
+    alkalinity_tenths INTEGER NOT NULL
+        CHECK (alkalinity_tenths BETWEEN 0 AND 100000),
+    hardness_ppm INTEGER NOT NULL CHECK (hardness_ppm >= 0),
+    tds_ppm INTEGER NOT NULL CHECK (tds_ppm >= 0),
+    in_spec INTEGER NOT NULL CHECK (in_spec IN (0, 1)),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE water_actions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
+    sample_id INTEGER NOT NULL REFERENCES water_samples(id),
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'closed')),
+    opened_on TEXT NOT NULL,
+    closed_on TEXT,
+    closed_by_sample_id INTEGER REFERENCES water_samples(id),
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
+    CHECK ((status = 'closed') = (closed_by_sample_id IS NOT NULL))
+);
+CREATE TABLE water_treatments (
+    id INTEGER PRIMARY KEY,
+    action_id INTEGER NOT NULL REFERENCES water_actions(id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('dose', 'blowdown', 'washout', 'inspect')),
+    quantity_ml INTEGER NOT NULL DEFAULT 0 CHECK (quantity_ml >= 0),
+    person_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK (kind <> 'dose' OR quantity_ml > 0)
+);
+CREATE UNIQUE INDEX idx_water_one_open_action
+    ON water_actions(locomotive_id) WHERE status = 'open';
+CREATE INDEX idx_water_samples_loco
+    ON water_samples(locomotive_id, on_date, id);
+CREATE INDEX idx_water_treatments_action
+    ON water_treatments(action_id, id);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11708,6 +11759,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (115, _MIGRATION_115),
     (116, _MIGRATION_116),
     (117, _MIGRATION_117),
+    (118, _MIGRATION_118),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -12170,5 +12222,8 @@ TABLES: tuple[str, ...] = (
     "ticket_stock_books",
     "ticket_stock_movements",
     "ticket_stock_counts",
+    "water_samples",
+    "water_actions",
+    "water_treatments",
     "audit_log",
 )
