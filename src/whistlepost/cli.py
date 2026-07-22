@@ -139,6 +139,7 @@ from . import (
     handlers_washouts,
     handlers_waste,
     handlers_water,
+    handlers_waterchem,
     handlers_weather,
     handlers_wheelsets,
     handlers_winterops,
@@ -274,6 +275,7 @@ _REGISTRARS = (
     handlers_braketests.register,
     handlers_rulebook.register,
     handlers_ticketstock.register,
+    handlers_waterchem.register,
 )
 
 
