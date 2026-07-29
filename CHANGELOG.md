@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.28.0 - 2026-12-25
+
+- Boiler water treatment (schema 118): samples per steam locomotive with integer-exact pH, alkalinity, hardness and TDS
+- Specification derived from published limits; diesels refused
+- Out-of-specification opens one treatment action; dose, blowdown and washout recorded against it
+- Only a later in-specification retest closes the action; overdue and in-spec-rate report
+
 ## 1.27.0 - 2026-12-25
 
 - Edmondson ticket stock (schema 117): serial-range books per station and ticket kind with face value

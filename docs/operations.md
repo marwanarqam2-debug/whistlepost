@@ -832,3 +832,11 @@ The outstanding list is derived from the competency register at asking time. `ru
 
 Open a book with `ticketstock book add --station CODE --kind adult --serial-from N --serial-to N --face 12.50`; move stock with `ticketstock issue TSB --quantity N --by CODE` and `ticketstock spoil TSB --quantity N --by CODE --reason TEXT`, always contiguous from the next serial.
 Count with `ticketstock count TSB --counted N --by CODE`; a variance opens a discrepancy that must be resolved (`ticketstock resolve TSC --resolution TEXT`) before the book closes. `ticketstock report` shows remaining stock, face value, low books and open discrepancies.
+
+## Boiler water treatment
+
+Sample with `waterchem sample LOCO --by CODE --ph 10.8 --alkalinity 2200 --hardness 4 --tds 1800`. The verdict is derived from the limits. An out-of-specification sample opens one action per locomotive.
+Treat with `waterchem treat WQA --kind dose
+blowdown
+washout
+inspect --by CODE`; the action stays open until a retest sample is back in specification. `waterchem report` shows open actions, overdue samples and the in-spec rate.
