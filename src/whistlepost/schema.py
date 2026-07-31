@@ -11591,7 +11591,7 @@ CREATE INDEX idx_ticket_stock_counts_book
 """
 
 _MIGRATION_118 = """
-CREATE TABLE water_samples (
+CREATE TABLE boiler_water_samples (
     id INTEGER PRIMARY KEY,
     code TEXT NOT NULL UNIQUE,
     locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
@@ -11606,24 +11606,24 @@ CREATE TABLE water_samples (
     notes TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
-CREATE TABLE water_actions (
+CREATE TABLE boiler_water_actions (
     id INTEGER PRIMARY KEY,
     code TEXT NOT NULL UNIQUE,
     locomotive_id INTEGER NOT NULL REFERENCES locomotives(id),
-    sample_id INTEGER NOT NULL REFERENCES water_samples(id),
+    sample_id INTEGER NOT NULL REFERENCES boiler_water_samples(id),
     reason TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'open'
         CHECK (status IN ('open', 'closed')),
     opened_on TEXT NOT NULL,
     closed_on TEXT,
-    closed_by_sample_id INTEGER REFERENCES water_samples(id),
+    closed_by_sample_id INTEGER REFERENCES boiler_water_samples(id),
     created_at TEXT NOT NULL,
     CHECK ((status = 'closed') = (closed_on IS NOT NULL)),
     CHECK ((status = 'closed') = (closed_by_sample_id IS NOT NULL))
 );
-CREATE TABLE water_treatments (
+CREATE TABLE boiler_water_treatments (
     id INTEGER PRIMARY KEY,
-    action_id INTEGER NOT NULL REFERENCES water_actions(id),
+    action_id INTEGER NOT NULL REFERENCES boiler_water_actions(id),
     kind TEXT NOT NULL
         CHECK (kind IN ('dose', 'blowdown', 'washout', 'inspect')),
     quantity_ml INTEGER NOT NULL DEFAULT 0 CHECK (quantity_ml >= 0),
@@ -11634,11 +11634,11 @@ CREATE TABLE water_treatments (
     CHECK (kind <> 'dose' OR quantity_ml > 0)
 );
 CREATE UNIQUE INDEX idx_water_one_open_action
-    ON water_actions(locomotive_id) WHERE status = 'open';
-CREATE INDEX idx_water_samples_loco
-    ON water_samples(locomotive_id, on_date, id);
-CREATE INDEX idx_water_treatments_action
-    ON water_treatments(action_id, id);
+    ON boiler_water_actions(locomotive_id) WHERE status = 'open';
+CREATE INDEX idx_boiler_water_samples_loco
+    ON boiler_water_samples(locomotive_id, on_date, id);
+CREATE INDEX idx_boiler_water_treatments_action
+    ON boiler_water_treatments(action_id, id);
 """
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -12222,8 +12222,8 @@ TABLES: tuple[str, ...] = (
     "ticket_stock_books",
     "ticket_stock_movements",
     "ticket_stock_counts",
-    "water_samples",
-    "water_actions",
-    "water_treatments",
+    "boiler_water_samples",
+    "boiler_water_actions",
+    "boiler_water_treatments",
     "audit_log",
 )

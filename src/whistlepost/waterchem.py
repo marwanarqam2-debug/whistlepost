@@ -38,8 +38,8 @@ from .values import require_choice, require_int_range, require_text
 # tenths (105 means pH 10.5); hardness and TDS in ppm.
 PH_MIN_TENTHS = 100
 PH_MAX_TENTHS = 120
-ALKALINITY_MIN_TENTHS = 1500
-ALKALINITY_MAX_TENTHS = 3500
+ALKALINITY_MIN_TENTHS = 15000
+ALKALINITY_MAX_TENTHS = 35000
 HARDNESS_MAX_PPM = 10
 TDS_MAX_PPM = 3000
 ACTION_KINDS = ("dose", "blowdown", "washout", "inspect")
@@ -47,11 +47,11 @@ DEFAULT_INTERVAL_DAYS = 14
 
 
 def get_sample(store: Store, ref: str | int) -> dict[str, Any]:
-    return get_record(store, "water_samples", ref, "water sample")
+    return get_record(store, "boiler_water_samples", ref, "water sample")
 
 
 def get_action(store: Store, ref: str | int) -> dict[str, Any]:
-    return get_record(store, "water_actions", ref, "water treatment action")
+    return get_record(store, "boiler_water_actions", ref, "water treatment action")
 
 
 def _breaches(row: dict[str, Any]) -> list[str]:
@@ -111,7 +111,7 @@ def _action_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
         else None
     )
     treatments = child_rows(
-        store, "water_treatments", "action_id", int(row["id"]), "id"
+        store, "boiler_water_treatments", "action_id", int(row["id"]), "id"
     )
     return {
         "id": row["id"],
@@ -138,7 +138,8 @@ def _action_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 
 def _open_action(store: Store, locomotive_id: int) -> dict[str, Any] | None:
     return store.one(
-        "SELECT * FROM water_actions" " WHERE locomotive_id = ? AND status = 'open'",
+        "SELECT * FROM boiler_water_actions"
+        " WHERE locomotive_id = ? AND status = 'open'",
         (locomotive_id,),
     )
 
@@ -190,9 +191,9 @@ def record_sample(
             "tds_ppm": tds_ppm,
         }
         breaches = _breaches(provisional)
-        code = next_code(store, "water_samples", "WQS")
+        code = next_code(store, "boiler_water_samples", "WQS")
         sample_id = store.execute(
-            "INSERT INTO water_samples (code, locomotive_id,"
+            "INSERT INTO boiler_water_samples (code, locomotive_id,"
             " sampled_by_id, on_date, ph_tenths, alkalinity_tenths,"
             " hardness_ppm, tds_ppm, in_spec, notes, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -213,9 +214,9 @@ def record_sample(
         action = _open_action(store, int(loco["id"]))
         action_code = action["code"] if action else None
         if breaches and action is None:
-            action_code = next_code(store, "water_actions", "WQA")
+            action_code = next_code(store, "boiler_water_actions", "WQA")
             store.execute(
-                "INSERT INTO water_actions (code, locomotive_id,"
+                "INSERT INTO boiler_water_actions (code, locomotive_id,"
                 " sample_id, reason, opened_on, created_at)"
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (
@@ -229,7 +230,7 @@ def record_sample(
             )
         elif not breaches and action is not None:
             store.execute(
-                "UPDATE water_actions SET status = 'closed',"
+                "UPDATE boiler_water_actions SET status = 'closed',"
                 " closed_on = ?, closed_by_sample_id = ? WHERE id = ?",
                 (on.isoformat(), sample_id, action["id"]),
             )
@@ -279,7 +280,7 @@ def record_treatment(
         person = get_person(store, person_ref)
         require_active_person(person, "boiler water treatment")
         store.execute(
-            "INSERT INTO water_treatments (action_id, kind, quantity_ml,"
+            "INSERT INTO boiler_water_treatments (action_id, kind, quantity_ml,"
             " person_id, on_date, notes, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
@@ -310,7 +311,7 @@ def list_samples(
     limit: int = 100,
 ) -> list[dict[str, Any]]:
     require_int_range(limit, what="limit", low=1, high=1000)
-    sql = "SELECT * FROM water_samples"
+    sql = "SELECT * FROM boiler_water_samples"
     clauses: list[str] = []
     params: list[Any] = []
     if locomotive_ref is not None:
@@ -330,7 +331,7 @@ def list_samples(
 def list_actions(store: Store, *, status: str | None = None) -> list[dict[str, Any]]:
     if status is not None:
         require_choice(status, ("open", "closed"), "action status")
-    sql = "SELECT * FROM water_actions"
+    sql = "SELECT * FROM boiler_water_actions"
     params: tuple[Any, ...] = ()
     if status is not None:
         sql += " WHERE status = ?"
@@ -360,14 +361,14 @@ def waterchem_report(
     overdue: list[str] = []
     for loco in locos:
         latest = store.one(
-            "SELECT on_date FROM water_samples WHERE locomotive_id = ?"
+            "SELECT on_date FROM boiler_water_samples WHERE locomotive_id = ?"
             " ORDER BY on_date DESC, id DESC LIMIT 1",
             (loco["id"],),
         )
         if latest is None or str(latest["on_date"]) < due_from:
             overdue.append(str(loco["number"]))
     window = store.all(
-        "SELECT in_spec, COUNT(*) AS n FROM water_samples"
+        "SELECT in_spec, COUNT(*) AS n FROM boiler_water_samples"
         " WHERE on_date >= ? GROUP BY in_spec",
         (due_from,),
     )
