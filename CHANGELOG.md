@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.28.1 - 2026-12-25
+
+- Fix boiler-water table names colliding with the water-column book and the alkalinity limit scale
+
 ## 1.28.0 - 2026-12-25
 
 - Boiler water treatment (schema 118): samples per steam locomotive with integer-exact pH, alkalinity, hardness and TDS
