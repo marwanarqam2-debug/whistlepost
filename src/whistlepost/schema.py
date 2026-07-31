@@ -11641,6 +11641,53 @@ CREATE INDEX idx_boiler_water_treatments_action
     ON boiler_water_treatments(action_id, id);
 """
 
+_MIGRATION_119 = """
+CREATE TABLE trespass_incidents (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN
+        ('trespass', 'vandalism', 'theft', 'obstruction',
+         'livestock', 'vehicle', 'other')),
+    section_id INTEGER REFERENCES sections(id),
+    station_id INTEGER REFERENCES stations(id),
+    reported_by_id INTEGER NOT NULL REFERENCES people(id),
+    on_date TEXT NOT NULL,
+    description TEXT NOT NULL,
+    trains_affected INTEGER NOT NULL DEFAULT 0
+        CHECK (trains_affected >= 0),
+    delay_minutes INTEGER NOT NULL DEFAULT 0 CHECK (delay_minutes >= 0),
+    police_ref TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'closed', 'no_further_action')),
+    closed_on TEXT,
+    close_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    CHECK ((section_id IS NULL) <> (station_id IS NULL)),
+    CHECK ((status = 'open') = (closed_on IS NULL)),
+    CHECK (delay_minutes = 0 OR trains_affected > 0)
+);
+CREATE TABLE trespass_actions (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    incident_id INTEGER NOT NULL REFERENCES trespass_incidents(id),
+    kind TEXT NOT NULL CHECK (kind IN
+        ('fence_repair', 'signage', 'vegetation', 'patrol',
+         'lighting', 'police_liaison', 'other')),
+    title TEXT NOT NULL,
+    owner_id INTEGER NOT NULL REFERENCES people(id),
+    due_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (status IN ('planned', 'done', 'cancelled')),
+    completed_on TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((status = 'done') = (completed_on IS NOT NULL))
+);
+CREATE INDEX idx_trespass_incidents_place
+    ON trespass_incidents(section_id, station_id, on_date);
+CREATE INDEX idx_trespass_actions_incident
+    ON trespass_actions(incident_id, status, due_on);
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11760,6 +11807,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (116, _MIGRATION_116),
     (117, _MIGRATION_117),
     (118, _MIGRATION_118),
+    (119, _MIGRATION_119),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -12225,5 +12273,7 @@ TABLES: tuple[str, ...] = (
     "boiler_water_samples",
     "boiler_water_actions",
     "boiler_water_treatments",
+    "trespass_incidents",
+    "trespass_actions",
     "audit_log",
 )
