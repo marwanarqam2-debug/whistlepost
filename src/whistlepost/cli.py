@@ -131,6 +131,7 @@ from . import (
     handlers_track,
     handlers_training,
     handlers_trains,
+    handlers_trespass,
     handlers_turntables,
     handlers_uniforms,
     handlers_vegetation,
@@ -276,6 +277,7 @@ _REGISTRARS = (
     handlers_rulebook.register,
     handlers_ticketstock.register,
     handlers_waterchem.register,
+    handlers_trespass.register,
 )
 
 
