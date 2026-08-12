@@ -77,6 +77,7 @@ Brake continuity, leakage and full tests derive their verdict from vacuum limits
 Rule book amendments bind safety-critical roles and derive their outstanding acknowledgement list from the live competency register, so a newly qualified driver appears on it unprompted.
 Edmondson ticket stock is controlled like cash: serial ranges never overlap for a station and kind, movements are contiguous from the next serial, and a count variance opens a discrepancy that blocks closing.
 Boiler water samples derive their specification verdict from published pH, alkalinity, hardness and TDS limits, and an out-of-specification sample opens a treatment action only a retest can close.
+Lineside trespass and crime incidents are placed at exactly one section or station, carry owned follow-up actions that gate closure, and fold into hotspot evidence for fencing budgets.
 Every book validates at the boundary, derives state rather than
 storing it twice, and writes an audit row for every change.
 Observability reporting folds that audit trail into per-book and

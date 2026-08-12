@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.29.0 - 2026-12-25
+
+- Lineside trespass (schema 119): incidents by kind at exactly one section or station, with trains affected, delay and police reference
+- Owned follow-up actions (fence repair, signage, patrol) that gate incident closure
+- No-further-action closure requires a stated reason
+- Hotspot report: repeated places in a window, overdue actions, operational cost
+
 ## 1.28.1 - 2026-12-25
 
 - Fix boiler-water table names colliding with the water-column book and the alkalinity limit scale

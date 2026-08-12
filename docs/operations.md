@@ -840,3 +840,8 @@ Treat with `waterchem treat WQA --kind dose
 blowdown
 washout
 inspect --by CODE`; the action stays open until a retest sample is back in specification. `waterchem report` shows open actions, overdue samples and the in-spec rate.
+
+## Lineside trespass
+
+Record with `trespass record --kind trespass --section S1 --by CODE --description TEXT` (or `--station`, exactly one place). Plan follow-ups with `trespass action add TRS TITLE --kind fence_repair --owner CODE --due DATE`.
+An incident closes only with no planned actions outstanding; `--status no_further_action` needs a reason. `trespass report` folds incidents into hotspots, overdue actions and delay cost.
