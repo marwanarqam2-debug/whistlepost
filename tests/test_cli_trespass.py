@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -34,7 +33,6 @@ def seed(db: Path) -> None:
             speed_limit_kmh=40,
         )
         world(store)
-    assert date(2026, 6, 1).day == 1
 
 
 def test_trespass_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
