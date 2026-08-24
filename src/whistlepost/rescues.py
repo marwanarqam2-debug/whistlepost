@@ -53,6 +53,7 @@ from .crew import get_person, require_competency
 from .errors import ConflictError, FitnessError, ValidationError
 from .line import get_section, get_station, sections_between
 from .lookups import child_rows, person_code
+from .lookups import station_code as _station_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, locomotive_fitness, open_blocking_defects
 from .store import Store, get_record, next_code, now_iso
@@ -308,10 +309,6 @@ def _authority_view(store: Store, row: dict[str, Any], now: datetime) -> dict[st
     }
 
 
-def _station_code(store: Store, station_id: Any) -> str | None:
-    if station_id is None:
-        return None
-    return str(get_station(store, int(station_id))["code"])
 
 
 def _loco_number(store: Store, loco_id: Any) -> str | None:

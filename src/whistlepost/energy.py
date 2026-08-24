@@ -50,6 +50,7 @@ from typing import Any
 
 from .errors import ConflictError, ValidationError
 from .line import get_station
+from .lookups import station_code as _station_code
 from .mutations import check_transition, require_actor
 from .store import Store, next_code, now_iso
 from .store import get_record as _get
@@ -192,8 +193,6 @@ def get_project(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "energy_projects", ref, "efficiency project")
 
 
-def _station_code(store: Store, station_id: int) -> str:
-    return str(get_station(store, station_id)["code"])
 
 
 def _meter_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:

@@ -65,7 +65,9 @@ from .errors import (
     conflict_or_validation,
 )
 from .line import get_section, get_station
-from .lookups import CodeBook, person_code
+from .lookups import CodeBook
+from .lookups import person_code as _person_code
+from .lookups import station_code as _station_code
 from .mutations import check_transition, require_actor
 from .stock import get_locomotive, get_vehicle, locomotive_fitness
 from .store import Store, get_record, next_code, now_iso, parse_stored_date
@@ -276,14 +278,6 @@ def get_review_action(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "winter_review_actions", ref, "review action")
 
 
-def _station_code(
-    store: Store, station_id: Any, codes: CodeBook | None = None
-) -> str | None:
-    if codes is not None:
-        return codes.code("stations", station_id)
-    if station_id is None:
-        return None
-    return str(get_station(store, int(station_id))["code"])
 
 
 def _section_code(
@@ -296,12 +290,6 @@ def _section_code(
     return str(get_section(store, int(section_id))["code"])
 
 
-def _person_code(
-    store: Store, person_id: Any, codes: CodeBook | None = None
-) -> str | None:
-    if codes is not None:
-        return codes.code("people", person_id)
-    return person_code(store, person_id)
 
 
 def _cost(value: int, what: str = "cost") -> int:

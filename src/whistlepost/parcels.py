@@ -24,6 +24,7 @@ from typing import Any
 
 from .errors import ConflictError, NotFoundError, ValidationError
 from .line import check_journey_stations, get_station, sections_between
+from .lookups import station_code as _station_code
 from .mutations import require_actor
 from .store import Store, lookup_code_or_id, next_code, now_iso
 from .trains import get_service
@@ -65,8 +66,6 @@ def get_parcel(store: Store, ref: str | int) -> dict[str, Any]:
     return row
 
 
-def _station_code(store: Store, station_id: int) -> str:
-    return str(get_station(store, station_id)["code"])
 
 
 def storage_due_cents(parcel: dict[str, Any], on: date) -> int:

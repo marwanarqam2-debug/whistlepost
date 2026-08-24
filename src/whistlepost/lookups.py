@@ -14,11 +14,37 @@ from . import identifiers
 from .store import Store
 
 
-def person_code(store: Store, person_id: Any) -> str | None:
-    """Code of a person row, or None when no person is linked."""
+def person_code(
+    store: Store, person_id: Any, codes: CodeBook | None = None
+) -> str | None:
+    """Code of a person row, or None when no person is linked.
+
+    List views pass a :class:`CodeBook` built from every row they
+    render, so the code comes from memory instead of a query per
+    row; single-row views omit it and pay one indexed lookup.
+    """
+    if codes is not None:
+        return codes.code("people", person_id)
     if person_id is None:
         return None
     row = store.one("SELECT code FROM people WHERE id = ?", (int(person_id),))
+    return str(row["code"]) if row else None
+
+
+def station_code(
+    store: Store, station_id: Any, codes: CodeBook | None = None
+) -> str | None:
+    """Code of a station row, or None when no station is linked.
+
+    The one shared spelling of the lookup energy, parcels,
+    rescues and winter operations each used to define for
+    themselves; ``codes`` works as in :func:`person_code`.
+    """
+    if codes is not None:
+        return codes.code("stations", station_id)
+    if station_id is None:
+        return None
+    row = store.one("SELECT code FROM stations WHERE id = ?", (int(station_id),))
     return str(row["code"]) if row else None
 
 
