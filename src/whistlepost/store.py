@@ -115,14 +115,17 @@ def next_code(store: Store, table: str, prefix: str) -> str:
     table = identifiers.table(table)
     if not _PREFIX_RE.match(prefix):
         raise ValidationError(f"invalid code prefix: {prefix!r}")
-    highest = 0
-    for row in store.all(
-        f"SELECT code FROM {table} WHERE code LIKE ?",  # noqa: S608
-        (f"{prefix}%",),
-    ):
-        suffix = str(row["code"])[len(prefix) :]
-        if suffix.isdigit():
-            highest = max(highest, int(suffix))
+    # One aggregate over the code index instead of fetching every
+    # code with the prefix: only all-digit suffixes count, exactly
+    # as a Python-side scan would judge them.
+    row = store.one(
+        f"SELECT MAX(CAST(substr(code, ?) AS INTEGER)) AS highest"  # noqa: S608
+        f" FROM {table} WHERE code LIKE ?"
+        " AND length(substr(code, ?)) > 0"
+        " AND substr(code, ?) NOT GLOB '*[^0-9]*'",
+        (len(prefix) + 1, f"{prefix}%", len(prefix) + 1, len(prefix) + 1),
+    )
+    highest = int(row["highest"]) if row and row["highest"] is not None else 0
     return f"{prefix}{highest + 1:04d}"
 
 
@@ -140,6 +143,7 @@ class Store:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._depth = 0
+        self._actor_count: tuple[int, int] | None = None
         self.conn = sqlite3.connect(self.path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.isolation_level = None  # explicit BEGIN IMMEDIATE below
@@ -272,8 +276,21 @@ class Store:
         database is allowed because the registry arrives with the
         data being imported.
         """
-        row = self.one("SELECT COUNT(*) AS n FROM actors")
-        registered = int(row["n"]) if row else 0
+        # The registry size is cached on the handle: authorize runs
+        # on every audit write, and recounting the actors table
+        # each time made every mutation pay for a scan.  The cache
+        # is dropped whenever an actor-registry audit row lands
+        # (see audit) or data is imported, the only ways the
+        # registry can change under this handle.
+        # Keyed by PRAGMA data_version, which SQLite bumps when
+        # another connection commits, so a registry created by a
+        # second process is never masked by this handle's cache.
+        version_row = self.one("PRAGMA data_version")
+        data_version = int(version_row["data_version"]) if version_row else 0
+        if self._actor_count is None or self._actor_count[0] != data_version:
+            rows = self.all("SELECT 1 AS one FROM actors LIMIT 2")
+            self._actor_count = (data_version, len(rows))
+        registered = self._actor_count[1]
         if registered == 0 or action == "portability.import":
             return
         if action == "actor.registered" and registered == 1:
@@ -303,6 +320,8 @@ class Store:
         details: dict[str, Any] | None = None,
     ) -> None:
         self.authorize(actor, action)
+        if action.startswith("actor.") or action == "portability.import":
+            self._actor_count = None
         self.execute(
             "INSERT INTO audit_log (actor, action, entity, entity_id,"
             " details, created_at) VALUES (?, ?, ?, ?, ?, ?)",
