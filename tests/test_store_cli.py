@@ -182,3 +182,20 @@ def test_fresh_database_uses_small_pages(tmp_path: Path) -> None:
     with Store(db) as store:
         assert store.conn.execute("PRAGMA page_size").fetchone()[0] == 1024
         assert set(store.counts()) == set(TABLES)
+
+
+def test_next_code_ignores_non_numeric_suffixes(store: Store) -> None:
+    # A hand-written code sharing the prefix must not move the
+    # sequence: only all-digit suffixes count.
+    with store.write():
+        store.execute(
+            "INSERT INTO customers (code, name, kind, status, created_at)"
+            " VALUES ('C-OLD', 'Legacy', 'individual', 'active',"
+            " '2026-01-01T00:00:00+00:00')"
+        )
+        store.execute(
+            "INSERT INTO customers (code, name, kind, status, created_at)"
+            " VALUES ('C0003', 'Third', 'individual', 'active',"
+            " '2026-01-01T00:00:00+00:00')"
+        )
+    assert next_code(store, "customers", "C") == "C0004"

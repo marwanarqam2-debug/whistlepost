@@ -144,3 +144,16 @@ def test_fencing_list_query_count_is_constant(line_store: Store) -> None:
     )
     assert empty == []
     assert queries == 1
+
+
+def test_station_code_shared_helper(line_store: Store) -> None:
+    from whistlepost.lookups import CodeBook, station_code
+
+    assert station_code(line_store, None) is None
+    assert station_code(line_store, 999_999) is None
+    row = line_store.one("SELECT id FROM stations WHERE code = 'BEX'")
+    assert row is not None
+    assert station_code(line_store, row["id"]) == "BEX"
+    codes = CodeBook(line_store, {"stations": [row["id"]]})
+    assert station_code(line_store, row["id"], codes) == "BEX"
+    assert person_code(line_store, None, codes) is None
