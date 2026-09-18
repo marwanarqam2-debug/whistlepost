@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.30.0 - 2026-12-25
+
+- Verified grade-fix round: one shared `station_code` in lookups
+  (energy, parcels, rescues and winter operations each defined
+  their own), codes-aware `person_code`
+- Trespass list/report views batch places, reporters, owners and
+  actions into a constant number of queries instead of per-row
+  lookups
+- `Store.authorize` caches the actor-registry size keyed by
+  `PRAGMA data_version`; `next_code` is one aggregate query over
+  the code index instead of fetching every matching code
+
 ## 1.29.0 - 2026-12-25
 
 - Lineside trespass (schema 119): incidents by kind at exactly one section or station, with trains affected, delay and police reference
