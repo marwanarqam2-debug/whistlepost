@@ -11688,6 +11688,20 @@ CREATE INDEX idx_trespass_actions_incident
     ON trespass_actions(incident_id, status, due_on);
 """
 
+
+_MIGRATION_120 = """
+CREATE TABLE actor_policy (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    require_registry INTEGER NOT NULL DEFAULT 0
+        CHECK (require_registry IN (0, 1)),
+    updated_by TEXT NOT NULL DEFAULT '',
+    updated_on TEXT,
+    created_at TEXT NOT NULL
+);
+INSERT INTO actor_policy (id, require_registry, created_at)
+    VALUES (1, 0, '1970-01-01T00:00:00+00:00');
+"""
+
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, _MIGRATION_1),
     (2, _MIGRATION_2),
@@ -11808,6 +11822,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (117, _MIGRATION_117),
     (118, _MIGRATION_118),
     (119, _MIGRATION_119),
+    (120, _MIGRATION_120),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -12275,5 +12290,6 @@ TABLES: tuple[str, ...] = (
     "boiler_water_treatments",
     "trespass_incidents",
     "trespass_actions",
+    "actor_policy",
     "audit_log",
 )
