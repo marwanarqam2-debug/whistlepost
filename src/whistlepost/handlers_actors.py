@@ -55,6 +55,19 @@ def _status(status: str) -> Any:
     return handler
 
 
+def _policy_show(store: Store, args: argparse.Namespace) -> dict[str, Any]:
+    return actors.actor_policy(store)
+
+
+def _policy_set(store: Store, args: argparse.Namespace) -> dict[str, Any]:
+    return actors.set_actor_policy(
+        store,
+        args.actor,
+        require_registry=args.require_registry,
+        on=optional_on(args),
+    )
+
+
 def _report(store: Store, args: argparse.Namespace) -> dict[str, Any]:
     return actors.actor_report(
         store, on=optional_on(args), dormant_days=args.dormant_days
@@ -99,6 +112,21 @@ def register(subparsers: argparse._SubParsersAction[Any]) -> None:
         action.add_argument("--reason")
         action.add_argument("--on")
         action.set_defaults(handler=_status(status))
+
+    policy = sub.add_parser("policy", help="whether an empty registry refuses writes")
+    policy_sub = policy.add_subparsers(dest="policy_command", required=True)
+    policy_show = policy_sub.add_parser("show", help="current actor policy")
+    policy_show.set_defaults(handler=_policy_show)
+    policy_set = policy_sub.add_parser("set", help="change the actor policy")
+    policy_group = policy_set.add_mutually_exclusive_group(required=True)
+    policy_group.add_argument(
+        "--require-registry", dest="require_registry", action="store_true"
+    )
+    policy_group.add_argument(
+        "--no-require-registry", dest="require_registry", action="store_false"
+    )
+    policy_set.add_argument("--on")
+    policy_set.set_defaults(handler=_policy_set)
 
     report = sub.add_parser(
         "report", help="registry coverage, dormancy, unregistered history"

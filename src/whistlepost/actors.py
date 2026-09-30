@@ -308,6 +308,60 @@ def list_actors(
     ]
 
 
+def actor_policy(store: Store) -> dict[str, Any]:
+    """Whether an empty registry refuses writes, and who set that."""
+    row = store.one("SELECT * FROM actor_policy WHERE id = 1")
+    registered = store.one("SELECT COUNT(*) AS n FROM actors")
+    return {
+        "require_registry": bool(row and row["require_registry"]),
+        "registered_actors": int(registered["n"]) if registered else 0,
+        "updated_by": row["updated_by"] if row else "",
+        "updated_on": row["updated_on"] if row else None,
+    }
+
+
+def set_actor_policy(
+    store: Store,
+    actor: str | None,
+    *,
+    require_registry: bool,
+    on: date | None = None,
+) -> dict[str, Any]:
+    """Require (or stop requiring) a registry for every write.
+
+    With a registry in place only an admin may change the policy.
+    Enabling it on an empty registry is allowed -- that is the
+    point: from then on the only write accepted is registering
+    the first admin, so a fresh database can be locked before it
+    is handed over instead of after someone remembers.
+    """
+    actor = require_actor(actor)
+    on = on or date.today()
+    with store.write():
+        if not registry_open(store):
+            _require_admin(store, actor)
+        current = actor_policy(store)
+        if current["require_registry"] == require_registry:
+            raise ConflictError(
+                "actor policy already"
+                + (" requires" if require_registry else " does not require")
+                + " a registry"
+            )
+        store.execute(
+            "UPDATE actor_policy SET require_registry = ?,"
+            " updated_by = ?, updated_on = ? WHERE id = 1",
+            (1 if require_registry else 0, actor, on.isoformat()),
+        )
+        store.audit(
+            actor,
+            "actor.policy_require" if require_registry else "actor.policy_relax",
+            "actor_policy",
+            1,
+            {"require_registry": require_registry},
+        )
+        return actor_policy(store)
+
+
 def actor_report(
     store: Store,
     *,

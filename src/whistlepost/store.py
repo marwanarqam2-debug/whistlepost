@@ -29,6 +29,7 @@ from typing import Any
 from . import identifiers
 from .errors import AuthorizationError, NotFoundError, ValidationError
 from .schema import MIGRATIONS, SCHEMA_VERSION, TABLES
+from .structured_logging import audit_logger
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -143,7 +144,7 @@ class Store:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._depth = 0
-        self._actor_count: tuple[int, int] | None = None
+        self._actor_count: tuple[int, int, bool] | None = None
         self.conn = sqlite3.connect(self.path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.isolation_level = None  # explicit BEGIN IMMEDIATE below
@@ -271,7 +272,10 @@ class Store:
         already makes inside its transaction, so no domain module
         can forget it and a refused change rolls back whole.  An
         empty registry enforces nothing (the original free-text
-        attribution), the bootstrap registration that creates the
+        attribution) unless the actor policy requires a registry,
+        in which case an empty registry refuses every write but
+        the bootstrap registration; the bootstrap registration
+        that creates the
         first admin is allowed, and importing into a fresh empty
         database is allowed because the registry arrives with the
         data being imported.
@@ -285,13 +289,35 @@ class Store:
         # Keyed by PRAGMA data_version, which SQLite bumps when
         # another connection commits, so a registry created by a
         # second process is never masked by this handle's cache.
+        if action.startswith("actor."):
+            # Registry-changing writes re-read the registry: the
+            # bootstrap registration must see the row it just
+            # inserted, not the empty registry cached before it.
+            self._actor_count = None
         version_row = self.one("PRAGMA data_version")
         data_version = int(version_row["data_version"]) if version_row else 0
         if self._actor_count is None or self._actor_count[0] != data_version:
             rows = self.all("SELECT 1 AS one FROM actors LIMIT 2")
-            self._actor_count = (data_version, len(rows))
+            policy = self.one("SELECT require_registry FROM actor_policy WHERE id = 1")
+            self._actor_count = (
+                data_version,
+                len(rows),
+                bool(policy and policy["require_registry"]),
+            )
         registered = self._actor_count[1]
-        if registered == 0 or action == "portability.import":
+        require_registry = self._actor_count[2]
+        if action == "portability.import":
+            return
+        if registered == 0:
+            # Enabling the policy on an empty registry is the one
+            # write that must succeed there; relaxing it again
+            # waits for the bootstrap admin.
+            if require_registry and action != "actor.policy_require":
+                raise AuthorizationError(
+                    "this database requires a registered actor for"
+                    " every write (actor policy), and the registry"
+                    " is empty; register the first admin to proceed"
+                )
             return
         if action == "actor.registered" and registered == 1:
             return
@@ -322,6 +348,15 @@ class Store:
         self.authorize(actor, action)
         if action.startswith("actor.") or action == "portability.import":
             self._actor_count = None
+        audit_logger().info(
+            "mutation",
+            extra={
+                "actor": actor,
+                "action": action,
+                "entity": entity,
+                "entity_id": entity_id,
+            },
+        )
         self.execute(
             "INSERT INTO audit_log (actor, action, entity, entity_id,"
             " details, created_at) VALUES (?, ?, ?, ?, ?, ?)",
