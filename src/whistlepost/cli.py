@@ -149,6 +149,7 @@ from . import (
 from .errors import WhistlepostError
 from .render import render_json, render_payload
 from .store import SCHEMA_VERSION, Store
+from .structured_logging import configure_logging, error_logger
 
 _REGISTRARS = (
     handlers_line.register,
@@ -310,6 +311,7 @@ def _emit(payload: dict[str, Any], as_json: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_logging()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -328,6 +330,9 @@ def main(argv: list[str] | None = None) -> int:
         _emit(payload, args.json)
         return 0
     except WhistlepostError as exc:
+        error_logger().warning(
+            "command refused: %s", exc.message, extra={"error_code": exc.code}
+        )
         if args.json:
             _emit({"error": exc.code, "message": exc.message}, True)
         else:
