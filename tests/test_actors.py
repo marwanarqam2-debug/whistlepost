@@ -125,3 +125,30 @@ def test_person_link_and_report(store: Store) -> None:
     assert {"actor": ACTOR, "entries": 1} in report["unregistered_history"]
     listed = actors.list_actors(store, role="viewer")
     assert [row["code"] for row in listed] == ["ACT0002"]
+
+
+def test_require_registry_policy_locks_an_empty_registry(store: Store) -> None:
+    policy = actors.set_actor_policy(store, ADMIN, require_registry=True, on=ON)
+    assert policy["require_registry"] is True
+    assert policy["registered_actors"] == 0
+    # Ordinary writes are refused while the registry is empty...
+    with pytest.raises(AuthorizationError, match="requires a registered actor"):
+        line.add_station(store, ADMIN, code="ALP", name="Alport", milepost_m=0)
+    assert line.list_stations(store) == []
+    # ...but the bootstrap registration is the way in.
+    _bootstrap(store)
+    line.add_station(store, ADMIN, code="ALP", name="Alport", milepost_m=0)
+    assert [s["code"] for s in line.list_stations(store)] == ["ALP"]
+
+
+def test_only_admins_change_the_policy_once_registered(store: Store) -> None:
+    _bootstrap(store)
+    actors.register_actor(store, ADMIN, name=OPERATOR, role="operator", on=ON)
+    with pytest.raises(AuthorizationError, match="not an active admin"):
+        actors.set_actor_policy(store, OPERATOR, require_registry=True, on=ON)
+    policy = actors.set_actor_policy(store, ADMIN, require_registry=True, on=ON)
+    assert policy["updated_by"] == ADMIN
+    with pytest.raises(ConflictError, match="already requires"):
+        actors.set_actor_policy(store, ADMIN, require_registry=True, on=ON)
+    policy = actors.set_actor_policy(store, ADMIN, require_registry=False, on=ON)
+    assert policy["require_registry"] is False
