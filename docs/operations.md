@@ -796,7 +796,7 @@ A group ends only with no planned tasks outstanding. `adoption report` lists una
 ## Actor registry
 
 An actor (`actor add NAME --role ROLE [--person CODE]`, ROLE one of admin, operator, viewer) is a named writer on the registry. The first actor registered must be an admin, and from then on only admins register, suspend (`actor suspend ACT --reason TEXT`), reinstate or re-role (`actor role ACT ROLE`) anyone; the last active admin can neither be suspended nor demoted.
-Once the registry holds anyone, every write is authorised at its audit row inside the same transaction: an unregistered name, a suspended actor or a viewer is refused with `not_authorized` and nothing is left behind. An empty registry enforces nothing, so a database that never registers anyone behaves exactly as before. Importing into a fresh empty database is exempt, because the registry arrives with the data.
+Once the registry holds anyone, every write is authorised at its audit row inside the same transaction: an unregistered name, a suspended actor or a viewer is refused with `not_authorized` and nothing is left behind. An empty registry enforces nothing, so a database that never registers anyone behaves exactly as before -- unless the actor policy requires a registry (`actor policy set --require-registry`; `actor policy show` reads it back), in which case an empty registry refuses every write except registering the first admin. Only admins change the policy once anyone is registered. Importing into a fresh empty database is exempt, because the registry arrives with the data.
 **`actor report`** shows whether enforcement is on, the role counts, suspended and dormant actors, and the audit history written by names that were never registered.
 
 ## Crew fatigue
@@ -845,3 +845,7 @@ inspect --by CODE`; the action stays open until a retest sample is back in speci
 
 Record with `trespass record --kind trespass --section S1 --by CODE --description TEXT` (or `--station`, exactly one place). Plan follow-ups with `trespass action add TRS TITLE --kind fence_repair --owner CODE --due DATE`.
 An incident closes only with no planned actions outstanding; `--status no_further_action` needs a reason. `trespass report` folds incidents into hotspots, overdue actions and delay cost.
+
+## Structured logging
+
+Set `WHISTLEPOST_LOG` to a file path (created `0600`) or `stderr` and every mutation's audit write and every refused command is mirrored as one JSON object per line -- timestamp, level, actor, action, entity, error code -- for log tooling. Unset, nothing is logged; the in-database audit trail is unaffected either way.

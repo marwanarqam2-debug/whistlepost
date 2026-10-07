@@ -13,7 +13,11 @@ rolls back whole. The first actor registered must be an admin,
 only admins manage the registry, and the last active admin can
 neither be suspended nor demoted. An empty registry keeps the
 original free-text attribution, so existing databases keep
-working until the railway chooses to register its people.
+working until the railway chooses to register its people -- or
+an admin sets the actor policy (`actor policy set
+--require-registry`, schema v120), after which an empty registry
+refuses every write except registering the first admin, so a
+fresh database can be locked before it is handed over.
 
 That is authorisation, not authentication: there is still no
 credential, so it stops honest mistakes and casual misuse, not a

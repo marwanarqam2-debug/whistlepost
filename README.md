@@ -128,6 +128,8 @@ The code is layered so domain rules never depend on presentation:
 - `handlers_*.py` — thin `argparse` translation only; shared
   argument helpers live in `handler_helpers.py`.
 - `render.py` — human tables or `--json` from the same payload dicts.
+- `structured_logging.py` — opt-in JSON-lines operational log
+  (`WHISTLEPOST_LOG`) mirroring the audit trail.
 
 ## Your data
 
