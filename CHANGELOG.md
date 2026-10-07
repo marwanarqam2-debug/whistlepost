@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.31.0 - 2026-12-25
+
+- Actor policy (schema 120): `actor policy set --require-registry`
+  makes an empty registry refuse every write except registering
+  the first admin, so a fresh database can be locked before
+  handover; only admins change the policy once anyone is
+  registered
+- Structured operational logging: `WHISTLEPOST_LOG` (file path or
+  `stderr`) mirrors every mutation and refused command as JSON
+  lines; unset, nothing is logged
+
 ## 1.30.0 - 2026-12-25
 
 - Verified grade-fix round: one shared `station_code` in lookups
