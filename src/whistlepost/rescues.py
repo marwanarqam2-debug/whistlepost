@@ -309,8 +309,6 @@ def _authority_view(store: Store, row: dict[str, Any], now: datetime) -> dict[st
     }
 
 
-
-
 def _loco_number(store: Store, loco_id: Any) -> str | None:
     if loco_id is None:
         return None

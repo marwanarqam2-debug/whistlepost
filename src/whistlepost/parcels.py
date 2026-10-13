@@ -66,8 +66,6 @@ def get_parcel(store: Store, ref: str | int) -> dict[str, Any]:
     return row
 
 
-
-
 def storage_due_cents(parcel: dict[str, Any], on: date) -> int:
     """Storage owed for an arrived parcel as of ``on`` (grace first)."""
     if parcel["status"] != "arrived" or not parcel["arrived_on"]:

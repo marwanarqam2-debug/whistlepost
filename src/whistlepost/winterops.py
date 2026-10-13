@@ -278,8 +278,6 @@ def get_review_action(store: Store, ref: Ref) -> dict[str, Any]:
     return get_record(store, "winter_review_actions", ref, "review action")
 
 
-
-
 def _section_code(
     store: Store, section_id: Any, codes: CodeBook | None = None
 ) -> str | None:
@@ -288,8 +286,6 @@ def _section_code(
     if section_id is None:
         return None
     return str(get_section(store, int(section_id))["code"])
-
-
 
 
 def _cost(value: int, what: str = "cost") -> int:

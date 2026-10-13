@@ -193,8 +193,6 @@ def get_project(store: Store, ref: Ref) -> dict[str, Any]:
     return _get(store, "energy_projects", ref, "efficiency project")
 
 
-
-
 def _meter_view(store: Store, row: dict[str, Any]) -> dict[str, Any]:
     totals = store.one(
         "SELECT COUNT(*) AS readings,"
